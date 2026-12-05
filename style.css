@@ -1469,6 +1469,45 @@ input:focus, select:focus, textarea:focus {
 .doc-content-table td.nowrap-cell { white-space: nowrap; }
 .doc-content-table tr.total-row td { background: #e9ecef !important; font-weight: bold; }
 
+/* BARIS UPLOAD FILE AI + TOMBOL RESET + INFO UKURAN FILE (MAKS 4MB) */
+.file-upload-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.file-upload-row input[type="file"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.34rem 0.45rem;
+    font-size: 0.72rem;
+}
+
+.btn-file-reset {
+    flex: 0 0 auto;
+    width: auto !important;
+    white-space: nowrap;
+    padding: 0.36rem 0.55rem !important;
+    font-size: 0.7rem !important;
+}
+
+.file-info-text {
+    margin-top: 4px;
+    font-size: 0.68rem;
+    line-height: 1.35;
+    color: var(--muted);
+}
+
+.file-info-text.is-valid {
+    color: #047857;
+    font-weight: 600;
+}
+
+.file-info-text.is-error {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
 /* ============================================================ */
 /* MEDIA PRINT PRESISI: CAMPURAN PORTRAIT & LANDSCAPE           */
 /* ============================================================ */
