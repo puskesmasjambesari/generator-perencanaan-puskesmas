@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RUK – RPK – DPA Puskesmas Builder Pro v1.0 by Anwar Hidayat</title>
+    <title>RUK – RPK – Perubahan RPK Puskesmas Builder Pro v2.0 by Anwar Hidayat</title>
     <link rel="icon" type="image/x-icon" href="generator.ico">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=1.0">
+    <link rel="stylesheet" href="style.css?v=2.0">
     <style id="dynamicPagePrintStyle">
         @page { size: 210mm 297mm; margin: 0; }
         @page portrait-page { size: 210mm 297mm; margin: 0; }
@@ -16,20 +16,26 @@
 </head>
 <body>
 
+    <!-- NOTIFIKASI PROSES AI (NON-BLOCKING) -->
+    <div id="aiToast" class="ai-toast no-print" style="display:none;">
+        <i class="fa-solid fa-spinner fa-spin" id="aiToastIcon"></i>
+        <span id="aiToastText">Memproses dengan AI Gemini...</span>
+    </div>
+
     <!-- ================================================================== -->
-    <!-- NAVBAR ATAS: 4 MODE TERINTEGRASI, KERTAS, TIPOGRAFI, CSV & CETAK   -->
+    <!-- NAVBAR ATAS: 4 DOKUMEN TERPADU, KERTAS, TIPOGRAFI, CSV & CETAK     -->
     <!-- ================================================================== -->
     <header class="navbar no-print">
         <div class="brand">
             <i class="fa-solid fa-diagram-next"></i>
             <div>
-                <span class="brand-title">RUK – RPK – DPA Builder Pro v1.0 by Anwar Hidayat</span>
-                <span class="brand-sub">Generator Terintegrasi Perencanaan Puskesmas Berbasis TQM: RUK &rarr; RPK Tahunan &rarr; RPK Bulanan &rarr; Draft DPA</span>
+                <span class="brand-title">RUK – RPK – Perubahan RPK Builder Pro v2.0 by Anwar Hidayat</span>
+                <span class="brand-sub">Perencanaan Puskesmas Berbasis TQM &amp; AI Gemini: RUK &rarr; RPK Tahunan &rarr; RPK Bulanan &rarr; Perubahan RPK Bulanan</span>
             </div>
         </div>
 
         <div class="navbar-controls">
-            <!-- SWITCHER 4 DOKUMEN TERKAIT (4 TAB / 4 PREVIEW DALAM SATU KESATUAN DATA) -->
+            <!-- SWITCHER 4 DOKUMEN TERKAIT -->
             <div class="paper-switcher doc-switcher" role="group" aria-label="Pilih Dokumen Perencanaan">
                 <span class="switcher-label"><i class="fa-solid fa-route"></i> Alur:</span>
                 <button type="button" class="doc-btn active" data-doc="ruk" onclick="setDocMode('ruk')">
@@ -44,8 +50,8 @@
                     <span class="step-pill">3</span> RPK Bulanan
                 </button>
                 <span class="flow-arrow"><i class="fa-solid fa-chevron-right"></i></span>
-                <button type="button" class="doc-btn" data-doc="dpa" onclick="setDocMode('dpa')">
-                    <span class="step-pill">4</span> Draft DPA
+                <button type="button" class="doc-btn" data-doc="perubahan_rpk" onclick="setDocMode('perubahan_rpk')">
+                    <span class="step-pill">4</span> Perubahan RPK
                 </button>
             </div>
 
@@ -56,7 +62,7 @@
                 <button type="button" class="paper-btn" data-size="f4" onclick="setPaperSize('f4')">F4</button>
             </div>
 
-            <!-- SWITCHER FONT & UKURAN (ARIAL, CALIBRI, TIMES NEW ROMAN) -->
+            <!-- SWITCHER FONT & UKURAN -->
             <div class="paper-switcher" role="group" aria-label="Pilih Jenis dan Ukuran Huruf">
                 <span class="switcher-label"><i class="fa-solid fa-font"></i></span>
                 <select id="selFontFamily" class="nav-font-select" onchange="setFontFamily(this.value)" title="Jenis Huruf Dokumen">
@@ -77,15 +83,11 @@
                 <button type="button" class="font-btn spacing-btn" data-spacing="1.5" onclick="setLineSpacing('1.5')">1,5</button>
             </div>
 
-            <span class="badge" id="pageSummaryBadge">
-                <i class="fa-solid fa-layer-group"></i> 1 Hal.
-            </span>
-
             <div class="nav-file-actions">
-                <button type="button" class="btn btn-outline btn-nav-action" onclick="saveToCSV()" title="Simpan seluruh paket terintegrasi RUK, RPK Tahunan, RPK Bulanan, & Draft DPA ke satu berkas CSV">
+                <button type="button" class="btn btn-outline btn-nav-action" onclick="saveToCSV()" title="Simpan paket terintegrasi RUK, RPK Tahunan, RPK Bulanan & Perubahan RPK ke 1 CSV">
                     <i class="fa-solid fa-floppy-disk"></i> Simpan CSV
                 </button>
-                <button type="button" class="btn btn-outline btn-nav-action" onclick="document.getElementById('inpUploadCSV').click()" title="Muat ulang seluruh paket RUK–RPK–DPA dari berkas CSV">
+                <button type="button" class="btn btn-outline btn-nav-action" onclick="document.getElementById('inpUploadCSV').click()" title="Muat ulang paket RUK–RPK dari berkas CSV">
                     <i class="fa-solid fa-upload"></i> Upload CSV
                 </button>
                 <input type="file" id="inpUploadCSV" accept=".csv,text/csv" style="display:none;" onchange="uploadFromCSV(event)">
@@ -97,17 +99,17 @@
     </header>
 
     <!-- ================================================================== -->
-    <!-- KONTEN UTAMA: SIDEBAR EDITOR KIRI + AREA PREVIEW MULTI-HALAMAN     -->
+    <!-- KONTEN UTAMA: SIDEBAR EDITOR KIRI + KOLOM PREVIEW KANAN            -->
     <!-- ================================================================== -->
     <main class="main-container">
         <aside class="sidebar no-print">
 
             <!-- ========================================================== -->
-            <!-- KARTU 1: BERKAS TERPADU, PRESET TQM & STATUS KETERKAITAN   -->
+            <!-- KARTU 1: PAKET DATA TERPADU (CSV, PRESET MUTU & PIPELINE)  -->
             <!-- ========================================================== -->
             <div class="card">
-                <div class="card-header"><i class="fa-solid fa-database"></i> Manajemen Paket Data Terpadu (CSV &amp; Preset)</div>
-                <div class="card-body" style="padding: 0.85rem 1.05rem;">
+                <div class="card-header"><i class="fa-solid fa-database"></i> Manajemen Paket Data (CSV &amp; Preset Mutu)</div>
+                <div class="card-body" style="padding: 0.8rem 1rem;">
                     <div class="form-row">
                         <button type="button" class="btn btn-primary btn-sm" onclick="saveToCSV()">
                             <i class="fa-solid fa-floppy-disk"></i> Simpan Paket (CSV)
@@ -116,13 +118,13 @@
                             <i class="fa-solid fa-upload"></i> Upload CSV
                         </button>
                     </div>
-                    <small class="help-text" style="margin-bottom:8px;">
-                        Satu berkas CSV menyimpan utuh keempat dokumen yang saling berkaitan (<strong>RUK TQM, RPK Tahunan, RPK Bulanan, dan Draft DPA</strong>) beserta seluruh grafik Fishbone, skoring USG/USGF, uji korelasi, matriks 5W+2H, kode rekening, dan lampiran.
+                    <small class="help-text" style="margin-bottom:7px;">
+                        Satu berkas CSV menyimpan utuh keempat dokumen (<strong>RUK TQM, RPK Tahunan, RPK Bulanan, &amp; Perubahan RPK Bulanan</strong>) beserta hierarki 5 Whys, verifikasi, solusi CARL, rencana 4W+2H, dan lampiran.
                     </small>
 
-                    <!-- STATUS RINGKAS ALUR PIPELINE 4 DOKUMEN -->
+                    <!-- STATUS RINGKAS PIPELINE 4 DOKUMEN -->
                     <div class="pipeline-status-box" id="pipelineStatusBox">
-                        <div class="pipeline-item" onclick="setDocMode('ruk')">
+                        <div class="pipeline-item is-active" onclick="setDocMode('ruk')">
                             <span class="pipe-lbl">1. RUK Final</span>
                             <strong id="pipeStatRuk">0 / 0 Keg.</strong>
                         </div>
@@ -134,161 +136,188 @@
                             <span class="pipe-lbl">3. RPK Bln</span>
                             <strong id="pipeStatRpkBln">0 Keg.</strong>
                         </div>
-                        <div class="pipeline-item" onclick="setDocMode('dpa')">
-                            <span class="pipe-lbl">4. Draft DPA</span>
-                            <strong id="pipeStatDpa">Rp 0</strong>
+                        <div class="pipeline-item" onclick="setDocMode('perubahan_rpk')">
+                            <span class="pipe-lbl">4. Perubahan</span>
+                            <strong id="pipeStatPerubahan">0 Item</strong>
                         </div>
                     </div>
 
-                    <!-- PRESET PAKET LENGKAP 4-IN-1 -->
-                    <label class="section-label" style="margin-top:8px; margin-bottom:5px; font-size:0.75rem;">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Muat Preset Paket Lengkap (RUK &rarr; RPK &rarr; DPA):
-                    </label>
-                    <div class="preset-bar" style="margin-bottom:0;">
-                        <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="applyUnifiedPreset('klaster2_kia')">
-                            <i class="fa-solid fa-person-pregnant"></i> Klaster 2 (KIA/Gizi/Stunting)
-                        </button>
-                        <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="applyUnifiedPreset('klaster1_mutu')">
-                            <i class="fa-solid fa-shield-halved"></i> Klaster 1 (Mutu &amp; PMKP)
-                        </button>
-                        <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="applyUnifiedPreset('klaster4_tb')">
-                            <i class="fa-solid fa-lungs-virus"></i> Klaster 4 (P2 TB &amp; Surveilans)
+                    <div style="margin-top:8px;">
+                        <button type="button" class="btn btn-xs btn-outline" style="width:100%;" onclick="resetToMutuPreset()">
+                            <i class="fa-solid fa-shield-halved"></i> Muat Ulang Preset Lengkap Masalah Mutu (PMKP / INM)
                         </button>
                     </div>
                 </div>
             </div>
 
             <!-- ========================================================== -->
-            <!-- KARTU 2: IDENTITAS INSTANSI & PEJABAT (BERSAMA 4 DOKUMEN)  -->
+            <!-- KARTU 2: KONEKSI ASISTEN AI GEMINI (CLOUDFLARE WORKERS)    -->
+            <!-- ========================================================== -->
+            <div class="card ai-config-card">
+                <div class="card-header collapsible-header is-collapsed" onclick="toggleCardBody('cardAiConfigBody', this)">
+                    <span>
+                        <i class="fa-solid fa-wand-magic-sparkles" style="color:#7c3aed;"></i>
+                        Asisten AI Gemini (Cloudflare Workers)
+                        <span id="aiStatusChip" class="status-chip is-draft" style="margin-left:4px;">Belum Disetel</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-down toggle-icon"></i>
+                </div>
+                <div class="card-body" id="cardAiConfigBody" style="display:none;">
+                    <div class="form-group">
+                        <label>URL Cloudflare Worker Anda</label>
+                        <input type="url" id="cfgWorkerUrl" placeholder="https://puskesmas-tqm-ai.subdomain.workers.dev" oninput="saveAiConfigSilent()">
+                    </div>
+                    <div class="form-group">
+                        <label>PIN / Token Akses Worker (Sesuai <code>ACCESS_TOKEN</code> Cloudflare)</label>
+                        <input type="password" id="cfgWorkerToken" placeholder="Kosongkan jika Worker tidak memakai ACCESS_TOKEN" oninput="saveAiConfigSilent()">
+                    </div>
+                    <div class="form-row">
+                        <button type="button" class="btn btn-sm btn-ai" onclick="testAiWorkerConnection()">
+                            <i class="fa-solid fa-plug-circle-check"></i> Simpan &amp; Uji Koneksi
+                        </button>
+                        <button type="button" class="btn btn-sm btn-ghost" onclick="clearAiConfig()">
+                            <i class="fa-solid fa-eraser"></i> Reset Setelan
+                        </button>
+                    </div>
+                    <small class="help-text" id="aiConnectionMsg">
+                        Setelan disimpan lokal di browser Anda (<code>localStorage</code>). Aplikasi tetap berjalan 100% manual meskipun AI tidak dihubungkan.
+                    </small>
+                </div>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- KARTU 3: IDENTITAS INSTANSI & PEJABAT PENGESAH             -->
             <!-- ========================================================== -->
             <div class="card">
-                <div class="card-header collapsible-header" onclick="toggleCardBody('cardIdentityBody', this)">
+                <div class="card-header collapsible-header is-collapsed" onclick="toggleCardBody('cardIdentityBody', this)">
                     <span><i class="fa-solid fa-building-columns"></i> Identitas Instansi, Tahun &amp; Pejabat Pengesah</span>
                     <i class="fa-solid fa-chevron-down toggle-icon"></i>
                 </div>
-                <div class="card-body" id="cardIdentityBody">
+                <div class="card-body" id="cardIdentityBody" style="display:none;">
                     <div class="form-group">
                         <label>Logo Daerah (Opsional Unggah Kustom)</label>
                         <input type="file" id="inpLogoFile" accept="image/*" onchange="handleLogoUpload(event)">
                         <small class="help-text">Default memakai <code>Lambang_Bondowoso.jpg</code> di repositori.</small>
                     </div>
-                    <div class="form-group"><label>Pemerintah Daerah</label><input type="text" id="cfgPemda" value="PEMERINTAH KABUPATEN BONDOWOSO" oninput="updatePreview()"></div>
-                    <div class="form-group"><label>Dinas Kesehatan / SKPD</label><input type="text" id="cfgDinas" value="DINAS KESEHATAN" oninput="updatePreview()"></div>
-                    <div class="form-group"><label>Nama Puskesmas / Unit Kerja</label><input type="text" id="cfgPuskesmas" value="UPTD PUSKESMAS JAMBESARI" oninput="updatePreview()"></div>
-                    <div class="form-group"><label>Alamat Kop Surat (Baris 1)</label><input type="text" id="cfgAlamat1" value="Jl. Raya Jambesari, Kec. Jambesari Darussholah, Kabupaten Bondowoso 68263" oninput="updatePreview()"></div>
-                    <div class="form-group"><label>Kontak Kop Surat (Baris 2 — Opsional)</label><input type="text" id="cfgAlamat2" value="Email: puskesmasjambesari@gmail.com | Laman: bondowosokab.go.id" oninput="updatePreview()"></div>
+                    <div class="form-group"><label>Pemerintah Daerah</label><input type="text" id="cfgPemda" value="PEMERINTAH KABUPATEN BONDOWOSO" oninput="schedulePreviewUpdate('anchor-kop')"></div>
+                    <div class="form-group"><label>Dinas Kesehatan</label><input type="text" id="cfgDinas" value="DINAS KESEHATAN" oninput="schedulePreviewUpdate('anchor-kop')"></div>
+                    <div class="form-group"><label>Nama Puskesmas / Unit Kerja</label><input type="text" id="cfgPuskesmas" value="UPTD PUSKESMAS JAMBESARI" oninput="schedulePreviewUpdate('anchor-kop')"></div>
+                    <div class="form-group"><label>Alamat Kop Surat (Baris 1)</label><input type="text" id="cfgAlamat1" value="Jl. Raya Jambesari, Kec. Jambesari Darussholah, Kabupaten Bondowoso 68263" oninput="schedulePreviewUpdate('anchor-kop')"></div>
+                    <div class="form-group"><label>Kontak Kop Surat (Baris 2 — Opsional)</label><input type="text" id="cfgAlamat2" value="Email: puskesmasjambesari@gmail.com | Laman: bondowosokab.go.id" oninput="schedulePreviewUpdate('anchor-kop')"></div>
 
                     <div class="form-row">
                         <div class="form-group">
                             <label>Kota Penetapan</label>
-                            <input type="text" id="cfgKota" value="Bondowoso" oninput="updatePreview()">
+                            <input type="text" id="cfgKota" value="Bondowoso" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
                             <label>Klaster / Ruang Lingkup</label>
-                            <input type="text" id="cfgKlasterUtama" value="Seluruh Klaster ILP (1–4 &amp; Lintas Klaster)" oninput="updatePreview()">
+                            <input type="text" id="cfgKlasterUtama" value="Klaster 1 Manajemen (Tim Mutu / PMKP)" oninput="schedulePreviewUpdate('anchor-kop')">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Tahun Anggaran Perencanaan (N)</label>
+                            <label>Tahun Perencanaan (N)</label>
                             <input type="text" id="cfgTahunAnggaran" value="2027" oninput="onGlobalYearChange()">
                         </div>
                         <div class="form-group">
-                            <label>Tahun Data Dasar Evaluasi (N-1)</label>
-                            <input type="text" id="cfgTahunData" value="2026" oninput="updatePreview()">
+                            <label>Tahun Data Dasar (N-1)</label>
+                            <input type="text" id="cfgTahunData" value="2026" oninput="schedulePreviewUpdate('anchor-kop')">
                         </div>
                     </div>
 
                     <hr class="divider">
-                    <label class="section-label">Pejabat Penandatangan (Berlaku di RUK, RPK &amp; Draft DPA)</label>
+                    <label class="section-label">Pejabat Penandatangan Dokumen</label>
                     <div class="form-row">
                         <div class="form-group">
                             <label>Nama Kepala Puskesmas</label>
-                            <input type="text" id="cfgKaPuskesmas" value="drg. Noeri Rustianti" oninput="updatePreview()">
+                            <input type="text" id="cfgKaPuskesmas" value="drg. Noeri Rustianti" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
                             <label>NIP Kepala Puskesmas</label>
-                            <input type="text" id="cfgNipKa" value="19761018 200604 2 015" oninput="updatePreview()">
+                            <input type="text" id="cfgNipKa" value="19761018 200604 2 015" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Jabatan Ketua Tim PTP / PJ</label>
-                            <input type="text" id="cfgPjJabatan" value="Ketua Tim Perencanaan Tingkat Puskesmas (PTP)" oninput="updatePreview()">
+                            <label>Jabatan Ketua Tim PTP / Mutu</label>
+                            <input type="text" id="cfgPjJabatan" value="Ketua Tim Mutu / Tim PTP" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
-                            <label>Nama Ketua Tim PTP / PJ</label>
-                            <input type="text" id="cfgPjNama" value="Anwar Hidayat, Amd.Kep" oninput="updatePreview()">
+                            <label>Nama Ketua Tim PTP / Mutu</label>
+                            <input type="text" id="cfgPjNama" value="Anwar Hidayat, Amd.Kep" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>NIP Ketua Tim PTP / PJ</label>
-                        <input type="text" id="cfgPjNip" value="19811230 200312 1 002" oninput="updatePreview()">
+                        <label>NIP Ketua Tim PTP / Mutu</label>
+                        <input type="text" id="cfgPjNip" value="19811230 200312 1 002" oninput="schedulePreviewUpdate('anchor-ttd')">
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Jabatan Pejabat Keuangan / PPK</label>
-                            <input type="text" id="cfgKeuJabatan" value="Pejabat Keuangan / Bendahara BLUD &amp; BOK" oninput="updatePreview()">
+                            <label>Jabatan Pejabat Keuangan</label>
+                            <input type="text" id="cfgKeuJabatan" value="Pejabat Keuangan / Bendahara" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
                             <label>Nama Pejabat Keuangan</label>
-                            <input type="text" id="cfgKeuNama" value="Siti Aminah, S.E." oninput="updatePreview()">
+                            <input type="text" id="cfgKeuNama" value="Anwar Hidayat, Amd.Kep" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                     </div>
                     <div class="form-group">
                         <label>NIP Pejabat Keuangan</label>
-                        <input type="text" id="cfgKeuNip" value="19840514 200902 2 008" oninput="updatePreview()">
+                        <input type="text" id="cfgKeuNip" value="19811230 200312 1 002" oninput="schedulePreviewUpdate('anchor-ttd')">
                     </div>
 
+                    <hr class="divider">
+                    <label class="section-label">Kepala Dinas Kesehatan (Opsional — Default Kosong)</label>
                     <div class="form-row">
                         <div class="form-group" style="margin-bottom:0;">
-                            <label>Kepala Dinas Kesehatan (Untuk DPA)</label>
-                            <input type="text" id="cfgKaDinkes" value="dr. H. Mohammad Imron, M.MKes" oninput="updatePreview()">
+                            <label>Nama Kepala Dinas Kesehatan</label>
+                            <input type="text" id="cfgKaDinkes" value="" placeholder="Kosongkan agar tercetak titik-titik..." oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
                             <label>NIP Kepala Dinas Kesehatan</label>
-                            <input type="text" id="cfgNipKaDinkes" value="19700312 200212 1 004" oninput="updatePreview()">
+                            <input type="text" id="cfgNipKaDinkes" value="" placeholder="Kosongkan agar tercetak titik-titik..." oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- ========================================================== -->
-            <!-- PANEL 1: EDITOR RUK LENGKAP BERBASIS TQM                   -->
+            <!-- PANEL 1: EDITOR RUK LENGKAP BERBASIS TQM (5 SUB-TAB)       -->
             <!-- ========================================================== -->
             <div class="card doc-editor-panel" id="panelRUK">
                 <div class="card-header">
-                    <i class="fa-solid fa-magnifying-glass-chart"></i> 1. Editor RUK Lengkap (Siklus TQM &amp; PTP)
+                    <i class="fa-solid fa-magnifying-glass-chart"></i> 1. Editor RUK Lengkap (Siklus TQM Terintegrasi)
                 </div>
                 <div class="card-body">
                     <div class="pdca-notice">
                         <i class="fa-solid fa-arrows-spin"></i>
-                        <span><strong>Alur TQM RUK:</strong> Daftar Masalah Potensial &rarr; Identifikasi &rarr; Prioritas (USG/USGF) &rarr; Rumusan, SMART Goal &amp; Judul Perbaikan &rarr; Akar Penyebab (Fishbone 5M+1E / 5 Whys / Pohon Masalah / RCA) &rarr; Uji Verifikasi/Korelasi &rarr; Seleksi Solusi &rarr; Rencana 5W+2H &rarr; Matriks RUK Final.</span>
+                        <span><strong>Alur Ketat TQM:</strong> Masalah Potensial &rarr; Identifikasi &amp; Prioritas (USG/USGF #1) &rarr; Rumusan, SMART &amp; Judul &rarr; 1 Metode Akar Penyebab (Fishbone / Pohon Masalah / RCA) menyatu 5 Whys &rarr; Verifikasi Opsional (Korelasi / Fakta) &rarr; Solusi CARL &rarr; Rencana 4W+2H &rarr; Matriks RUK Final.</span>
                     </div>
 
-                    <!-- SUB-TAB STEPPER TAHAPAN RUK -->
+                    <!-- STEPPER 5 SUB-TAB RUK -->
                     <div class="subtab-bar" id="rukSubtabBar">
                         <button type="button" class="subtab-btn active" data-subtab="ruk_umum" onclick="setRukSubtab('ruk_umum')">I. Umum &amp; Bab I</button>
                         <button type="button" class="subtab-btn" data-subtab="ruk_masalah" onclick="setRukSubtab('ruk_masalah')">II. Masalah &amp; USG/F</button>
                         <button type="button" class="subtab-btn" data-subtab="ruk_akar" onclick="setRukSubtab('ruk_akar')">III. SMART &amp; Akar</button>
-                        <button type="button" class="subtab-btn" data-subtab="ruk_solusi" onclick="setRukSubtab('ruk_solusi')">IV. Solusi &amp; 5W+2H</button>
+                        <button type="button" class="subtab-btn" data-subtab="ruk_solusi" onclick="setRukSubtab('ruk_solusi')">IV. Solusi &amp; 4W+2H</button>
                         <button type="button" class="subtab-btn" data-subtab="ruk_matriks" onclick="setRukSubtab('ruk_matriks')">V. Matriks RUK</button>
                     </div>
 
                     <!-- ================================================ -->
-                    <!-- RUK SUB-TAB 1: IDENTITAS, OPSI & BAB PENDAHULUAN -->
+                    <!-- SUB-TAB I: IDENTITAS, OPSI & BAB I PENDAHULUAN   -->
                     <!-- ================================================ -->
                     <div class="ruk-subtab-pane" id="pane_ruk_umum">
                         <div class="form-group">
                             <label>Judul Dokumen RUK</label>
-                            <textarea id="rukJudul" rows="2" oninput="state.ruk.judul=this.value; updatePreview()"></textarea>
+                            <textarea id="rukJudul" rows="2" oninput="state.ruk.judul=this.value; schedulePreviewUpdate('anchor-kop')"></textarea>
                         </div>
                         <div class="form-group">
                             <label>Subjudul / Klaster / Program Fokus</label>
-                            <input type="text" id="rukSubjudul" oninput="state.ruk.subjudul=this.value; updatePreview()">
+                            <input type="text" id="rukSubjudul" oninput="state.ruk.subjudul=this.value; schedulePreviewUpdate('anchor-kop')">
                         </div>
 
                         <div class="form-group">
@@ -315,51 +344,69 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Tanggal Penetapan RUK</label>
-                                <input type="date" id="rukTanggal" oninput="state.ruk.tanggal=this.value; updatePreview()">
+                                <input type="date" id="rukTanggal" oninput="state.ruk.tanggal=this.value; schedulePreviewUpdate('anchor-ttd')">
                             </div>
                             <div class="form-group">
                                 <label>Tim Penyusun (Tampil di Cover)</label>
-                                <input type="text" id="rukPenyusun" oninput="state.ruk.penyusun=this.value; updatePreview()">
+                                <input type="text" id="rukPenyusun" oninput="state.ruk.penyusun=this.value; schedulePreviewUpdate('anchor-cover')">
                             </div>
                         </div>
 
                         <hr class="divider">
                         <label class="section-label">Opsi Tata Letak &amp; Struktur Dokumen RUK</label>
                         <div class="checkbox-stack">
-                            <label class="check-option"><input type="checkbox" id="rukShowCover" checked onchange="state.ruk.showCover=this.checked; updatePreview()"><span>Tampilkan Halaman Cover Resmi RUK</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukShowKop" checked onchange="state.ruk.showKop=this.checked; updatePreview()"><span>Tampilkan Kop Surat Resmi di Awal Naskah</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukShowPengesahan" checked onchange="state.ruk.showPengesahan=this.checked; updatePreview()"><span>Tampilkan Lembar Pengesahan Terpisah</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukShowDaftarIsi" checked onchange="state.ruk.showDaftarIsi=this.checked; updatePreview()"><span>Tampilkan Daftar Isi Otomatis</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukShowRingkasan" checked onchange="state.ruk.showRingkasan=this.checked; updatePreview()"><span>Tampilkan Ringkasan Eksekutif Perencanaan TQM</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukShowTtdAkhir" checked onchange="state.ruk.showTtdAkhir=this.checked; updatePreview()"><span>Tampilkan Blok Tanda Tangan di Akhir Naskah</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukBabNewPage" onchange="state.ruk.babNewPage=this.checked; updatePreview()"><span>Pindah Halaman Otomatis Antar Bab Utama</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukShowFooter" checked onchange="state.ruk.showFooter=this.checked; updatePreview()"><span>Tampilkan Judul, Nomor &amp; Halaman di Footer</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowCover" checked onchange="state.ruk.showCover=this.checked; triggerPreviewRefresh('anchor-cover')"><span>Tampilkan Halaman Cover Resmi RUK</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowKop" checked onchange="state.ruk.showKop=this.checked; triggerPreviewRefresh('anchor-kop')"><span>Tampilkan Kop Surat Resmi di Awal Naskah</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowPengesahan" checked onchange="state.ruk.showPengesahan=this.checked; triggerPreviewRefresh('anchor-pengesahan')"><span>Tampilkan Lembar Pengesahan Terpisah</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowDaftarIsi" checked onchange="state.ruk.showDaftarIsi=this.checked; triggerPreviewRefresh('anchor-toc')"><span>Tampilkan Daftar Isi Otomatis</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowRingkasan" checked onchange="state.ruk.showRingkasan=this.checked; triggerPreviewRefresh('ruk-ringkasan')"><span>Tampilkan Ringkasan Eksekutif Perencanaan TQM</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowTtdAkhir" checked onchange="state.ruk.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Blok Tanda Tangan di Akhir Naskah</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowTtdDinkes" onchange="state.ruk.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas Kesehatan (Opsional)</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukBabNewPage" onchange="state.ruk.babNewPage=this.checked; triggerPreviewRefresh('ruk-bab1')"><span>Pindah Halaman Otomatis Antar Bab Utama</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowFooter" checked onchange="state.ruk.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Judul, Nomor &amp; Halaman di Footer</span></label>
                         </div>
 
                         <hr class="divider">
                         <label class="section-label"><i class="fa-solid fa-book-open"></i> BAB I: Pendahuluan &amp; Gambaran Umum</label>
                         <div class="form-group">
                             <label>A. Latar Belakang</label>
-                            <textarea id="rukLatarBelakang" rows="3" oninput="state.ruk.pendahuluan.latarBelakang=this.value; updatePreview()"></textarea>
+                            <textarea id="rukLatarBelakang" rows="3" oninput="state.ruk.pendahuluan.latarBelakang=this.value; schedulePreviewUpdate('ruk-b1a')"></textarea>
                         </div>
                         <div class="form-group">
                             <label>B. Tujuan Umum &amp; Tujuan Khusus</label>
-                            <textarea id="rukTujuan" rows="3" oninput="state.ruk.pendahuluan.tujuan=this.value; updatePreview()"></textarea>
+                            <textarea id="rukTujuan" rows="3" oninput="state.ruk.pendahuluan.tujuan=this.value; schedulePreviewUpdate('ruk-b1b')"></textarea>
                         </div>
                         <div class="form-group">
                             <label>C. Visi, Misi, Tata Nilai &amp; Dasar Hukum Regulasi</label>
-                            <textarea id="rukVisiRegulasi" rows="3" oninput="state.ruk.pendahuluan.visiRegulasi=this.value; updatePreview()"></textarea>
+                            <textarea id="rukVisiRegulasi" rows="3" oninput="state.ruk.pendahuluan.visiRegulasi=this.value; schedulePreviewUpdate('ruk-b1c')"></textarea>
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
                             <label>D. Gambaran Umum &amp; Situasi Wilayah Kerja Puskesmas</label>
-                            <textarea id="rukProfilSingkat" rows="3" oninput="state.ruk.pendahuluan.profilSingkat=this.value; updatePreview()"></textarea>
+                            <textarea id="rukProfilSingkat" rows="3" oninput="state.ruk.pendahuluan.profilSingkat=this.value; schedulePreviewUpdate('ruk-b1d')"></textarea>
                         </div>
                     </div>
 
                     <!-- ================================================ -->
-                    <!-- RUK SUB-TAB 2: DAFTAR MASALAH, IDENTIFIKASI & USG -->
+                    <!-- SUB-TAB II: MASALAH POTENSIAL, IDENTIFIKASI & USG -->
                     <!-- ================================================ -->
                     <div class="ruk-subtab-pane" id="pane_ruk_masalah" style="display:none;">
+                        <!-- KOTAK ASISTEN AI TAHAP 1: NARASI + UPLOAD DOKUMEN -->
+                        <div class="ai-assist-box">
+                            <div class="ai-assist-head">
+                                <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Pencari Masalah Potensial (Narasi &amp; Upload Dokumen)</span>
+                            </div>
+                            <div class="form-group" style="margin-bottom:5px;">
+                                <textarea id="aiInputMasalahNarasi" rows="2" placeholder="Tempel narasi hasil PKP, capaian INM/SPM, keluhan SKM, notulensi SMD/MMD, atau catatan rapat Lokmin..."></textarea>
+                            </div>
+                            <div class="form-group" style="margin-bottom:6px;">
+                                <label style="font-size:0.7rem;">Unggah Dokumen Sumber Masalah (PDF, Gambar Tabel JPG/PNG, TXT, CSV — Maks 4MB)</label>
+                                <input type="file" id="aiFileMasalah" accept=".pdf,.txt,.csv,image/*" multiple>
+                            </div>
+                            <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiExtractMasalahPotensial()">
+                                <i class="fa-solid fa-sparkles"></i> Ekstrak Daftar Masalah Potensial dengan AI Gemini
+                            </button>
+                        </div>
+
                         <!-- TAHAP 1: DAFTAR MASALAH POTENSIAL -->
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-list-ul"></i> 1. Daftar Masalah Potensial (Multi-Sumber)</label>
@@ -367,12 +414,9 @@
                                 <i class="fa-solid fa-plus"></i> Tambah
                             </button>
                         </div>
-                        <small class="help-text" style="margin-bottom:6px;">
-                            Himpun seluruh temuan dari <strong>SPM, PKP, Mutu (INM/IMPP/Audit/IKP), Keluhan, Survei SKM, SMD &amp; MMD, Kebijakan Pimpinan, Regulasi, serta Usulan Lintas Sektor/Lokmin</strong>.
-                        </small>
                         <div class="form-group" style="margin-bottom:6px;">
                             <label>Orientasi Tabel Daftar Masalah &amp; Identifikasi</label>
-                            <select id="rukOrientMasalah" onchange="state.ruk.orientasi.masalah=this.value; updatePreview()">
+                            <select id="rukOrientMasalah" onchange="state.ruk.orientasi.masalah=this.value; triggerPreviewRefresh('ruk-b2a')">
                                 <option value="landscape">Landscape (Disarankan)</option>
                                 <option value="portrait">Portrait</option>
                             </select>
@@ -383,32 +427,33 @@
 
                         <!-- TAHAP 2: IDENTIFIKASI MASALAH -->
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-filter"></i> 2. Identifikasi Masalah (Kesenjangan / Gap)</label>
+                            <label class="section-label"><i class="fa-solid fa-filter"></i> 2. Identifikasi Masalah (Terpilih dari Tahap 1)</label>
                             <div class="builder-actions">
-                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncIdentifikasiFromPotensial()" title="Tarik otomatis masalah berstatus 'Masuk Identifikasi'">
-                                    <i class="fa-solid fa-arrows-rotate"></i> Tarik Otomatis
+                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncIdentifikasiFromPotensial()" title="Tarik masalah potensial yang dicentang">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Tarik Potensial
+                                </button>
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateIdentifikasiAndUsg()" title="AI susun Identifikasi & saran skor USG/USGF">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Susun
                                 </button>
                                 <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addIdentifikasiMasalah()">
-                                    <i class="fa-solid fa-plus"></i> Tambah
+                                    <i class="fa-solid fa-plus"></i>
                                 </button>
                             </div>
                         </div>
-                        <small class="help-text" style="margin-bottom:6px;">Merangkum masalah terverifikasi yang memiliki kesenjangan capaian terhadap target standar beserta besaran gap dan dampaknya.</small>
                         <div id="rukIdentifikasiContainer"></div>
 
                         <hr class="divider">
 
                         <!-- TAHAP 3: PRIORITAS MASALAH (USG / USGF) -->
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-ranking-star"></i> 3. Penetapan Prioritas Masalah (USG / USGF)</label>
-                            <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncUsgFromIdentifikasi()" title="Tarik daftar dari Identifikasi Masalah">
+                            <label class="section-label"><i class="fa-solid fa-ranking-star"></i> 3. Prioritas Masalah (Peringkat #1 Terkunci Otomatis)</label>
+                            <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncUsgFromIdentifikasi()" title="Tarik dari Identifikasi Masalah">
                                 <i class="fa-solid fa-arrows-rotate"></i> Tarik ke USG/F
                             </button>
                         </div>
-
                         <div class="form-row" style="margin-bottom:6px;">
                             <div class="form-group" style="margin-bottom:0;">
-                                <label>Metode Prioritas</label>
+                                <label>Metode Prioritas (Pilih Satu)</label>
                                 <select id="rukUsgMethod" onchange="setUsgMethod(this.value)">
                                     <option value="usg">USG (Urgency, Seriousness, Growth)</option>
                                     <option value="usgf">USGF (+ Feasibility / Kelaikan)</option>
@@ -416,7 +461,7 @@
                             </div>
                             <div class="form-group" style="margin-bottom:0;">
                                 <label>Rumus Skor Total</label>
-                                <select id="rukUsgFormula" onchange="state.ruk.usg.formula=this.value; renderUsgBuilder(); updatePreview()">
+                                <select id="rukUsgFormula" onchange="state.ruk.usg.formula=this.value; renderUsgBuilder(); triggerPreviewRefresh('ruk-b2c')">
                                     <option value="sum">Penjumlahan (U + S + G [+ F])</option>
                                     <option value="mul">Perkalian (U &times; S &times; G [&times; F])</option>
                                 </select>
@@ -424,7 +469,7 @@
                         </div>
                         <div class="form-group" style="margin-bottom:6px;">
                             <label>Orientasi Tabel USG / USGF</label>
-                            <select id="rukOrientUsg" onchange="state.ruk.orientasi.usg=this.value; updatePreview()">
+                            <select id="rukOrientUsg" onchange="state.ruk.orientasi.usg=this.value; triggerPreviewRefresh('ruk-b2c')">
                                 <option value="landscape">Landscape</option>
                                 <option value="portrait">Portrait</option>
                             </select>
@@ -436,149 +481,174 @@
                     </div>
 
                     <!-- ================================================ -->
-                    <!-- RUK SUB-TAB 3: RUMUSAN, SMART GOAL & AKAR MASALAH -->
+                    <!-- SUB-TAB III: SMART GOAL, 1 METODE AKAR (5 WHYS)  -->
+                    <!--              & VERIFIKASI PENYEBAB DOMINAN       -->
                     <!-- ================================================ -->
                     <div class="ruk-subtab-pane" id="pane_ruk_akar" style="display:none;">
-                        <!-- TAHAP 4: PERUMUSAN MASALAH, SMART GOAL, TEMA & JUDUL -->
+                        <!-- TAHAP 4: RUMUSAN MASALAH, SMART GOAL, TEMA & JUDUL -->
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-bullseye"></i> 4. Rumusan Masalah, SMART Goal &amp; Judul Perbaikan</label>
-                            <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="pullTopUsgToPerumusan()" title="Isi otomatis dari Masalah Peringkat #1 USG/USGF">
-                                <i class="fa-solid fa-wand-magic-sparkles"></i> Ambil Ranking #1
-                            </button>
+                            <label class="section-label"><i class="fa-solid fa-bullseye"></i> 4. Rumusan, SMART Goal &amp; Judul (Dari Rank #1)</label>
+                            <div class="builder-actions">
+                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="pullTopUsgToPerumusan()" title="Tarik Masalah Peringkat #1 USG/USGF">
+                                    <i class="fa-solid fa-arrow-down-short-wide"></i> Tarik Rank #1
+                                </button>
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGeneratePerumusanSmart()" title="Susun Rumusan, SMART, Tema & Judul dengan AI">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Susun
+                                </button>
+                            </div>
                         </div>
 
                         <div class="builder-item">
+                            <div id="rukRank1Banner" class="rank1-info-banner">Peringkat #1 USG/USGF aktif akan tampil di sini.</div>
                             <div class="form-group">
-                                <label>Perumusan Masalah Prioritas (4W+1H: Apa, Siapa, Dimana, Kapan, Besar Gap)</label>
-                                <textarea id="rukRumusanMasalah" rows="3" oninput="state.ruk.perumusan.rumusanMasalah=this.value; updatePreview()"></textarea>
+                                <label>Perumusan Masalah Prioritas (4W+1H)</label>
+                                <textarea id="rukRumusanMasalah" rows="3" oninput="state.ruk.perumusan.rumusanMasalah=this.value; schedulePreviewUpdate('ruk-b3a')"></textarea>
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
                                     <label>Topik / Tema Perbaikan (TQM)</label>
-                                    <input type="text" id="rukTemaPerbaikan" oninput="state.ruk.perumusan.temaPerbaikan=this.value; updatePreview()">
+                                    <input type="text" id="rukTemaPerbaikan" oninput="state.ruk.perumusan.temaPerbaikan=this.value; schedulePreviewUpdate('ruk-b3a')">
                                 </div>
                                 <div class="form-group">
-                                    <label>Judul Perbaikan / Proyek Mutu</label>
-                                    <input type="text" id="rukJudulPerbaikan" oninput="state.ruk.perumusan.judulPerbaikan=this.value; updatePreview()">
+                                    <label>Judul Proyek Perbaikan</label>
+                                    <input type="text" id="rukJudulPerbaikan" oninput="state.ruk.perumusan.judulPerbaikan=this.value; schedulePreviewUpdate('ruk-b3a')">
                                 </div>
                             </div>
 
-                            <label class="section-label" style="font-size:0.74rem; color:#0f766e;">Target Initial Goal (Prinsip SMART):</label>
-                            <div class="form-group"><label>S — Specific (Sasaran Spesifik)</label><input type="text" id="rukSmartS" oninput="state.ruk.perumusan.smart.s=this.value; updatePreview()"></div>
-                            <div class="form-group"><label>M — Measurable (Terukur: Baseline &rarr; Target)</label><input type="text" id="rukSmartM" oninput="state.ruk.perumusan.smart.m=this.value; updatePreview()"></div>
-                            <div class="form-group"><label>A — Achievable (Dapat Dicapai / Sumber Daya)</label><input type="text" id="rukSmartA" oninput="state.ruk.perumusan.smart.a=this.value; updatePreview()"></div>
-                            <div class="form-group"><label>R — Relevant (Relevansi SPM/PKP/ILP)</label><input type="text" id="rukSmartR" oninput="state.ruk.perumusan.smart.r=this.value; updatePreview()"></div>
-                            <div class="form-group"><label>T — Time-bound (Batas Waktu Pencapaian)</label><input type="text" id="rukSmartT" oninput="state.ruk.perumusan.smart.t=this.value; updatePreview()"></div>
+                            <label class="section-label" style="font-size:0.73rem; color:#0f766e;">Target Initial Goal (Prinsip SMART):</label>
+                            <div class="form-group"><label>S — Specific</label><input type="text" id="rukSmartS" oninput="state.ruk.perumusan.smart.s=this.value; schedulePreviewUpdate('ruk-b3b')"></div>
+                            <div class="form-group"><label>M — Measurable (Baseline &rarr; Target)</label><input type="text" id="rukSmartM" oninput="state.ruk.perumusan.smart.m=this.value; schedulePreviewUpdate('ruk-b3b')"></div>
+                            <div class="form-group"><label>A — Achievable</label><input type="text" id="rukSmartA" oninput="state.ruk.perumusan.smart.a=this.value; schedulePreviewUpdate('ruk-b3b')"></div>
+                            <div class="form-group"><label>R — Relevant</label><input type="text" id="rukSmartR" oninput="state.ruk.perumusan.smart.r=this.value; schedulePreviewUpdate('ruk-b3b')"></div>
+                            <div class="form-group"><label>T — Time-bound</label><input type="text" id="rukSmartT" oninput="state.ruk.perumusan.smart.t=this.value; schedulePreviewUpdate('ruk-b3b')"></div>
                             <div class="form-group" style="margin-bottom:0;">
                                 <label>Pernyataan Ringkas Initial Goal (SMART)</label>
-                                <textarea id="rukSmartNarasi" rows="2" oninput="state.ruk.perumusan.smartNarasi=this.value; updatePreview()"></textarea>
+                                <textarea id="rukSmartNarasi" rows="2" oninput="state.ruk.perumusan.smartNarasi=this.value; schedulePreviewUpdate('ruk-b3b')"></textarea>
                             </div>
                         </div>
 
                         <hr class="divider">
 
-                        <!-- TAHAP 5: ANALISIS AKAR PENYEBAB (FISHBONE 5M+1E, 5 WHYS, POHON MASALAH, RCA) -->
-                        <label class="section-label"><i class="fa-solid fa-fish-fins"></i> 5. Analisis Akar Penyebab Masalah</label>
-                        <div class="checkbox-stack" style="margin-bottom:8px;">
-                            <label class="check-option"><input type="checkbox" id="rukUseFishbone" checked onchange="state.ruk.akar.useFishbone=this.checked; toggleAkarTools(); updatePreview()"><span>Diagram Fishbone Ishikawa (5M + 1E) — Diagram SVG + Tabel</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukUseFiveWhys" checked onchange="state.ruk.akar.useFiveWhys=this.checked; toggleAkarTools(); updatePreview()"><span>Analisis 5 Whys (Penelusuran Berjenjang ke Akar Penyebab)</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukUseTreeRca" onchange="state.ruk.akar.useTreeRca=this.checked; toggleAkarTools(); updatePreview()"><span>Pohon Masalah (Problem Tree) &amp; Matriks RCA (Root Cause Analysis)</span></label>
-                        </div>
-
-                        <!-- 5A. FISHBONE 5M+1E -->
-                        <div id="wrapFishbone" class="builder-item">
-                            <div class="builder-item-header">
-                                <span style="color:#0369a1;"><i class="fa-solid fa-diagram-project"></i> Fishbone 5M + 1E (Ishikawa)</span>
-                                <select id="rukOrientFishbone" class="orient-select" onchange="state.ruk.orientasi.fishbone=this.value; updatePreview()">
-                                    <option value="landscape">Landscape</option>
-                                    <option value="portrait">Portrait</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Kepala Ikan (Akibat / Masalah Utama Singkat)</label>
-                                <input type="text" id="rukFishboneHead" oninput="state.ruk.akar.fishboneHead=this.value; updatePreview()">
-                            </div>
-                            <small class="help-text" style="margin-bottom:6px;">Pisahkan tiap butir penyebab dengan baris baru (Enter). Baris akan otomatis digambar pada tulang ikan SVG.</small>
-                            <div class="form-row">
-                                <div class="form-group"><label>1. Man (SDM / Petugas / Sasaran)</label><textarea id="fbMan" rows="2" oninput="state.ruk.akar.fishbone.man=this.value; updatePreview()"></textarea></div>
-                                <div class="form-group"><label>2. Method (Metode / SOP / Alur)</label><textarea id="fbMethod" rows="2" oninput="state.ruk.akar.fishbone.method=this.value; updatePreview()"></textarea></div>
-                            </div>
-                            <div class="form-row">
-                                <div class="form-group"><label>3. Material (Bahan / Media / Logistik)</label><textarea id="fbMaterial" rows="2" oninput="state.ruk.akar.fishbone.material=this.value; updatePreview()"></textarea></div>
-                                <div class="form-group"><label>4. Machine (Alat / Sarpras / Aplikasi)</label><textarea id="fbMachine" rows="2" oninput="state.ruk.akar.fishbone.machine=this.value; updatePreview()"></textarea></div>
-                            </div>
-                            <div class="form-row">
-                                <div class="form-group" style="margin-bottom:0;"><label>5. Money (Anggaran / Pendanaan)</label><textarea id="fbMoney" rows="2" oninput="state.ruk.akar.fishbone.money=this.value; updatePreview()"></textarea></div>
-                                <div class="form-group" style="margin-bottom:0;"><label>6. Environment (Lingkungan / Sosbud / Geografis)</label><textarea id="fbEnv" rows="2" oninput="state.ruk.akar.fishbone.environment=this.value; updatePreview()"></textarea></div>
-                            </div>
-                        </div>
-
-                        <!-- 5B. 5 WHYS ANALYSIS -->
-                        <div id="wrapFiveWhys" class="builder-item">
-                            <div class="section-head-inline">
-                                <span style="font-size:0.78rem; font-weight:700; color:#7c3aed;"><i class="fa-solid fa-stairs"></i> Analisis 5 Whys Berjenjang</span>
-                                <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addFiveWhyChain()">
-                                    <i class="fa-solid fa-plus"></i> Jalur Why
-                                </button>
-                            </div>
-                            <div id="rukFiveWhysContainer"></div>
-                        </div>
-
-                        <!-- 5C. POHON MASALAH & RCA -->
-                        <div id="wrapTreeRca" class="builder-item" style="display:none;">
-                            <div class="builder-item-header">
-                                <span style="color:#b45309;"><i class="fa-solid fa-sitemap"></i> Pohon Masalah &amp; Root Cause Analysis (RCA)</span>
-                            </div>
-                            <div class="form-group"><label>Dampak / Akibat (Tajuk Pohon — 1 per baris)</label><textarea id="rcaDampak" rows="2" oninput="state.ruk.akar.treeRca.dampak=this.value; updatePreview()"></textarea></div>
-                            <div class="form-group"><label>Masalah Inti (Batang Pohon)</label><input type="text" id="rcaInti" oninput="state.ruk.akar.treeRca.inti=this.value; updatePreview()"></div>
-                            <div class="form-group"><label>Penyebab Langsung / Faktor Kontributor RCA (1 per baris)</label><textarea id="rcaLangsung" rows="2" oninput="state.ruk.akar.treeRca.langsung=this.value; updatePreview()"></textarea></div>
-                            <div class="form-group" style="margin-bottom:0;"><label>Akar Penyebab Sistemik (Akar Pohon — 1 per baris)</label><textarea id="rcaAkar" rows="2" oninput="state.ruk.akar.treeRca.akar=this.value; updatePreview()"></textarea></div>
-                        </div>
-
-                        <hr class="divider">
-
-                        <!-- TAHAP 6: UJI VERIFIKASI LAPANGAN / UJI KORELASI & AKAR PENYEBAB DOMINAN -->
+                        <!-- TAHAP 5: ANALISIS AKAR PENYEBAB (PILIH 1 METODE SAJA + 5 WHYS MENYATU) -->
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-microscope"></i> 6. Uji Verifikasi / Korelasi &amp; Akar Dominan</label>
-                            <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addUjiAkarRow()">
-                                <i class="fa-solid fa-plus"></i> Tambah Uji
+                            <label class="section-label"><i class="fa-solid fa-fish-fins"></i> 5. Analisis Akar Penyebab (1 Metode + 5 Whys)</label>
+                            <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateAkarPenyebab()" title="Bantu pendalaman 5 Whys hingga duri terkecil dengan AI">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> AI Gali 5 Whys
                             </button>
                         </div>
-                        <div class="checkbox-stack" style="margin-bottom:6px;">
-                            <label class="check-option"><input type="checkbox" id="rukShowUjiKorelasi" checked onchange="state.ruk.ujiAkar.enabled=this.checked; updatePreview()"><span>Tampilkan Tabel Uji Korelasi / Uji Kenyataan Fakta Lapangan</span></label>
-                        </div>
-                        <div class="form-group" style="margin-bottom:6px;">
-                            <label>Orientasi Tabel Uji Verifikasi / Korelasi</label>
-                            <select id="rukOrientUji" onchange="state.ruk.orientasi.ujiAkar=this.value; updatePreview()">
-                                <option value="landscape">Landscape (Disarankan)</option>
-                                <option value="portrait">Portrait</option>
-                            </select>
-                        </div>
-                        <div id="rukUjiAkarContainer"></div>
 
-                        <div class="form-group" style="margin-top:6px; margin-bottom:0;">
-                            <label>Rumusan Kesimpulan Akar Penyebab Dominan Terpilih</label>
-                            <textarea id="rukKesimpulanAkar" rows="2" oninput="state.ruk.ujiAkar.kesimpulan=this.value; updatePreview()"></textarea>
+                        <div class="builder-item">
+                            <div class="form-row" style="margin-bottom:6px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label>Pilih 1 Metode Analisis Akar</label>
+                                    <select id="rukAkarMethod" onchange="setAkarMethod(this.value)">
+                                        <option value="fishbone">Fishbone 5M+1E (Menyatu 5 Whys)</option>
+                                        <option value="tree">Pohon Masalah (Menyatu 5 Whys)</option>
+                                        <option value="rca">Root Cause Analysis / RCA (Menyatu 5 Whys)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label>Orientasi Diagram &amp; Tabel Akar</label>
+                                    <select id="rukOrientAkar" onchange="state.ruk.orientasi.akar=this.value; triggerPreviewRefresh('ruk-b3c')">
+                                        <option value="landscape">Landscape (Disarankan)</option>
+                                        <option value="portrait">Portrait</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:6px;">
+                                <label id="lblAkarHead">Kepala Ikan / Masalah Utama (Tersinkron dari Rank #1)</label>
+                                <input type="text" id="rukAkarHead" oninput="state.ruk.akar.head=this.value; schedulePreviewUpdate('ruk-b3c')">
+                            </div>
+
+                            <!-- KHUSUS POHON MASALAH: INPUT DAMPAK / TAJUK POHON -->
+                            <div class="form-group" id="wrapTreeDampak" style="display:none; margin-bottom:6px;">
+                                <label>Dampak / Akibat (Tajuk Pohon Masalah — 1 poin per baris)</label>
+                                <textarea id="rukTreeDampak" rows="2" oninput="state.ruk.akar.treeDampak=this.value; schedulePreviewUpdate('ruk-b3c')"></textarea>
+                            </div>
+
+                            <small class="help-text" style="margin-bottom:6px;">
+                                Setiap cabang digali berjenjang dari <strong>Why 1 (duri besar)</strong> hingga <strong>Why terdalam (duri terkecil)</strong>. Ujung terdalam yang terisi otomatis menjadi <strong>Penyebab Diduga Dominan</strong> pada Tahap 6.
+                            </small>
+
+                            <div id="rukAkarBranchesContainer"></div>
+
+                            <button type="button" class="btn btn-xs btn-primary" style="width:100%; margin-top:4px;" onclick="addAkarBranch()">
+                                <i class="fa-solid fa-plus"></i> Tambah Cabang Pendalaman 5 Whys
+                            </button>
+                        </div>
+
+                        <hr class="divider">
+
+                        <!-- TAHAP 6: VERIFIKASI AKAR PENYEBAB DIDUGA DOMINAN (OPSIONAL — PILIH 1 METODE) -->
+                        <div class="section-head-inline">
+                            <label class="section-label"><i class="fa-solid fa-microscope"></i> 6. Verifikasi &amp; Penetapan Akar Dominan</label>
+                            <div class="builder-actions">
+                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncVerifikasiFromAkar()" title="Tarik seluruh duri terkecil (Why terdalam) dari Tahap 5">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Tarik Duri Terkecil
+                                </button>
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateVerifikasiAkar()" title="AI bantu susun draf fakta lapangan / arah korelasi">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Bantu Uji
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="builder-item">
+                            <div class="checkbox-stack" style="margin-bottom:7px;">
+                                <label class="check-option">
+                                    <input type="checkbox" id="rukVerifNeedTest" checked onchange="setVerifNeedTest(this.checked)">
+                                    <span><strong>Perlu Uji Verifikasi</strong> (Jika tidak dicentang, duri terkecil yang dipilih langsung ditetapkan dominan)</span>
+                                </label>
+                            </div>
+
+                            <div class="form-row" id="wrapVerifMethodRow" style="margin-bottom:6px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label>Pilih 1 Metode Verifikasi</label>
+                                    <select id="rukVerifMethod" onchange="setVerifMethod(this.value)">
+                                        <option value="lapangan">Uji Fakta Lapangan (Fakta Nyata &amp; Gap)</option>
+                                        <option value="korelasi">Uji Korelasi (Ada / Tidak Ada Korelasi)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label>Orientasi Tabel Verifikasi</label>
+                                    <select id="rukOrientVerif" onchange="state.ruk.orientasi.verifikasi=this.value; triggerPreviewRefresh('ruk-b3d')">
+                                        <option value="landscape">Landscape</option>
+                                        <option value="portrait">Portrait</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div id="rukVerifikasiContainer"></div>
+
+                            <div class="form-group" style="margin-top:6px; margin-bottom:0;">
+                                <label>Rumusan Kesimpulan Akar Penyebab Terbukti Dominan</label>
+                                <textarea id="rukKesimpulanAkar" rows="2" oninput="state.ruk.verifikasi.kesimpulan=this.value; schedulePreviewUpdate('ruk-b3d')"></textarea>
+                            </div>
                         </div>
                     </div>
 
                     <!-- ================================================ -->
-                    <!-- RUK SUB-TAB 4: ALTERNATIF SOLUSI & RENCANA 5W+2H -->
+                    <!-- SUB-TAB IV: SOLUSI (CARL) & PERENCANAAN 4W + 2H  -->
                     <!-- ================================================ -->
                     <div class="ruk-subtab-pane" id="pane_ruk_solusi" style="display:none;">
-                        <!-- TAHAP 7: PEMILIHAN ALTERNATIF SOLUSI & SOLUSI TERPILIH -->
+                        <!-- TAHAP 7: PEMILIHAN ALTERNATIF SOLUSI (CARL) -->
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-lightbulb"></i> 7. Pemilihan Alternatif Solusi (Matriks CARL)</label>
-                            <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addSolusiRow()">
-                                <i class="fa-solid fa-plus"></i> Tambah Solusi
-                            </button>
+                            <label class="section-label"><i class="fa-solid fa-lightbulb"></i> 7. Alternatif Solusi (Dari Akar Terbukti Dominan)</label>
+                            <div class="builder-actions">
+                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncSolusiFromDominan()" title="Tarik daftar Akar Terbukti Dominan dari Tahap 6">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Tarik Akar Dominan
+                                </button>
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateSolusiCarl()" title="AI susun alternatif solusi & skor CARL">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Solusi
+                                </button>
+                                <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addSolusiRow()">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            </div>
                         </div>
-                        <small class="help-text" style="margin-bottom:6px;">
-                            Evaluasi tiap alternatif solusi terhadap Akar Penyebab Dominan menggunakan kriteria <strong>C</strong> (Capability/Kemampuan), <strong>A</strong> (Accessibility/Kemudahan), <strong>R</strong> (Readiness/Kesiapan), dan <strong>L</strong> (Leverage/Daya Ungkit) skala 1–5.
-                        </small>
                         <div class="form-group" style="margin-bottom:6px;">
-                            <label>Orientasi Tabel Pemilihan Solusi</label>
-                            <select id="rukOrientSolusi" onchange="state.ruk.orientasi.solusi=this.value; updatePreview()">
+                            <label>Orientasi Tabel Pemilihan Solusi (CARL)</label>
+                            <select id="rukOrientSolusi" onchange="state.ruk.orientasi.solusi=this.value; triggerPreviewRefresh('ruk-b4a')">
                                 <option value="landscape">Landscape (Disarankan)</option>
                                 <option value="portrait">Portrait</option>
                             </select>
@@ -587,46 +657,49 @@
 
                         <hr class="divider">
 
-                        <!-- TAHAP 8: PERENCANAAN PERBAIKAN 5W + 2H -->
+                        <!-- TAHAP 8: PERENCANAAN PERBAIKAN 4W + 2H -->
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-table-list"></i> 8. Perencanaan Perbaikan (Prinsip 5W + 2H)</label>
+                            <label class="section-label"><i class="fa-solid fa-table-list"></i> 8. Rencana Perbaikan 4W + 2H (Dari Solusi Terpilih)</label>
                             <div class="builder-actions">
-                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="sync5W2HFromSolusi()" title="Buat draf baris 5W+2H dari Solusi Terpilih">
-                                    <i class="fa-solid fa-arrows-rotate"></i> Dari Solusi
+                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="sync4W2HFromSolusi()" title="Tarik otomatis seluruh Solusi Terpilih">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Tarik Solusi
                                 </button>
-                                <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="add5W2HRow()">
-                                    <i class="fa-solid fa-plus"></i> Tambah
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateRencana4W2H()" title="AI jabarkan solusi terpilih menjadi 4W+2H">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI 4W+2H
+                                </button>
+                                <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="add4W2HRow()">
+                                    <i class="fa-solid fa-plus"></i>
                                 </button>
                             </div>
                         </div>
                         <small class="help-text" style="margin-bottom:6px;">
-                            Setiap baris 5W+2H mengacu langsung pada <strong>Akar Penyebab Dominan</strong> dan <strong>Solusi Terpilih</strong> (What, Why, Where, When, Who, How, How Much).
+                            Masing-masing Solusi Terpilih dijabarkan menjadi <strong>4W (What, Who, When, Where) + 2H (How, How Much)</strong> dengan referensi <em>Akar Penyebab Terbukti Dominan</em> tetap melekat.
                         </small>
                         <div class="form-group" style="margin-bottom:6px;">
-                            <label>Orientasi Tabel Rencana 5W + 2H</label>
-                            <select id="rukOrient5w2h" onchange="state.ruk.orientasi.plan5w2h=this.value; updatePreview()">
+                            <label>Orientasi Tabel Rencana 4W + 2H</label>
+                            <select id="rukOrient4w2h" onchange="state.ruk.orientasi.plan4w2h=this.value; triggerPreviewRefresh('ruk-b4b')">
                                 <option value="landscape">Landscape (Disarankan)</option>
                                 <option value="portrait">Portrait</option>
                             </select>
                         </div>
-                        <div id="ruk5W2HContainer"></div>
+                        <div id="ruk4W2HContainer"></div>
 
-                        <button type="button" class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="push5W2HToRukMatrix()">
-                            <i class="fa-solid fa-share-from-square"></i> Kirim Rencana 5W+2H ke Matriks RUK (Tahap V)
+                        <button type="button" class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="push4W2HToRukMatrix()">
+                            <i class="fa-solid fa-share-from-square"></i> Tarik Rencana 4W+2H ke Matriks RUK (Tahap V)
                         </button>
                     </div>
 
                     <!-- ================================================ -->
-                    <!-- RUK SUB-TAB 5: MATRIKS RUK, FINALISASI & LAMPIRAN -->
+                    <!-- SUB-TAB V: MATRIKS RUK, FINALISASI & LAMPIRAN    -->
                     <!-- ================================================ -->
                     <div class="ruk-subtab-pane" id="pane_ruk_matriks" style="display:none;">
                         <div class="sync-banner">
                             <div>
                                 <strong><i class="fa-solid fa-link"></i> Integrasi RUK Final &rarr; RPK Tahunan</strong>
-                                <small>Kegiatan berstatus <strong>Disetujui Final</strong> (baik Beranggaran, Non-Anggaran, maupun Terintegrasi) akan otomatis disinkronkan ke RPK Tahunan.</small>
+                                <small>Seluruh kegiatan berstatus <strong>Disetujui Final</strong> (Beranggaran, Non-Anggaran, maupun Terintegrasi) otomatis masuk ke RPK Tahunan.</small>
                             </div>
                             <button type="button" class="btn btn-sm btn-success" style="width:auto; margin-top:0;" onclick="syncRukFinalToRpkTahunan()">
-                                <i class="fa-solid fa-arrow-right-to-bracket"></i> Sinkron ke RPK Tahunan
+                                <i class="fa-solid fa-arrow-right-to-bracket"></i> Ke RPK Tahunan
                             </button>
                         </div>
 
@@ -640,8 +713,8 @@
                         <div class="form-row" style="margin-bottom:6px;">
                             <div class="form-group" style="margin-bottom:0;">
                                 <label>Orientasi Matriks RUK</label>
-                                <select id="rukOrientMatrix" onchange="state.ruk.orientasi.matriks=this.value; updatePreview()">
-                                    <option value="landscape">Landscape (Wajib Disarankan)</option>
+                                <select id="rukOrientMatrix" onchange="state.ruk.orientasi.matriks=this.value; triggerPreviewRefresh('ruk-b5a')">
+                                    <option value="landscape">Landscape (Disarankan)</option>
                                     <option value="portrait">Portrait</option>
                                 </select>
                             </div>
@@ -655,7 +728,7 @@
 
                         <div class="form-group" style="margin-top:8px;">
                             <label>Narasi Penutup &amp; Rekomendasi RUK</label>
-                            <textarea id="rukPenutup" rows="2" oninput="state.ruk.penutup=this.value; updatePreview()"></textarea>
+                            <textarea id="rukPenutup" rows="2" oninput="state.ruk.penutup=this.value; schedulePreviewUpdate('ruk-b5b')"></textarea>
                         </div>
 
                         <hr class="divider">
@@ -685,20 +758,20 @@
                     <div class="sync-banner">
                         <div>
                             <strong><i class="fa-solid fa-arrows-rotate"></i> Sumber Data: RUK Final Disetujui</strong>
-                            <small>Tarik seluruh kegiatan berstatus <em>Disetujui Final</em> dari Tahap 1 (RUK), lalu sesuaikan pagu definitif dan jadwal 12 bulan.</small>
+                            <small>Tarik seluruh kegiatan <em>Disetujui Final</em> dari Tahap 1 (RUK), sesuaikan pagu definitif dan jadwal 12 bulan.</small>
                         </div>
                         <button type="button" class="btn btn-sm btn-primary" style="width:auto;" onclick="syncRukFinalToRpkTahunan()">
-                            <i class="fa-solid fa-download"></i> Tarik dari RUK Final
+                            <i class="fa-solid fa-download"></i> Tarik RUK Final
                         </button>
                     </div>
 
                     <div class="form-group">
                         <label>Judul Dokumen RPK Tahunan</label>
-                        <textarea id="rpkThnJudul" rows="2" oninput="state.rpkTahunan.judul=this.value; updatePreview()"></textarea>
+                        <textarea id="rpkThnJudul" rows="2" oninput="state.rpkTahunan.judul=this.value; schedulePreviewUpdate('anchor-kop')"></textarea>
                     </div>
                     <div class="form-group">
                         <label>Subjudul / Dasar Penetapan Pagu Definitif</label>
-                        <input type="text" id="rpkThnSubjudul" oninput="state.rpkTahunan.subjudul=this.value; updatePreview()">
+                        <input type="text" id="rpkThnSubjudul" oninput="state.rpkTahunan.subjudul=this.value; schedulePreviewUpdate('anchor-kop')">
                     </div>
 
                     <div class="form-group">
@@ -725,11 +798,11 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label>Tanggal Penetapan RPK Tahunan</label>
-                            <input type="date" id="rpkThnTanggal" oninput="state.rpkTahunan.tanggal=this.value; updatePreview()">
+                            <input type="date" id="rpkThnTanggal" oninput="state.rpkTahunan.tanggal=this.value; schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
                             <label>Orientasi Matriks RPK Tahunan</label>
-                            <select id="rpkThnOrient" onchange="state.rpkTahunan.orientasi=this.value; updatePreview()">
+                            <select id="rpkThnOrient" onchange="state.rpkTahunan.orientasi=this.value; triggerPreviewRefresh('rpkt-matriks')">
                                 <option value="landscape">Landscape (Disarankan)</option>
                                 <option value="portrait">Portrait</option>
                             </select>
@@ -737,18 +810,19 @@
                     </div>
 
                     <div class="checkbox-stack">
-                        <label class="check-option"><input type="checkbox" id="rpkThnShowCover" checked onchange="state.rpkTahunan.showCover=this.checked; updatePreview()"><span>Tampilkan Cover Resmi RPK Tahunan</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkThnShowKop" checked onchange="state.rpkTahunan.showKop=this.checked; updatePreview()"><span>Tampilkan Kop Surat Resmi di Awal Naskah</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkThnShowPengesahan" checked onchange="state.rpkTahunan.showPengesahan=this.checked; updatePreview()"><span>Tampilkan Lembar Pengesahan</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkThnShowDaftarIsi" checked onchange="state.rpkTahunan.showDaftarIsi=this.checked; updatePreview()"><span>Tampilkan Daftar Isi Otomatis</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkThnShowRekap" checked onchange="state.rpkTahunan.showRekap=this.checked; updatePreview()"><span>Tampilkan Tabel Perbandingan Pagu RUK vs RPK Final</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkThnShowTtdAkhir" checked onchange="state.rpkTahunan.showTtdAkhir=this.checked; updatePreview()"><span>Tampilkan Blok Tanda Tangan Akhir</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkThnShowFooter" checked onchange="state.rpkTahunan.showFooter=this.checked; updatePreview()"><span>Tampilkan Footer Dokumen</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowCover" checked onchange="state.rpkTahunan.showCover=this.checked; triggerPreviewRefresh('anchor-cover')"><span>Tampilkan Cover Resmi RPK Tahunan</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowKop" checked onchange="state.rpkTahunan.showKop=this.checked; triggerPreviewRefresh('anchor-kop')"><span>Tampilkan Kop Surat Resmi di Awal Naskah</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowPengesahan" checked onchange="state.rpkTahunan.showPengesahan=this.checked; triggerPreviewRefresh('anchor-pengesahan')"><span>Tampilkan Lembar Pengesahan</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowDaftarIsi" checked onchange="state.rpkTahunan.showDaftarIsi=this.checked; triggerPreviewRefresh('anchor-toc')"><span>Tampilkan Daftar Isi Otomatis</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowRekap" checked onchange="state.rpkTahunan.showRekap=this.checked; triggerPreviewRefresh('rpkt-rekap')"><span>Tampilkan Tabel Perbandingan Pagu RUK vs RPK Final</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowTtdAkhir" checked onchange="state.rpkTahunan.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Blok Tanda Tangan Akhir</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowTtdDinkes" onchange="state.rpkTahunan.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas Kesehatan (Opsional)</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowFooter" checked onchange="state.rpkTahunan.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Footer Dokumen</span></label>
                     </div>
 
                     <div class="form-group">
                         <label>Narasi Pengantar &amp; Penyesuaian Pagu RUK ke RPK Tahunan</label>
-                        <textarea id="rpkThnPengantar" rows="3" oninput="state.rpkTahunan.pengantar=this.value; updatePreview()"></textarea>
+                        <textarea id="rpkThnPengantar" rows="3" oninput="state.rpkTahunan.pengantar=this.value; schedulePreviewUpdate('rpkt-intro')"></textarea>
                     </div>
 
                     <hr class="divider">
@@ -766,13 +840,12 @@
 
                     <div id="rpkTahunanRowsContainer"></div>
 
-                    <!-- AKSI LANJUTAN KE RPK BULANAN & DRAFT DPA -->
                     <div class="form-row" style="margin-top:8px;">
                         <button type="button" class="btn btn-sm btn-primary" onclick="breakdownRpkTahunanToBulanan()">
-                            <i class="fa-solid fa-calendar-week"></i> Breakdown ke RPK Bulanan
+                            <i class="fa-solid fa-calendar-week"></i> Breakdown Bulan Aktif
                         </button>
-                        <button type="button" class="btn btn-sm btn-success" style="margin-top:0;" onclick="generateDpaFromRpkTahunan()">
-                            <i class="fa-solid fa-file-invoice-dollar"></i> Generate Draft DPA
+                        <button type="button" class="btn btn-sm btn-outline" onclick="breakdownAllMonthsFromRpkTahunan(true)">
+                            <i class="fa-solid fa-layer-group"></i> Breakdown 12 Bulan
                         </button>
                     </div>
 
@@ -802,10 +875,10 @@
                     <div class="sync-banner">
                         <div>
                             <strong><i class="fa-solid fa-code-branch"></i> Breakdown Operasional per Bulan</strong>
-                            <small>Pilih bulan aktif lalu klik <em>Breakdown dari RPK Tahunan</em> untuk menarik kegiatan yang terjadwal pada bulan tersebut beserta proporsi anggarannya.</small>
+                            <small>Pilih bulan lalu tarik kegiatan dari RPK Tahunan. Arsip RPK Bulanan ini menjadi <em>baseline</em> ("Semula") bagi Tab 4 Perubahan RPK.</small>
                         </div>
                         <button type="button" class="btn btn-sm btn-primary" style="width:auto;" onclick="breakdownRpkTahunanToBulanan()">
-                            <i class="fa-solid fa-arrows-rotate"></i> Breakdown Bulan Ini
+                            <i class="fa-solid fa-arrows-rotate"></i> Breakdown
                         </button>
                     </div>
 
@@ -829,16 +902,16 @@
                         </div>
                         <div class="form-group">
                             <label>Mode Pratinjau Cetak</label>
-                            <select id="rpkBlnPrintScope" onchange="state.rpkBulanan.printScope=this.value; updatePreview()">
+                            <select id="rpkBlnPrintScope" onchange="state.rpkBulanan.printScope=this.value; triggerPreviewRefresh('rpkb-matriks')">
                                 <option value="active_month">Bulan Aktif Terpilih Saja</option>
-                                <option value="all_filled">Semua Bulan Terisi (Kompilasi 1 Tahun)</option>
+                                <option value="all_filled">Semua Bulan Terisi (Kompilasi)</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="form-group">
                         <label>Judul Dokumen RPK Bulanan</label>
-                        <textarea id="rpkBlnJudul" rows="2" oninput="state.rpkBulanan.judul=this.value; updatePreview()"></textarea>
+                        <textarea id="rpkBlnJudul" rows="2" oninput="state.rpkBulanan.judul=this.value; schedulePreviewUpdate('anchor-kop')"></textarea>
                     </div>
 
                     <div class="form-group">
@@ -865,11 +938,11 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label>Tanggal Lokmin / Penetapan</label>
-                            <input type="date" id="rpkBlnTanggal" oninput="state.rpkBulanan.tanggal=this.value; updatePreview()">
+                            <input type="date" id="rpkBlnTanggal" oninput="state.rpkBulanan.tanggal=this.value; schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
                             <label>Orientasi Tabel RPK Bulanan</label>
-                            <select id="rpkBlnOrient" onchange="state.rpkBulanan.orientasi=this.value; updatePreview()">
+                            <select id="rpkBlnOrient" onchange="state.rpkBulanan.orientasi=this.value; triggerPreviewRefresh('rpkb-matriks')">
                                 <option value="landscape">Landscape (Disarankan)</option>
                                 <option value="portrait">Portrait</option>
                             </select>
@@ -877,10 +950,10 @@
                     </div>
 
                     <div class="checkbox-stack">
-                        <label class="check-option"><input type="checkbox" id="rpkBlnShowCover" onchange="state.rpkBulanan.showCover=this.checked; updatePreview()"><span>Tampilkan Cover Terpisah (Opsional)</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkBlnShowKop" checked onchange="state.rpkBulanan.showKop=this.checked; updatePreview()"><span>Tampilkan Kop Surat Resmi di Awal Naskah</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkBlnShowTtdAkhir" checked onchange="state.rpkBulanan.showTtdAkhir=this.checked; updatePreview()"><span>Tampilkan Blok Tanda Tangan Akhir</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkBlnShowFooter" checked onchange="state.rpkBulanan.showFooter=this.checked; updatePreview()"><span>Tampilkan Footer Dokumen</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkBlnShowCover" onchange="state.rpkBulanan.showCover=this.checked; triggerPreviewRefresh('anchor-cover')"><span>Tampilkan Cover Terpisah (Opsional)</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkBlnShowKop" checked onchange="state.rpkBulanan.showKop=this.checked; triggerPreviewRefresh('anchor-kop')"><span>Tampilkan Kop Surat Resmi di Awal Naskah</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkBlnShowTtdAkhir" checked onchange="state.rpkBulanan.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Blok Tanda Tangan Akhir</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkBlnShowFooter" checked onchange="state.rpkBulanan.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Footer Dokumen</span></label>
                     </div>
 
                     <div class="form-group">
@@ -892,7 +965,7 @@
                     <div class="section-head-inline">
                         <label class="section-label" id="lblRpkBlnList"><i class="fa-solid fa-list-check"></i> Rincian Kegiatan Bulan Terpilih</label>
                         <div class="builder-actions">
-                            <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="breakdownAllMonthsFromRpkTahunan()" title="Breakdown otomatis seluruh 12 bulan sekaligus">
+                            <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="breakdownAllMonthsFromRpkTahunan(false)" title="Breakdown seluruh 12 bulan sekaligus">
                                 <i class="fa-solid fa-layer-group"></i> Semua 12 Bln
                             </button>
                             <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addRpkBulananRow()">
@@ -907,6 +980,10 @@
                     </div>
 
                     <div id="rpkBulananRowsContainer"></div>
+
+                    <button type="button" class="btn btn-sm btn-outline" style="width:100%; margin-top:6px;" onclick="openPerubahanForActiveMonth()">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Ada Kejadian/Perubahan di Bulan Ini? Catat di Tahap 4 &rarr;
+                    </button>
 
                     <hr class="divider">
                     <div class="section-head-inline">
@@ -924,56 +1001,78 @@
             </div>
 
             <!-- ========================================================== -->
-            <!-- PANEL 4: EDITOR DRAFT DPA (BERDASARKAN RPK FINAL)          -->
+            <!-- PANEL 4: EDITOR PERUBAHAN RPK BULANAN (AUDIT TRAIL)        -->
             <!-- ========================================================== -->
-            <div class="card doc-editor-panel" id="panelDPA" style="display:none;">
+            <div class="card doc-editor-panel" id="panelPerubahanRPK" style="display:none;">
                 <div class="card-header">
-                    <i class="fa-solid fa-file-invoice-dollar"></i> 4. Editor Draft DPA (Berdasarkan RPK Final)
+                    <i class="fa-solid fa-clock-rotate-left"></i> 4. Editor Perubahan RPK Bulanan (Rekam Kejadian &amp; Revisi)
                 </div>
                 <div class="card-body">
                     <div class="sync-banner">
                         <div>
-                            <strong><i class="fa-solid fa-calculator"></i> Sinkron Otomatis dari RPK Final</strong>
-                            <small>Menarik seluruh kegiatan <strong>Beranggaran</strong> dari RPK Tahunan Final beserta pemetaan otomatis rencana penarikan dana Triwulan I–IV.</small>
+                            <strong><i class="fa-solid fa-shield-check"></i> Jejak Audit (Semula vs Menjadi)</strong>
+                            <small>Tarik kegiatan dari RPK Bulanan sebagai data <em>Semula</em> (tanpa menghapus arsip RPK awal) atau tambahkan kegiatan insidentil baru.</small>
                         </div>
-                        <button type="button" class="btn btn-sm btn-primary" style="width:auto;" onclick="generateDpaFromRpkTahunan()">
-                            <i class="fa-solid fa-arrows-rotate"></i> Tarik dari RPK Final
-                        </button>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Jenis Dokumen Draft DPA</label>
-                            <select id="dpaJenis" onchange="state.dpa.jenis=this.value; updatePreview()">
-                                <option value="DPA-SKPD / RBA BLUD TERPADU">Draft DPA Terpadu (BOK &amp; BLUD)</option>
-                                <option value="DPA-SKPD (BOK / APBD)">Draft DPA-SKPD (BOK / APBD)</option>
-                                <option value="DPA-BLUD / RBA PUSKESMAS">Draft DPA-BLUD / RBA</option>
+                            <label>Bulan Perubahan RPK</label>
+                            <select id="perubMonth" onchange="onPerubahanMonthChange(this.value)">
+                                <option value="0">Januari</option>
+                                <option value="1">Februari</option>
+                                <option value="2">Maret</option>
+                                <option value="3">April</option>
+                                <option value="4">Mei</option>
+                                <option value="5">Juni</option>
+                                <option value="6">Juli</option>
+                                <option value="7">Agustus</option>
+                                <option value="8">September</option>
+                                <option value="9">Oktober</option>
+                                <option value="10">November</option>
+                                <option value="11">Desember</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Filter Sumber Dana</label>
-                            <select id="dpaFilterSumber" onchange="state.dpa.filterSumber=this.value; updatePreview()">
-                                <option value="ALL">Semua Sumber Dana</option>
-                                <option value="BOK">Khusus BOK</option>
-                                <option value="BLUD">Khusus BLUD</option>
-                                <option value="APBD">Khusus APBD / DAK</option>
-                            </select>
+                            <label>Revisi Ke- / Periode</label>
+                            <input type="text" id="perubRevisiKe" value="Revisi ke-1" oninput="state.perubahanRpk.revisiKe=this.value; schedulePreviewUpdate('anchor-kop')">
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label>Nomor Draft DPA (Permendagri 77/2020)</label>
-                        <input type="text" id="dpaNomor" oninput="state.dpa.nomor=this.value; updatePreview()" placeholder="DPA/A.1/1.02.0.00.0.00.01.0000/001/2027">
+                        <label>Judul Dokumen Perubahan RPK Bulanan</label>
+                        <textarea id="perubJudul" rows="2" oninput="state.perubahanRpk.judul=this.value; schedulePreviewUpdate('anchor-kop')"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nomor Dokumen / Berita Acara Perubahan</label>
+                        <table class="nomor-input-table">
+                            <thead><tr><th>Kode</th><th>No. Urut</th><th>Kode Unit</th><th>Tahun</th></tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td><input type="text" id="perubKodeDepan" oninput="syncDocNomorFromParts('perubahanRpk')"></td>
+                                    <td><input type="text" id="perubNoUrut" oninput="syncDocNomorFromParts('perubahanRpk')"></td>
+                                    <td><input type="text" id="perubKodeUnit" oninput="syncDocNomorFromParts('perubahanRpk')"></td>
+                                    <td><input type="text" id="perubTahunNomor" oninput="syncDocNomorFromParts('perubahanRpk')"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="nomor-final-wrap">
+                            <input type="text" id="perubNomorLengkap" oninput="onManualDocNomorInput('perubahanRpk')">
+                            <button type="button" class="btn btn-sm btn-ghost" style="width:auto;" onclick="resetDocNomorAuto('perubahanRpk')" title="Susun ulang">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Tanggal Penyusunan Draft DPA</label>
-                            <input type="date" id="dpaTanggal" oninput="state.dpa.tanggal=this.value; updatePreview()">
+                            <label>Tanggal Penetapan Perubahan</label>
+                            <input type="date" id="perubTanggal" oninput="state.perubahanRpk.tanggal=this.value; schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
-                            <label>Orientasi Rincian Belanja DPA</label>
-                            <select id="dpaOrient" onchange="state.dpa.orientasi=this.value; updatePreview()">
+                            <label>Orientasi Matriks Perubahan</label>
+                            <select id="perubOrient" onchange="state.perubahanRpk.orientasi=this.value; triggerPreviewRefresh('perub-matriks')">
                                 <option value="landscape">Landscape (Disarankan)</option>
                                 <option value="portrait">Portrait</option>
                             </select>
@@ -981,78 +1080,119 @@
                     </div>
 
                     <div class="checkbox-stack">
-                        <label class="check-option"><input type="checkbox" id="dpaShowCover" checked onchange="state.dpa.showCover=this.checked; updatePreview()"><span>Tampilkan Cover Resmi Draft DPA</span></label>
-                        <label class="check-option"><input type="checkbox" id="dpaShowKop" checked onchange="state.dpa.showKop=this.checked; updatePreview()"><span>Tampilkan Kop Surat Resmi di Awal Lembar DPA</span></label>
-                        <label class="check-option"><input type="checkbox" id="dpaShowIndikator" checked onchange="state.dpa.showIndikator=this.checked; updatePreview()"><span>Tampilkan Tabel Indikator &amp; Tolok Ukur Kinerja</span></label>
-                        <label class="check-option"><input type="checkbox" id="dpaShowTriwulan" checked onchange="state.dpa.showTriwulan=this.checked; updatePreview()"><span>Tampilkan Rencana Penarikan Dana per Triwulan (TW I–IV)</span></label>
-                        <label class="check-option"><input type="checkbox" id="dpaShowPengesahanDinkes" checked onchange="state.dpa.showPengesahanDinkes=this.checked; updatePreview()"><span>Tampilkan Kolom Mengetahui Kepala Dinas Kesehatan</span></label>
-                        <label class="check-option"><input type="checkbox" id="dpaShowFooter" checked onchange="state.dpa.showFooter=this.checked; updatePreview()"><span>Tampilkan Footer Dokumen</span></label>
+                        <label class="check-option"><input type="checkbox" id="perubShowCover" onchange="state.perubahanRpk.showCover=this.checked; triggerPreviewRefresh('anchor-cover')"><span>Tampilkan Halaman Cover Terpisah (Opsional)</span></label>
+                        <label class="check-option"><input type="checkbox" id="perubShowKop" checked onchange="state.perubahanRpk.showKop=this.checked; triggerPreviewRefresh('anchor-kop')"><span>Tampilkan Kop Surat Resmi di Awal Naskah</span></label>
+                        <label class="check-option"><input type="checkbox" id="perubShowRekapBiaya" checked onchange="state.perubahanRpk.showRekapBiaya=this.checked; triggerPreviewRefresh('perub-rekap')"><span>Tampilkan Ringkasan Selisih Anggaran Semula vs Menjadi</span></label>
+                        <label class="check-option"><input type="checkbox" id="perubShowTtdAkhir" checked onchange="state.perubahanRpk.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Pengesahan Perubahan (Kapus &amp; PJ/Keuangan)</span></label>
+                        <label class="check-option"><input type="checkbox" id="perubShowTtdDinkes" onchange="state.perubahanRpk.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas Kesehatan (Opsional)</span></label>
+                        <label class="check-option"><input type="checkbox" id="perubShowFooter" checked onchange="state.perubahanRpk.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Footer Dokumen</span></label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Dasar / Latar Belakang Kejadian Perubahan RPK Bulanan</label>
+                        <textarea id="perubDasar" rows="2" oninput="state.perubahanRpk.dasar=this.value; schedulePreviewUpdate('perub-dasar')"></textarea>
                     </div>
 
                     <hr class="divider">
-                    <label class="section-label"><i class="fa-solid fa-sitemap"></i> Klasifikasi Program &amp; Sub-Kegiatan (Kepmendagri 050-5889)</label>
-                    <div class="form-group"><label>Urusan Pemerintahan</label><input type="text" id="dpaUrusan" oninput="state.dpa.klasifikasi.urusan=this.value; updatePreview()"></div>
-                    <div class="form-group"><label>Program</label><input type="text" id="dpaProgram" oninput="state.dpa.klasifikasi.program=this.value; updatePreview()"></div>
-                    <div class="form-group"><label>Kegiatan</label><input type="text" id="dpaKegiatan" oninput="state.dpa.klasifikasi.kegiatan=this.value; updatePreview()"></div>
-                    <div class="form-group"><label>Sub-Kegiatan</label><input type="text" id="dpaSubKegiatan" oninput="state.dpa.klasifikasi.subKegiatan=this.value; updatePreview()"></div>
-                    <div class="form-group"><label>Lokasi &amp; Kelompok Sasaran</label><input type="text" id="dpaLokasiSasaran" oninput="state.dpa.klasifikasi.lokasiSasaran=this.value; updatePreview()"></div>
 
-                    <hr class="divider">
-                    <label class="section-label"><i class="fa-solid fa-gauge-high"></i> Indikator &amp; Tolok Ukur Kinerja Belanja</label>
+                    <!-- TARIK KEGIATAN DARI RPK BULANAN + BANTUAN AI -->
                     <div class="builder-item">
-                        <div class="form-group"><label>Capaian Program (Indikator &amp; Target)</label><input type="text" id="dpaIndCapaian" oninput="state.dpa.indikator.capaian=this.value; updatePreview()"></div>
-                        <div class="form-group"><label>Masukan (Jumlah Dana — Otomatis Sinkron)</label><input type="text" id="dpaIndMasukan" readonly class="money-display"></div>
-                        <div class="form-group"><label>Keluaran / Output (Indikator &amp; Target)</label><input type="text" id="dpaIndKeluaran" oninput="state.dpa.indikator.keluaran=this.value; updatePreview()"></div>
-                        <div class="form-group" style="margin-bottom:0;"><label>Hasil / Outcome (Indikator &amp; Target)</label><input type="text" id="dpaIndHasil" oninput="state.dpa.indikator.hasil=this.value; updatePreview()"></div>
+                        <label class="section-label" style="font-size:0.75rem;"><i class="fa-solid fa-file-import"></i> Tarik Kegiatan dari RPK Bulanan (Baseline "Semula")</label>
+                        <div class="form-group" style="margin-bottom:6px;">
+                            <select id="perubSourceActivitySelect"></select>
+                        </div>
+                        <div class="form-row">
+                            <button type="button" class="btn btn-xs btn-primary" onclick="pullSelectedRpkToPerubahan()">
+                                <i class="fa-solid fa-download"></i> Tarik ke Daftar Perubahan
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline" onclick="addIncidentalPerubahanRow()">
+                                <i class="fa-solid fa-plus"></i> + Kegiatan Baru Insidentil
+                            </button>
+                        </div>
                     </div>
 
-                    <hr class="divider">
-                    <div class="section-head-inline">
-                        <label class="section-label"><i class="fa-solid fa-receipt"></i> Rincian Belanja per Kode Rekening</label>
-                        <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addDpaRow()">
-                            <i class="fa-solid fa-plus"></i> Tambah Rekening
+                    <!-- KOTAK AI ANALISIS PERUBAHAN RPK BULANAN -->
+                    <div class="ai-assist-box">
+                        <div class="ai-assist-head">
+                            <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Penyusun Alasan &amp; Tindak Lanjut Perubahan RPK</span>
+                        </div>
+                        <div class="form-group" style="margin-bottom:5px;">
+                            <textarea id="aiInputPerubahanNarasi" rows="2" placeholder="Ceritakan singkat kejadian lapangan (mis. bencana/KLB, surat edaran mendadak, jadwal bentrok, kekosongan logistik)..."></textarea>
+                        </div>
+                        <div class="form-group" style="margin-bottom:6px;">
+                            <label style="font-size:0.7rem;">Unggah Surat Edaran / Notulensi Lokmin Pendukung (Opsional — PDF/Gambar/TXT)</label>
+                            <input type="file" id="aiFilePerubahan" accept=".pdf,.txt,.csv,image/*">
+                        </div>
+                        <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiDraftPerubahanRpk()">
+                            <i class="fa-solid fa-sparkles"></i> Bantu Susun Draf Item Perubahan dengan AI Gemini
                         </button>
                     </div>
 
-                    <!-- RINGKASAN PENARIKAN DANA PER TRIWULAN -->
-                    <div class="triwulan-summary-grid" id="dpaTriwulanSummary">
-                        <div><span>TW I</span><strong id="dpaSumTw1">Rp 0</strong></div>
-                        <div><span>TW II</span><strong id="dpaSumTw2">Rp 0</strong></div>
-                        <div><span>TW III</span><strong id="dpaSumTw3">Rp 0</strong></div>
-                        <div><span>TW IV</span><strong id="dpaSumTw4">Rp 0</strong></div>
+                    <div class="section-head-inline" style="margin-top:8px;">
+                        <label class="section-label"><i class="fa-solid fa-list-ul"></i> Daftar Perubahan RPK Bulanan (Semula vs Menjadi)</label>
                     </div>
 
-                    <div id="dpaRowsContainer"></div>
-
-                    <div class="form-group" style="margin-top:8px;">
-                        <label>Catatan Keterangan Draft DPA (Dasar Standar Harga Satuan / SHBJ)</label>
-                        <textarea id="dpaCatatan" rows="2" oninput="state.dpa.catatan=this.value; updatePreview()"></textarea>
+                    <div class="form-row" style="margin-bottom:6px;">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>Total Biaya Semula</label>
+                            <input type="text" id="perubTotalSemulaDisplay" readonly class="money-display">
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>Total Biaya Menjadi</label>
+                            <input type="text" id="perubTotalMenjadiDisplay" readonly class="money-display">
+                        </div>
                     </div>
+
+                    <div id="perubRowsContainer"></div>
 
                     <hr class="divider">
                     <div class="section-head-inline">
-                        <label class="section-label"><i class="fa-solid fa-paperclip"></i> Lampiran Draft DPA</label>
-                        <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addDocLampiran('dpa')">
+                        <label class="section-label"><i class="fa-solid fa-paperclip"></i> Lampiran Perubahan RPK (Bukti Surat/Notulensi)</label>
+                        <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addDocLampiran('perubahanRpk')">
                             <i class="fa-solid fa-plus"></i> Tambah Lampiran
                         </button>
                     </div>
-                    <div id="dpaLampiransContainer"></div>
+                    <div id="perubLampiransContainer"></div>
 
                     <button type="button" class="btn btn-success" onclick="printDocument()">
-                        <i class="fa-solid fa-print"></i> Cetak / Ekspor PDF (Draft DPA)
+                        <i class="fa-solid fa-print"></i> Cetak / Ekspor PDF (Perubahan RPK Bulanan)
                     </button>
                 </div>
             </div>
 
         </aside>
 
-        <!-- AREA PREVIEW MULTI-HALAMAN DINAMIS (BERUBAH OTOMATIS SESUAI TAB AKTIF) -->
-        <section class="preview-area" id="previewAreaContainer"></section>
+        <!-- ============================================================== -->
+        <!-- KOLOM KANAN: TOOLBAR ZOOM PREVIEW + AREA PREVIEW MULTI-HALAMAN -->
+        <!-- ============================================================== -->
+        <section class="preview-column">
+            <div class="preview-toolbar no-print">
+                <div class="preview-toolbar-left">
+                    <span class="badge" id="pageSummaryBadge">
+                        <i class="fa-solid fa-layer-group"></i> 1 Hal.
+                    </span>
+                    <span class="preview-focus-hint" id="previewFocusHint">
+                        <i class="fa-solid fa-crosshairs"></i> Sorot otomatis ke bagian yang diedit aktif
+                    </span>
+                </div>
+                <div class="preview-toolbar-right">
+                    <div class="paper-switcher" role="group" aria-label="Zoom Preview Layar">
+                        <span class="switcher-label"><i class="fa-solid fa-magnifying-glass"></i> Zoom:</span>
+                        <button type="button" class="font-btn zoom-btn active" data-zoom="fit" onclick="setPreviewZoom('fit')">Fit Lebar</button>
+                        <button type="button" class="font-btn zoom-btn" data-zoom="0.75" onclick="setPreviewZoom('0.75')">75%</button>
+                        <button type="button" class="font-btn zoom-btn" data-zoom="0.85" onclick="setPreviewZoom('0.85')">85%</button>
+                        <button type="button" class="font-btn zoom-btn" data-zoom="1" onclick="setPreviewZoom('1')">100%</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-area" id="previewAreaContainer"></div>
+        </section>
     </main>
 
-    <script src="js-core.js?v=1.0"></script>
-    <script src="js-editors.js?v=1.0"></script>
-    <script src="js-renderer.js?v=1.0"></script>
-    <script src="script.js?v=1.0"></script>
+    <script src="js-core.js?v=2.0"></script>
+    <script src="js-editors.js?v=2.0"></script>
+    <script src="js-renderer.js?v=2.0"></script>
+    <script src="script.js?v=2.0"></script>
 </body>
 </html>
