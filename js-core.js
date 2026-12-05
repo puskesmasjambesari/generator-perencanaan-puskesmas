@@ -1,8 +1,9 @@
 // ==========================================================================
-// RUK – RPK – Perubahan RPK Puskesmas Builder Pro v2.0 by Anwar Hidayat
+// RUK – RPK – Perubahan RPK Puskesmas Builder Pro v2.2 by Anwar Hidayat
 // FILE 1/4: js-core.js
-// Berisi: Konstanta, Utilitas TQM & Keuangan, Ekstraksi Duri Terkecil 5 Whys,
-//         Derivasi Relasional 4 Dokumen, dan Preset Tunggal Masalah Mutu (PMKP)
+// Berisi: Konstanta, Utilitas TQM & Keuangan, Evaluasi Cakupan Solusi (>=2/Akar),
+//         Sinkronisasi Lampiran RUK Dinamis, Cache File RAB/TOR Lintas Tab,
+//         Derivasi 4 Dokumen (Tanpa Nomor Surat), & Preset Mutu (PMKP/INM)
 // ==========================================================================
 
 var PAPER_SIZES = {
@@ -73,7 +74,7 @@ var VERIF_KESIMPULAN_OPTS = {
     korelasi: ['Ada Korelasi', 'Tidak Ada Korelasi']
 };
 
-// Variabel Global Tampilan & Fokus Preview
+// Variabel Global Tampilan, Fokus Preview & Cache File Referensi AI (RAB/TOR)
 var currentDocMode = 'ruk';         // 'ruk' | 'rpk_tahunan' | 'rpk_bulanan' | 'perubahan_rpk'
 var currentRukSubtab = 'ruk_umum';  // 'ruk_umum' | 'ruk_masalah' | 'ruk_akar' | 'ruk_solusi' | 'ruk_matriks'
 var currentPaperSize = 'a4';
@@ -84,6 +85,7 @@ var currentPreviewZoom = 'fit';     // 'fit' | '0.75' | '0.85' | '1'
 var customLogoDataUrl = '';
 var totalRenderedPages = 1;
 var lastFocusAnchor = '';
+var sharedAiRefFiles = [];          // Menyimpan file RAB/TOR (Excel/PDF/TXT) sesi berjalan untuk lintas tab
 var _uidSeq = 1;
 
 function nextUid(prefix) {
@@ -127,15 +129,6 @@ function escapeHtml(str) {
 
 function escapeHtmlWithBr(str) {
     return escapeHtml(str).replace(/\r?\n/g, '<br>');
-}
-
-function assembleNomor(depan, urut, unit, tahun) {
-    var parts = [];
-    if ((depan || '').trim()) parts.push(depan.trim());
-    if ((urut || '').trim()) parts.push(urut.trim());
-    if ((unit || '').trim()) parts.push(unit.trim());
-    if ((tahun || '').trim()) parts.push(tahun.trim());
-    return parts.join('/');
 }
 
 function formatTanggalIndo(dateStr) {
@@ -192,7 +185,7 @@ function getBaseDataYear() {
 }
 
 // ==========================================================================
-// KALKULASI TQM: USG/USGF, EKSTRAKSI DURI TERKECIL (5 WHYS), CARL & BIAYA
+// KALKULASI TQM: USG/USGF, DURI TERKECIL 5 WHYS, CARL & VALIDASI SOLUSI
 // ==========================================================================
 
 function clampScore(v) {
@@ -241,15 +234,13 @@ function getUsgRankedMeta(usgObj) {
     };
 }
 
-// Ambil ujung terdalam (duri terkecil) dari cabang 5 Whys (Why 5 -> Why 1)
+// Ujung terdalam (duri terkecil) dari cabang 5 Whys (Why 5 -> Why 1)
 function getBranchDeepestWhy(branch) {
     if (!branch) return { level: 0, text: '' };
     var levels = ['w5', 'w4', 'w3', 'w2', 'w1'];
     for (var i = 0; i < levels.length; i++) {
         var txt = (branch[levels[i]] || '').trim();
-        if (txt) {
-            return { level: 5 - i, text: txt };
-        }
+        if (txt) return { level: 5 - i, text: txt };
     }
     return { level: 0, text: (branch.faktor || '').trim() };
 }
@@ -266,13 +257,10 @@ function getBranchWhyChain(branch) {
 
 function assignAutoBranchCode(branches, method, kategori) {
     var prefix = 'A';
-    if (method === 'fishbone') {
-        prefix = FISHBONE_CODE_PREFIX[kategori] || 'FB';
-    } else if (method === 'tree') {
-        prefix = 'PM';
-    } else if (method === 'rca') {
-        prefix = 'RC';
-    }
+    if (method === 'fishbone') prefix = FISHBONE_CODE_PREFIX[kategori] || 'FB';
+    else if (method === 'tree') prefix = 'PM';
+    else if (method === 'rca') prefix = 'RC';
+
     var maxNum = 0;
     for (var i = 0; i < (branches || []).length; i++) {
         var cd = String(branches[i].kode || '');
@@ -306,6 +294,34 @@ function getCarlRankedMeta(solusiRows) {
     return { rankByIdx: rankByIdx, scoreByIdx: scoreByIdx };
 }
 
+// Mengecek kelengkapan solusi tiap Akar Penyebab Terbukti Dominan:
+// Setiap akar dominan idealnya punya >= 2 alternatif solusi dan minimal 1 terpilih
+function getSolusiCoverageSummary(verifRows, solusiRows) {
+    var doms = (verifRows || []).filter(function (v) { return v.terbuktiDominan; });
+    var sols = solusiRows || [];
+    var summary = [];
+    for (var i = 0; i < doms.length; i++) {
+        var d = doms[i];
+        var dCode = String(d.kode || '').trim().toUpperCase();
+        var matched = sols.filter(function (s) {
+            var sCode = String(s.kodeAkar || '').trim().toUpperCase();
+            if (d.id && s.verifId && s.verifId === d.id) return true;
+            if (dCode && sCode && (sCode === dCode || sCode.indexOf(dCode) >= 0)) return true;
+            return false;
+        });
+        var selectedCnt = matched.filter(function (s) { return !!s.terpilih; }).length;
+        summary.push({
+            verifId: d.id,
+            kode: d.kode || ('#' + (i + 1)),
+            penyebab: d.penyebabDiduga || '',
+            altCount: matched.length,
+            selectedCount: selectedCnt,
+            ok: (matched.length >= 2 && selectedCnt >= 1)
+        });
+    }
+    return summary;
+}
+
 function computeRowAmount(row) {
     if (!row) return 0;
     if (row.kategoriAnggaran && row.kategoriAnggaran !== 'Beranggaran') return 0;
@@ -331,6 +347,48 @@ function countActiveMonths(months) {
     var c = 0;
     for (var i = 0; i < 12; i++) if (months[i]) c++;
     return c;
+}
+
+// ==========================================================================
+// SINKRONISASI OTOMATIS LAMPIRAN RUK DARI HASIL ANALISIS TERBARU
+// ==========================================================================
+
+function buildSyncedLampiranRuk(ruk, yr, yrData) {
+    yr = yr || getPlanningYear();
+    yrData = yrData || getBaseDataYear();
+    var tema = (ruk.perumusan && ruk.perumusan.temaPerbaikan) ? ruk.perumusan.temaPerbaikan : 'Peningkatan Mutu & Layanan Puskesmas';
+    var smart = (ruk.perumusan && ruk.perumusan.smartNarasi) ? ruk.perumusan.smartNarasi : '-';
+    var matriks = (ruk.matriks || []).filter(function (m) { return m.statusFinal === 'Disetujui Final'; });
+    if (matriks.length === 0) matriks = ruk.matriks || [];
+
+    var rows = matriks.map(function (m, idx) {
+        return [
+            String(idx + 1),
+            (m.kegiatan || '-') + (m.asalKegiatan ? ' [' + m.asalKegiatan + ']' : ''),
+            m.indikatorKinerja || smart,
+            m.targetSasaran || m.sasaran || '-',
+            formatMonthsSummary(m.months) + ' ' + yr,
+            m.pj || '-'
+        ];
+    });
+
+    if (rows.length === 0) {
+        rows.push(['1', 'Target Initial Goal SMART', smart, '100% Tercapai', 'Jan–Des ' + yr, 'Tim PTP / PJ Program']);
+    }
+
+    return {
+        judul: 'MATRIKS INDIKATOR KEBERHASILAN DAN INSTRUMEN MONITORING EVALUASI (PDSA) TAHUN ' + yr,
+        intro: 'Lampiran ini disusun mengacu langsung pada hasil analisis TQM RUK Tahun ' + yr + ' (Tema: ' + tema + ') serta seluruh kegiatan final pada Matriks RUK. Target Initial Goal (SMART): ' + smart,
+        outro: 'Pemantauan capaian indikator dilaksanakan setiap bulan pada Lokakarya Mini Bulanan dan dievaluasi menyeluruh pada Rapat Tinjauan Manajemen (RTM) sebagai dasar perbaikan siklus PDSA berikutnya (Data dasar pembanding: Tahun ' + yrData + ').',
+        orientation: 'landscape',
+        tables: [
+            {
+                judul: 'Tabel Lampiran 1. Matriks Indikator Keberhasilan, Target Output & Monev Kegiatan RUK Final Tahun ' + yr,
+                cols: ['No', 'Kegiatan Final RUK', 'Indikator Keberhasilan / Output', 'Target Sasaran', 'Jadwal Monev', 'Penanggung Jawab'],
+                rows: rows
+            }
+        ]
+    };
 }
 
 // ==========================================================================
@@ -422,8 +480,11 @@ function createEmptyPerubahanMonths() {
 }
 
 // ==========================================================================
-// PRESET TUNGGAL LENGKAP: MASALAH MUTU (PMKP / INM)
-// Terhubung 100% Relasional: RUK TQM -> RPK Tahunan -> RPK Bulanan -> Perubahan RPK
+// PRESET TUNGGAL LENGKAP: MASALAH MUTU (PMKP / INM) — v2.2
+// - Tanpa nomor surat di 4 dokumen
+// - Tiap akar terbukti dominan punya 2 alternatif solusi (1 terpilih + 1 pembanding)
+// - RPK Bulanan default printScope: 'all_filled' (Semua Bulan Terisi)
+// - Lampiran RUK otomatis sinkron hasil analisis
 // ==========================================================================
 
 function buildMutuPresetPackage() {
@@ -431,82 +492,86 @@ function buildMutuPresetPackage() {
     var yrData = getBaseDataYear();
     var today = getTodayISO();
 
-    // ID Relasional agar jejak dari Tahap 1 -> 9 saling terhubung
     var mp1 = nextUid('mp'), mp2 = nextUid('mp'), mp3 = nextUid('mp'), mp4 = nextUid('mp'), mp5 = nextUid('mp');
     var im1 = nextUid('im'), im2 = nextUid('im'), im3 = nextUid('im'), im4 = nextUid('im');
     var u1 = nextUid('usg'), u2 = nextUid('usg'), u3 = nextUid('usg'), u4 = nextUid('usg');
     var br1 = nextUid('br'), br2 = nextUid('br'), br3 = nextUid('br'), br4 = nextUid('br'), br5 = nextUid('br');
     var vf1 = nextUid('vf'), vf2 = nextUid('vf'), vf3 = nextUid('vf'), vf4 = nextUid('vf'), vf5 = nextUid('vf');
-    var sol1 = nextUid('sol'), sol2 = nextUid('sol'), sol3 = nextUid('sol'), sol4 = nextUid('sol'), sol5 = nextUid('sol');
+    var s1a = nextUid('sol'), s1b = nextUid('sol'), s2a = nextUid('sol'), s2b = nextUid('sol');
+    var s3a = nextUid('sol'), s3b = nextUid('sol'), s4a = nextUid('sol'), s4b = nextUid('sol');
     var p1 = nextUid('p4'), p2 = nextUid('p4'), p3 = nextUid('p4'), p4 = nextUid('p4');
 
     var rukMatriksMutu = [
         {
             id: nextUid('ruk'),
             planId: p1,
-            upaya: 'Klaster 1 — Mutu & PPI',
-            kegiatan: 'Pengadaan & Pemasangan Media Visual Pengingat 5 Momen Cuci Tangan serta Penataan Ulang Titik Handrub Ergonomis di 14 Ruang Layanan',
-            tujuan: 'Menyediakan pemicu visual mencolok tepat di dekat meja periksa/titik kontak pasien untuk menaikkan kepatuhan Momen 1 & 5',
-            sasaran: '14 Ruang Pelayanan & 55 Pegawai UPTD Puskesmas Jambesari',
-            targetSasaran: '14 Ruang Layanan (28 Poster Akrilik/Vinyl + 14 Bracket Handrub)',
-            pj: 'Koordinator PPI & Bendahara BLUD',
-            kebutuhanSD: 'Desain poster 5 Momen WHO kontras tinggi, bracket handrub, daftar titik ergonomis',
-            mitra: 'Seluruh PJ Ruang Layanan (Klaster 1–4 & Lintas Klaster)',
-            waktu: 'Feb & Jul ' + yr,
-            lokasi: '14 Ruang Pelayanan UPTD Puskesmas Jambesari',
-            months: [false,true,false,false,false,false,true,false,false,false,false,false],
-            volume: 2, satuan: 'Paket', frekuensi: 1, satuanFrek: 'Tahun', hargaSatuan: 650000,
-            sumberDana: 'BLUD',
-            kategoriAnggaran: 'Beranggaran',
-            statusFinal: 'Disetujui Final',
-            indikatorKinerja: '100% ruang layanan memiliki poster 5 Momen & dispenser handrub dalam jangkauan tangan'
-        },
-        {
-            id: nextUid('ruk'),
-            planId: p2,
+            asalKegiatan: 'Hasil TQM (4W+2H)',
             upaya: 'Klaster 1 — Mutu & PPI',
             kegiatan: 'Audit Kepatuhan Kebersihan Tangan (200 Peluang/Bulan) & Umpan Balik Terbuka Papan Skor Mutu per Ruangan',
-            tujuan: 'Meningkatkan kesadaran individu petugas & mengendalikan kepatuhan kebersihan tangan stabil >= 88% setiap bulan',
+            tujuan: 'Menyelesaikan akar [MT1]: meningkatkan kesadaran unit & mengendalikan kepatuhan cuci tangan stabil >= 88%',
             sasaran: '55 Pegawai pada 5 Struktur Klaster Layanan',
             targetSasaran: '12 Kali Audit Bulanan & 12 Kali Publikasi Papan Skor Mutu Ruang',
             pj: 'Koordinator PPI & Tim Mutu',
             kebutuhanSD: 'Formulir observasi 5 Momen WHO digital/spreadsheet, Papan Skor Mutu, SOP Audit PPI',
             mitra: 'PJ Klaster 1–4, PJ Lintas Klaster & PIC Data Unit',
             waktu: 'Jan–Des ' + yr,
-            lokasi: 'Seluruh Ruang Layanan & Papan Informasi Mutu Puskesmas',
+            lokasi: '14 Ruang Layanan & Papan Informasi Mutu Puskesmas',
             months: [true,true,true,true,true,true,true,true,true,true,true,true],
             volume: 1, satuan: 'Kegiatan', frekuensi: 12, satuanFrek: 'Bulan', hargaSatuan: 0,
             sumberDana: 'Swadaya / Non-Anggaran',
             kategoriAnggaran: 'Non-Anggaran',
             statusFinal: 'Disetujui Final',
-            indikatorKinerja: 'Kepatuhan kebersihan tangan INM meningkat dari 76,4% menjadi >= 88% (stabil >= 85%)'
+            indikatorKinerja: 'Kepatuhan kebersihan tangan INM meningkat dari 76,4% menjadi >= 88%'
+        },
+        {
+            id: nextUid('ruk'),
+            planId: p2,
+            asalKegiatan: 'Hasil TQM (4W+2H)',
+            upaya: 'Klaster 1 — Mutu & PPI',
+            kegiatan: 'Pengadaan & Pemasangan Poster Akrilik/Vinyl 5 Momen Cuci Tangan Kontras Tinggi di 14 Ruang Layanan',
+            tujuan: 'Menyelesaikan akar [MR1]: menyediakan pemicu visual mencolok di setiap titik kontak pasien',
+            sasaran: '14 Ruang Pelayanan Dalam Gedung',
+            targetSasaran: '14 Ruang Layanan (28 Poster Akrilik/Vinyl)',
+            pj: 'Koordinator PPI & Bendahara BLUD',
+            kebutuhanSD: 'Desain poster 5 Momen WHO kontras tinggi, daftar titik pasang strategis',
+            mitra: 'Seluruh PJ Ruang Layanan (Klaster 1–4 & Lintas Klaster)',
+            waktu: 'Feb & Jul ' + yr,
+            lokasi: '14 Ruang Pelayanan UPTD Puskesmas Jambesari',
+            months: [false,true,false,false,false,false,true,false,false,false,false,false],
+            volume: 2, satuan: 'Paket', frekuensi: 1, satuanFrek: 'Tahun', hargaSatuan: 425000,
+            sumberDana: 'BLUD',
+            kategoriAnggaran: 'Beranggaran',
+            statusFinal: 'Disetujui Final',
+            indikatorKinerja: '100% (14/14) ruang layanan terpasang poster 5 Momen standar yang jelas terlihat'
         },
         {
             id: nextUid('ruk'),
             planId: p3,
-            upaya: 'Klaster 1 — Audit Internal & RTM',
-            kegiatan: 'Pelaksanaan Audit Internal Lintas Klaster & Rapat Tinjauan Manajemen (RTM) Semester I & II',
-            tujuan: 'Memverifikasi kepatuhan SOP PPI/Keselamatan Pasien secara objektif dan menetapkan keputusan korektif pimpinan',
-            sasaran: '5 Area Layanan (Klaster 1–4 & Lintas Klaster) melibatkan 30–35 Pegawai',
-            targetSasaran: '2 Siklus Audit Internal (Mei & Nov) + 2 Kali RTM (Jun & Des)',
-            pj: 'Ketua Tim Mutu & Ketua Tim Audit Internal',
-            kebutuhanSD: '6 Auditor Internal independen, instrumen daftar tilik, LKS, konsumsi rapat BLUD',
-            mitra: 'Kepala Puskesmas, Kasubbag TU & Seluruh PJ Klaster',
-            waktu: 'Mei, Jun, Nov, Des ' + yr,
-            lokasi: 'Aula & Ruang Layanan UPTD Puskesmas Jambesari',
-            months: [false,false,false,false,true,true,false,false,false,false,true,true],
-            volume: 30, satuan: 'Org', frekuensi: 4, satuanFrek: 'Kali', hargaSatuan: 35000,
+            asalKegiatan: 'Hasil TQM (4W+2H)',
+            upaya: 'Klaster 1 — Mutu & PPI',
+            kegiatan: 'Inspeksi Ergonomis & Penataan Ulang Bracket Dispenser Handrub di Titik Point of Care pada 14 Ruang Layanan',
+            tujuan: 'Menyelesaikan akar [MC1]: menempatkan handrub dalam jangkauan tangan petugas di setiap meja periksa',
+            sasaran: '14 Ruang Pelayanan & Titik Tindakan Medis',
+            targetSasaran: '14 Set Bracket Handrub Point of Care',
+            pj: 'Koordinator PPI & Petugas Sarpras',
+            kebutuhanSD: 'Bracket dinding/meja handrub, checklist ergonomis point of care',
+            mitra: 'PJ Ruang Layanan & Tim K3/MFK',
+            waktu: 'Feb ' + yr,
+            lokasi: '14 Ruang Pelayanan UPTD Puskesmas Jambesari',
+            months: [false,true,false,false,false,false,false,false,false,false,false,false],
+            volume: 14, satuan: 'Unit', frekuensi: 1, satuanFrek: 'Kali', hargaSatuan: 35000,
             sumberDana: 'BLUD',
             kategoriAnggaran: 'Beranggaran',
             statusFinal: 'Disetujui Final',
-            indikatorKinerja: '2 Laporan Audit Internal, penyelesaian RTL >= 90%, dan 2 Dokumen Rekomendasi RTM'
+            indikatorKinerja: '100% dispenser handrub berada <= 1 meter dari titik kontak pasien'
         },
         {
             id: nextUid('ruk'),
             planId: p4,
+            asalKegiatan: 'Hasil TQM (4W+2H)',
             upaya: 'Klaster 1 — Pembinaan SDM',
-            kegiatan: 'Refresing Praktik 6 Langkah & 5 Momen Cuci Tangan serta Evaluasi Kepatuhan Terintegrasi Forum Lokmin Bulanan',
-            tujuan: 'Menyegarkan keterampilan petugas lama/baru & menindaklanjuti ruang berkinerja rendah tanpa biaya rapat baru',
+            kegiatan: 'Refresing Praktik 6 Langkah & 5 Momen Cuci Tangan Triwulanan Terintegrasi Forum Lokmin Bulanan',
+            tujuan: 'Menyelesaikan akar [MN1]: menyegarkan keterampilan petugas lama/baru secara berkala tanpa biaya rapat baru',
             sasaran: '55 Pegawai UPTD Puskesmas Jambesari',
             targetSasaran: '4 Kali Sesi Refresing Triwulanan (Terintegrasi Lokmin Bulanan)',
             pj: 'Koordinator PPI & Ketua Tim Mutu',
@@ -524,29 +589,244 @@ function buildMutuPresetPackage() {
         {
             id: nextUid('ruk'),
             planId: '',
-            upaya: 'Klaster 1 — Sarpras PPI',
-            kegiatan: 'Usulan Pengadaan 6 Unit Wastafel Pedal Otomatis Berbahan Stainless Steel untuk Ruang Tindakan & Rawat Inap',
-            tujuan: 'Menambah fasilitas cuci tangan air mengalir non-sentuh sesuai standar PPI lanjutan',
-            sasaran: 'IGD, Ruang Tindakan, KIA/VK, Laboratorium, dan Rawat Inap',
-            targetSasaran: '6 Unit Wastafel Pedal Otomatis (Usulan APBD/DAK)',
-            pj: 'Kasubbag TU & Koordinator PPI',
-            kebutuhanSD: 'RAB Teknis Sarpras & Usulan ASPAK',
-            mitra: 'Dinas Kesehatan Kabupaten Bondowoso',
-            waktu: 'Triwulan III ' + yr,
-            lokasi: 'UPTD Puskesmas Jambesari',
-            months: [false,false,false,false,false,false,false,true,false,false,false,false],
-            volume: 6, satuan: 'Unit', frekuensi: 1, satuanFrek: 'Tahun', hargaSatuan: 3500000,
-            sumberDana: 'APBD / DAK',
+            asalKegiatan: 'Tambahan / Rutin Akreditasi',
+            upaya: 'Klaster 1 — Audit Internal & RTM',
+            kegiatan: 'Pelaksanaan Audit Internal Lintas Klaster & Rapat Tinjauan Manajemen (RTM) Semester I & II',
+            tujuan: 'Memverifikasi kepatuhan SOP seluruh klaster dan menetapkan keputusan korektif pimpinan secara berkala',
+            sasaran: '5 Area Layanan (Klaster 1–4 & Lintas Klaster) melibatkan 30 Pegawai',
+            targetSasaran: '2 Siklus Audit Internal (Mei & Nov) + 2 Kali RTM (Jun & Des)',
+            pj: 'Ketua Tim Mutu & Ketua Tim Audit Internal',
+            kebutuhanSD: '6 Auditor Internal independen, instrumen daftar tilik, LKS, konsumsi rapat BLUD',
+            mitra: 'Kepala Puskesmas, Kasubbag TU & Seluruh PJ Klaster',
+            waktu: 'Mei, Jun, Nov, Des ' + yr,
+            lokasi: 'Aula & Ruang Layanan UPTD Puskesmas Jambesari',
+            months: [false,false,false,false,true,true,false,false,false,false,true,true],
+            volume: 30, satuan: 'Org', frekuensi: 4, satuanFrek: 'Kali', hargaSatuan: 35000,
+            sumberDana: 'BLUD',
             kategoriAnggaran: 'Beranggaran',
-            statusFinal: 'Ditunda',
-            indikatorKinerja: 'Masuk daftar usulan sarpras ASPAK tahun anggaran berikutnya'
+            statusFinal: 'Disetujui Final',
+            indikatorKinerja: '2 Laporan Audit Internal, penyelesaian RTL >= 90%, & 2 Dokumen Rekomendasi RTM'
         }
     ];
+
+    var rukObj = {
+        judul: 'RENCANA USULAN KEGIATAN (RUK) PROGRAM PENINGKATAN MUTU & KESELAMATAN PASIEN (PMKP) BERBASIS TQM TAHUN ' + yr,
+        subjudul: 'Klaster 1 Manajemen — Percepatan Kepatuhan 5 Momen Kebersihan Tangan (INM), Audit Internal, dan Budaya Keselamatan Pasien',
+        tanggal: today,
+        penyusun: 'Tim Mutu & Tim Perencanaan Tingkat Puskesmas (PTP)',
+        showCover: true, showKop: true, showPengesahan: true, showDaftarIsi: true,
+        showRingkasan: true, showTtdAkhir: true, showTtdDinkes: false, babNewPage: false, showFooter: true,
+        orientasi: {
+            masalah: 'landscape', usg: 'landscape', akar: 'landscape',
+            verifikasi: 'landscape', solusi: 'landscape', plan4w2h: 'landscape', matriks: 'landscape'
+        },
+        pendahuluan: {
+            latarBelakang: 'Program Peningkatan Mutu dan Keselamatan Pasien (PMKP) merupakan fondasi penyelenggaraan layanan kesehatan primer yang aman, bermutu, dan terstandar sebagaimana diamanatkan Permenkes Nomor 30 Tahun 2022 tentang Indikator Nasional Mutu (INM), Permenkes Nomor 34 Tahun 2022 tentang Akreditasi Puskesmas, serta Permenkes Nomor 19 Tahun 2024 tentang Penyelenggaraan Puskesmas berbasis Integrasi Layanan Primer (ILP).\n\nBerdasarkan evaluasi capaian INM, Penilaian Kinerja Puskesmas (PKP), Audit Internal, Survei Kepuasan Masyarakat (SKM), serta catatan keluhan pelanggan Tahun ' + yrData + ', masih ditemukan kesenjangan signifikan pada kepatuhan kebersihan tangan petugas (76,4% dari target >= 85%) dan ketepatan identifikasi pasien di ruang gawat darurat/rawat inap. Dokumen RUK Tahun ' + yr + ' ini disusun menggunakan siklus Total Quality Management (TQM) secara runtut sebagai dasar penyusunan RPK Tahunan, RPK Bulanan, hingga pengendalian Perubahan RPK Bulanan.',
+            tujuan: '1. Tujuan Umum: Menyusun Rencana Usulan Kegiatan (RUK) Program PMKP Tahun ' + yr + ' berbasis Total Quality Management (TQM) guna mewujudkan peningkatan mutu layanan dan budaya keselamatan pasien yang terukur di UPTD Puskesmas Jambesari.\n2. Tujuan Khusus:\n   a. Menghimpun daftar masalah potensial mutu dari berbagai sumber data dan menetapkan masalah prioritas utama menggunakan metode USGF.\n   b. Menggali akar penyebab masalah hingga kedalaman 5 Whys pada Diagram Fishbone 5M+1E dan memverifikasi penyebab dominan melalui uji fakta lapangan.\n   c. Membandingkan alternatif solusi (CARL), menjabarkan rencana perbaikan 4W+2H, dan menyusun Matriks RUK Final sebagai dasar RPK Tahunan dan RPK Bulanan.',
+            visiRegulasi: 'Visi: Terwujudnya Masyarakat Kecamatan Jambesari Darussholah yang Sehat, Mandiri, dan Bermutu.\nMisi: (1) Menyelenggarakan layanan primer berbasis ILP yang bermutu dan mengutamakan keselamatan pasien; (2) Memperkuat tata kelola manajemen mutu dan siklus perbaikan berkelanjutan PDCA/PDSA.\nDasar Hukum: UU No. 17/2023 tentang Kesehatan; Permenkes No. 44/2016 tentang Pedoman Manajemen Puskesmas; Permenkes No. 30/2022 tentang INM; Permenkes No. 34/2022 tentang Akreditasi Puskesmas; Permenkes No. 19/2024 tentang Penyelenggaraan Puskesmas.',
+            profilSingkat: 'UPTD Puskesmas Jambesari melayani 9 desa di Kecamatan Jambesari Darussholah, Kabupaten Bondowoso, didukung oleh 55 pegawai yang tersebar pada 5 struktur layanan ILP (Klaster 1 Manajemen, Klaster 2 Ibu-Anak-Remaja, Klaster 3 Dewasa-Lansia, Klaster 4 P2M, dan Lintas Klaster termasuk IGD, Rawat Inap, Farmasi, dan Laboratorium) pada 14 ruang layanan dalam gedung.'
+        },
+        potensial: [
+            { id: mp1, sumber: 'Mutu (INM / IMPP / Audit / IKP)', klaster: 'Klaster 1 (PPI)', uraian: 'Kepatuhan kebersihan tangan petugas (5 Momen WHO) pada 14 ruang layanan masih di bawah standar INM', target: '>= 85%', capaian: '76,4%', gap: '-8,6%', masukIdentifikasi: true },
+            { id: mp2, sumber: 'Mutu (INM / IMPP / Audit / IKP)', klaster: 'Lintas Klaster (IGD/Ranap)', uraian: 'Kepatuhan identifikasi pasien (2 identitas aktif sebelum tindakan/obat) belum mencapai 100%', target: '100%', capaian: '92,0%', gap: '-8,0%', masukIdentifikasi: true },
+            { id: mp3, sumber: 'Survei Kepuasan Masyarakat (SKM)', klaster: 'Klaster 1 (Loket & Poli)', uraian: 'Skor unsur kecepatan waktu pelayanan pada SKM Semester II masih di bawah target mutu prima', target: '>= 85,0', capaian: '81,2', gap: '-3,8 poin', masukIdentifikasi: true },
+            { id: mp4, sumber: 'Mutu (INM / IMPP / Audit / IKP)', klaster: 'Klaster 1 (Audit Internal)', uraian: 'Persentase penyelesaian tindak lanjut temuan Audit Internal tepat waktu (<= 30 hari) belum optimal', target: '>= 90%', capaian: '78,0%', gap: '-12,0%', masukIdentifikasi: true },
+            { id: mp5, sumber: 'Keluhan / Pengaduan Pelanggan', klaster: 'Lintas Klaster (Farmasi)', uraian: 'Keluhan waktu tunggu obat racikan pada jam puncak kunjungan hari Senin', target: '<= 30 mnt', capaian: '34 mnt', gap: '+4 mnt', masukIdentifikasi: false }
+        ],
+        identifikasi: [
+            { id: im1, potensialId: mp1, sumber: 'Mutu (INM / PPI)', klaster: 'Klaster 1 (PPI)', masalah: 'Rendahnya kepatuhan kebersihan tangan petugas (5 Momen WHO) pada 14 ruang layanan UPTD Puskesmas Jambesari Tahun ' + yrData, target: '>= 85%', capaian: '76,4%', gap: '-8,6%', dampak: 'Meningkatkan risiko infeksi terkait pelayanan kesehatan (HAIs) dan kegagalan target INM Kemenkes' },
+            { id: im2, potensialId: mp2, sumber: 'Mutu (INM / SKP)', klaster: 'Lintas Klaster', masalah: 'Belum tercapainya kepatuhan identifikasi pasien 100% di ruang IGD dan Rawat Inap Tahun ' + yrData, target: '100%', capaian: '92,0%', gap: '-8,0%', dampak: 'Berpotensi menimbulkan insiden keselamatan pasien (IKP) salah tindakan atau salah obat' },
+            { id: im3, potensialId: mp4, sumber: 'Audit Internal', klaster: 'Klaster 1 (Mutu)', masalah: 'Belum optimalnya ketepatan penyelesaian tindak lanjut temuan Audit Internal lintas klaster Tahun ' + yrData, target: '>= 90%', capaian: '78,0%', gap: '-12,0%', dampak: 'Temuan ketidaksesuaian SOP berulang pada periode audit berikutnya' },
+            { id: im4, potensialId: mp3, sumber: 'Survei SKM', klaster: 'Klaster 1 (Loket/Poli)', masalah: 'Belum optimalnya nilai unsur kecepatan waktu pelayanan pada SKM Tahun ' + yrData, target: '>= 85,0', capaian: '81,2', gap: '-3,8 poin', dampak: 'Menurunkan tingkat kepuasan dan kepercayaan masyarakat pengguna layanan' }
+        ],
+        usg: {
+            method: 'usgf',
+            formula: 'sum',
+            rows: [
+                { id: u1, identId: im1, klaster: 'Klaster 1 (PPI)', masalah: 'Rendahnya kepatuhan kebersihan tangan petugas (5 Momen WHO) pada 14 ruang layanan (76,4% vs target >= 85%)', u: 5, s: 5, g: 5, f: 5, keterangan: 'Indikator INM wajib lintas seluruh 55 pegawai, berdampak langsung pada HAIs & sangat layak diintervensi cepat' },
+                { id: u2, identId: im2, klaster: 'Lintas Klaster', masalah: 'Belum tercapainya kepatuhan identifikasi pasien 100% di IGD & Rawat Inap (92,0% vs 100%)', u: 5, s: 5, g: 4, f: 4, keterangan: 'Sasaran Keselamatan Pasien (SKP 1) berisiko tinggi, lingkup ruang lebih terbatas dibanding PPI' },
+                { id: u3, identId: im3, klaster: 'Klaster 1 (Mutu)', masalah: 'Penyelesaian tindak lanjut temuan Audit Internal tepat waktu baru 78,0% (target >= 90%)', u: 4, s: 4, g: 4, f: 5, keterangan: 'Sangat menentukan efektivitas siklus PDSA dan RTM semesteran' },
+                { id: u4, identId: im4, klaster: 'Klaster 1 (Loket/Poli)', masalah: 'Skor unsur kecepatan pelayanan pada SKM sebesar 81,2 (target >= 85,0)', u: 4, s: 3, g: 4, f: 4, keterangan: 'Perlu penataan antrean RME bertahap bersama tim SIK' }
+            ]
+        },
+        perumusan: {
+            usgTopId: u1,
+            rumusanMasalah: 'Masih rendahnya kepatuhan kebersihan tangan petugas (5 Momen WHO) di 14 ruang layanan UPTD Puskesmas Jambesari pada Tahun ' + yrData + ', yaitu baru mencapai 76,4% dari target Indikator Nasional Mutu (INM) >= 85% atau terdapat kesenjangan sebesar 8,6%, terutama pada Momen 1 (sebelum kontak pasien) dan Momen 5 (setelah kontak lingkungan sekitar pasien).',
+            temaPerbaikan: 'Penguatan Budaya Pencegahan & Pengendalian Infeksi (PPI) Berbasis Umpan Balik Transparan',
+            judulPerbaikan: 'GERAKAN TANGAN BERSIH TERPANTAU (GERTAK-5M) MELALUI MEDIA VISUAL ERGONOMIS, PENATAAN HANDRUB POINT OF CARE, DAN PAPAN SKOR MUTU BULANAN',
+            smart: {
+                s: 'Meningkatkan kepatuhan 5 Momen Kebersihan Tangan pada seluruh 55 pegawai di 14 ruang pelayanan dalam gedung',
+                m: 'Meningkat dari baseline 76,4% (' + yrData + ') menjadi minimal >= 88% (melampaui standar INM 85%)',
+                a: 'Didukung Koordinator PPI, Tim Mutu, pengadaan media BLUD, penataan handrub, serta forum Lokmin Bulanan',
+                r: 'Selaras dengan pemenuhan 6 INM Kemenkes (Permenkes 30/2022) dan standar Akreditasi Paripurna Puskesmas',
+                t: 'Mencapai >= 85% pada Triwulan II dan stabil >= 88% hingga Desember Tahun ' + yr
+            },
+            smartNarasi: 'Meningkatkan kepatuhan kebersihan tangan (5 Momen WHO) 55 pegawai pada 14 ruang layanan UPTD Puskesmas Jambesari dari 76,4% (' + yrData + ') menjadi minimal >= 88% secara konsisten pada Desember Tahun ' + yr + '.'
+        },
+        akar: {
+            method: 'fishbone',
+            head: 'Kepatuhan Kebersihan Tangan 76,4% (< Target INM 85%)',
+            treeDampak: 'Meningkatnya risiko infeksi silang/HAIs pada pasien dan petugas\nTidak tercapainya target INM Kemenkes & penurunan mutu akreditasi',
+            branches: [
+                {
+                    id: br1, kode: 'MT1', kategori: 'Method', faktor: 'Sistem umpan balik hasil audit bulanan',
+                    w1: 'Petugas tidak mengetahui capaian kepatuhan kebersihan tangan ruangannya setiap bulan',
+                    w2: 'Hasil audit PPI bulanan tidak pernah dipublikasikan kembali ke tiap ruang layanan',
+                    w3: 'Laporan observasi PPI selama ini hanya direkap untuk unggah portal Kemenkes dan laporan ke Kapus',
+                    w4: 'Belum ditetapkan mekanisme papan skor mutu per ruangan dan pembahasan tren PPI di Lokmin',
+                    w5: 'Belum adanya sistem umpan balik terbuka papan skor kepatuhan PPI bulanan per ruang layanan'
+                },
+                {
+                    id: br2, kode: 'MR1', kategori: 'Material', faktor: 'Ketersediaan pemicu visual 5 Momen',
+                    w1: 'Petugas sering lupa melakukan Momen 1 (sebelum kontak pasien) saat jam sibuk antrean',
+                    w2: 'Tidak ada pemicu visual mencolok di dekat meja periksa yang langsung terlihat mata',
+                    w3: 'Sebagian poster 5 Momen lama sudah pudar dan terpasang di sudut dinding belakang',
+                    w4: 'Belum dilakukan pembaruan media poster kontras tinggi yang terpasang tepat di dekat handrub',
+                    w5: 'Ketiadaan media pengingat visual 5 Momen yang mencolok dan terstandar di seluruh 14 ruang layanan'
+                },
+                {
+                    id: br3, kode: 'MC1', kategori: 'Machine', faktor: 'Posisi penempatan dispenser handrub',
+                    w1: 'Petugas merasa perlu berdiri/menjangkau jauh untuk memakai handrub di sela pemeriksaan cepat',
+                    w2: 'Dispenser handrub di beberapa poli diletakkan di meja samping belakang atau jauh dari kursi periksa',
+                    w3: 'Penempatan bracket handrub belum mengikuti tata letak ergonomis titik perawatan (point of care)',
+                    w4: 'Belum dilakukan inspeksi & penataan ulang titik handrub sesuai alur kerja tiap ruang layanan',
+                    w5: 'Penempatan dispenser handrub di sebagian ruang layanan belum berada pada jangkauan point of care'
+                },
+                {
+                    id: br4, kode: 'MN1', kategori: 'Man', faktor: 'Penyegaran kompetensi 6 langkah & 5 momen',
+                    w1: 'Sebagian petugas baru & staf non-klinis belum konsisten mempraktikkan 5 Momen secara benar',
+                    w2: 'Sosialisasi praktik langsung 6 langkah dan 5 momen belum dilakukan secara berkala',
+                    w3: 'Orientasi PPI hanya diberikan secara teori saat awal masuk tanpa simulasi ulang triwulanan',
+                    w4: 'Belum dijadwalkannya sesi refresing praktik PPI terintegrasi dalam forum Lokmin Bulanan',
+                    w5: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI secara berkala di forum Lokmin'
+                },
+                {
+                    id: br5, kode: 'EN1', kategori: 'Environment', faktor: 'Kepadatan antrean layanan pagi hari',
+                    w1: 'Beban antrean pasien padat pada pukul 08.30–10.30 WIB membuat petugas tergesa-gesa',
+                    w2: 'Petugas memprioritaskan kecepatan pemeriksaan dibanding jeda 20 detik handrub antar pasien',
+                    w3: 'Kunjungan harian poli umum dan KIA menumpuk pada hari Senin dan Kamis',
+                    w4: '',
+                    w5: ''
+                }
+            ]
+        },
+        verifikasi: {
+            needTest: true,
+            method: 'lapangan',
+            rows: [
+                {
+                    id: vf1, branchId: br1, kode: 'MT1', kategori: 'Method',
+                    penyebabDiduga: 'Belum adanya sistem umpan balik terbuka papan skor kepatuhan PPI bulanan per ruang layanan',
+                    kesimpulan: 'Terbukti di Lapangan',
+                    faktaGap: 'Hasil wawancara 20 petugas menunjukkan 16 orang (80%) tidak mengetahui skor kepatuhan ruangannya pada 3 bulan terakhir (gap umpan balik 80%).',
+                    terbuktiDominan: true
+                },
+                {
+                    id: vf2, branchId: br2, kode: 'MR1', kategori: 'Material',
+                    penyebabDiduga: 'Ketiadaan media pengingat visual 5 Momen yang mencolok dan terstandar di seluruh 14 ruang layanan',
+                    kesimpulan: 'Terbukti di Lapangan',
+                    faktaGap: 'Hasil inspeksi langsung 14 ruang layanan menemukan 6 ruang (42,9%) tidak memiliki poster 5 Momen yang jelas di dekat area periksa.',
+                    terbuktiDominan: true
+                },
+                {
+                    id: vf3, branchId: br3, kode: 'MC1', kategori: 'Machine',
+                    penyebabDiduga: 'Penempatan dispenser handrub di sebagian ruang layanan belum berada pada jangkauan point of care',
+                    kesimpulan: 'Terbukti di Lapangan',
+                    faktaGap: 'Pada 5 dari 14 ruang layanan (35,7%), dispenser handrub berjarak > 1,5 meter dari meja periksa sehingga petugas melewatkan Momen 1 saat antrean padat.',
+                    terbuktiDominan: true
+                },
+                {
+                    id: vf4, branchId: br4, kode: 'MN1', kategori: 'Man',
+                    penyebabDiduga: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI secara berkala di forum Lokmin',
+                    kesimpulan: 'Terbukti di Lapangan',
+                    faktaGap: 'Catatan diklat/Lokmin Tahun ' + yrData + ' menunjukkan 0 sesi refresing praktik PPI dilaksanakan sepanjang semester II; 7 dari 12 pegawai baru belum pernah mengikuti simulasi ulang.',
+                    terbuktiDominan: true
+                },
+                {
+                    id: vf5, branchId: br5, kode: 'EN1', kategori: 'Environment',
+                    penyebabDiduga: 'Kunjungan harian poli umum dan KIA menumpuk pada hari Senin dan Kamis',
+                    kesimpulan: 'Tidak Terbukti',
+                    faktaGap: 'Perbandingan observasi hari ramai (Senin) vs hari sedang (Rabu) menunjukkan selisih kepatuhan hanya 1,8% (75,5% vs 77,3%), sehingga bukan penyebab dominan.',
+                    terbuktiDominan: false
+                }
+            ],
+            kesimpulan: 'Berdasarkan uji fakta lapangan pada 14 ruang layanan dan wawancara petugas, ditetapkan 4 Akar Penyebab Terbukti Dominan: (MT1) belum adanya papan skor umpan balik PPI bulanan per ruang; (MR1) ketiadaan media visual 5 Momen di 42,9% ruang; (MC1) posisi handrub belum ergonomis di 35,7% ruang; dan (MN1) belum terjadwalnya refresing praktik PPI berkala di Lokmin.'
+        },
+        // SETIAP AKAR TERBUKTI DOMINAN MEMILIKI >= 2 ALTERNATIF SOLUSI (MINIMAL 1 TERPILIH)
+        solusi: [
+            { id: s1a, verifId: vf1, kodeAkar: 'MT1', akarRef: 'Belum adanya sistem umpan balik terbuka papan skor PPI bulanan per ruang', alternatif: 'Audit kepatuhan 200 peluang/bulan disertai publikasi terbuka Papan Skor Mutu per Ruangan (Non-Anggaran)', c: 5, a: 5, r: 5, l: 5, terpilih: true, alasan: 'Skor CARL tertinggi (625), biaya nol, langsung memberi umpan balik bulanan ke seluruh unit' },
+            { id: s1b, verifId: vf1, kodeAkar: 'MT1', akarRef: 'Belum adanya sistem umpan balik terbuka papan skor PPI bulanan per ruang', alternatif: 'Pengembangan aplikasi mobile pelaporan audit PPI khusus berbasis Android berbayar', c: 2, a: 3, r: 2, l: 4, terpilih: false, alasan: 'Memerlukan biaya pengembangan & pemeliharaan tinggi serta waktu pembuatan lama' },
+
+            { id: s2a, verifId: vf2, kodeAkar: 'MR1', akarRef: 'Ketiadaan media pengingat visual 5 Momen yang mencolok di 14 ruang layanan', alternatif: 'Pengadaan & pemasangan poster akrilik/vinyl 5 Momen WHO kontras tinggi di 14 ruang layanan (BLUD)', c: 5, a: 5, r: 5, l: 5, terpilih: true, alasan: 'Skor CARL tertinggi (625), murah, tahan lama, dan langsung menutup gap 42,9% ruang' },
+            { id: s2b, verifId: vf2, kodeAkar: 'MR1', akarRef: 'Ketiadaan media pengingat visual 5 Momen yang mencolok di 14 ruang layanan', alternatif: 'Pemasangan layar monitor TV edukasi digital PPI di masing-masing 14 ruang periksa', c: 2, a: 2, r: 2, l: 4, terpilih: false, alasan: 'Biaya investasi listrik dan pengadaan perangkat terlalu besar untuk anggaran BLUD' },
+
+            { id: s3a, verifId: vf3, kodeAkar: 'MC1', akarRef: 'Penempatan dispenser handrub belum berada pada jangkauan point of care', alternatif: 'Inspeksi ergonomis & pemasangan ulang bracket dispenser handrub tepat di titik point of care (<= 1 m) di 14 ruang', c: 5, a: 5, r: 5, l: 4, terpilih: true, alasan: 'Skor CARL tertinggi (500), langsung mempermudah akses handrub saat jam sibuk dengan biaya ringan' },
+            { id: s3b, verifId: vf3, kodeAkar: 'MC1', akarRef: 'Penempatan dispenser handrub belum berada pada jangkauan point of care', alternatif: 'Pengadaan 14 unit dispenser handrub sensor otomatis elektrik beserta baterai isi ulang', c: 3, a: 3, r: 3, l: 4, terpilih: false, alasan: 'Biaya pemeliharaan sensor dan baterai rutin lebih tinggi dibanding bracket mekanis standar' },
+
+            { id: s4a, verifId: vf4, kodeAkar: 'MN1', akarRef: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI di forum Lokmin', alternatif: 'Refresing praktik 6 Langkah & 5 Momen Cuci Tangan setiap triwulan terintegrasi pada agenda Lokmin Bulanan', c: 5, a: 5, r: 5, l: 4, terpilih: true, alasan: 'Skor CARL tertinggi (500), menjangkau 100% pegawai tanpa tambahan biaya konsumsi rapat baru' },
+            { id: s4b, verifId: vf4, kodeAkar: 'MN1', akarRef: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI di forum Lokmin', alternatif: 'Mengirim seluruh 55 pegawai mengikuti workshop PPI eksternal bersertifikat di luar kabupaten', c: 2, a: 2, r: 3, l: 5, terpilih: false, alasan: 'Biaya perjalanan dinas besar dan berisiko mengganggu kontinuitas pelayanan harian' }
+        ],
+        plan4w2h: [
+            {
+                id: p1, solusiId: s1a, kodeAkar: 'MT1',
+                akarRef: 'Belum adanya umpan balik terbuka papan skor kepatuhan PPI bulanan',
+                solusiRef: 'Audit 200 peluang/bln & Publikasi Papan Skor Mutu per Ruangan',
+                what: 'Audit Kepatuhan Kebersihan Tangan (200 Peluang/Bulan) & Umpan Balik Terbuka Papan Skor Mutu per Ruangan',
+                who: 'Koordinator PPI, Tim Mutu & PIC Data Klaster 1–4',
+                when: 'Januari–Desember ' + yr + ' (12 Kali/Tahun, Minggu ke-2 tiap bulan)',
+                where: '14 Ruang Layanan & Papan Informasi Mutu Puskesmas',
+                how: 'Observasi langsung 200 peluang/bln memakai formulir 5 Momen WHO, rekap skor per ruang, pemasangan grafik tren pada Papan Skor Mutu setiap tanggal 5',
+                howMuch: 'Rp 0 (Non-Anggaran / Swadaya Tim Mutu)',
+                estimasiBiaya: 0, sumberDana: 'Swadaya / Non-Anggaran', kategori: 'Non-Anggaran'
+            },
+            {
+                id: p2, solusiId: s2a, kodeAkar: 'MR1',
+                akarRef: 'Ketiadaan media visual 5 Momen mencolok di 14 ruang layanan',
+                solusiRef: 'Pengadaan & pemasangan poster akrilik/vinyl 5 Momen WHO di 14 ruang',
+                what: 'Pengadaan & Pemasangan Poster Akrilik/Vinyl 5 Momen Cuci Tangan Kontras Tinggi di 14 Ruang Layanan',
+                who: 'Koordinator PPI, Bendahara BLUD & PJ 14 Ruang Layanan',
+                when: 'Februari & Juli ' + yr + ' (2 Paket/Tahun)',
+                where: '14 Ruang Pelayanan Dalam Gedung UPTD Puskesmas Jambesari',
+                how: 'Cetak 28 poster 5 Momen kontras tinggi sesuai desain baku WHO/Kemenkes, pasang tepat di dekat meja periksa dan titik handrub',
+                howMuch: 'Rp 850.000 (BLUD: 2 Paket × Rp 425.000)',
+                estimasiBiaya: 850000, sumberDana: 'BLUD', kategori: 'Beranggaran'
+            },
+            {
+                id: p3, solusiId: s3a, kodeAkar: 'MC1',
+                akarRef: 'Penempatan dispenser handrub belum ergonomis di titik point of care',
+                solusiRef: 'Inspeksi ergonomis & penataan ulang bracket dispenser handrub di 14 ruang',
+                what: 'Inspeksi Ergonomis & Penataan Ulang Bracket Dispenser Handrub di Titik Point of Care pada 14 Ruang Layanan',
+                who: 'Koordinator PPI, Petugas Sarpras & PJ Ruang Layanan',
+                when: 'Februari ' + yr + ' (1 Kali Penataan Menyeluruh)',
+                where: '14 Ruang Pelayanan UPTD Puskesmas Jambesari',
+                how: 'Pemetaan jarak jangkauan tangan (<= 1 meter) pada setiap meja periksa, pengadaan dan pemasangan 14 bracket handrub standar',
+                howMuch: 'Rp 490.000 (BLUD: 14 Unit × Rp 35.000)',
+                estimasiBiaya: 490000, sumberDana: 'BLUD', kategori: 'Beranggaran'
+            },
+            {
+                id: p4, solusiId: s4a, kodeAkar: 'MN1',
+                akarRef: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI',
+                solusiRef: 'Refresing praktik PPI triwulanan terintegrasi Lokmin Bulanan',
+                what: 'Refresing Praktik 6 Langkah & 5 Momen Cuci Tangan Triwulanan Terintegrasi Forum Lokmin Bulanan',
+                who: 'Koordinator PPI, Ketua Tim Mutu & 55 Pegawai Puskesmas',
+                when: 'Maret, Juni, September & Desember ' + yr + ' (4 Kali/Tahun)',
+                where: 'Aula UPTD Puskesmas Jambesari (Terintegrasi Lokmin Bulanan)',
+                how: 'Demonstrasi & uji praktik acak 6 langkah cuci tangan berdurasi 15 menit pada sesi pembinaan mutu di Lokmin Bulanan serta evaluasi ruang skor < 85%',
+                howMuch: 'Rp 0 (Terintegrasi RUK Lokmin Bulanan)',
+                estimasiBiaya: 0, sumberDana: 'Terintegrasi RUK Lokmin Bulanan', kategori: 'Terintegrasi'
+            }
+        ],
+        matriks: rukMatriksMutu,
+        penutup: 'Demikian dokumen Rencana Usulan Kegiatan (RUK) Program Peningkatan Mutu dan Keselamatan Pasien (PMKP) Berbasis Total Quality Management (TQM) Tahun ' + yr + ' ini disusun sebagai acuan resmi penyusunan RPK Tahunan, RPK Bulanan, serta pengendalian Perubahan RPK Bulanan di lingkungan UPTD Puskesmas Jambesari.',
+        lampirans: []
+    };
+
+    // Sinkronkan Lampiran 1 RUK langsung dari hasil analisis
+    rukObj.lampirans = [buildSyncedLampiranRuk(rukObj, yr, yrData)];
 
     var rpkThnRows = buildDerivedRpkTahunanRows(rukMatriksMutu);
     var rpkBlnDerived = buildDerivedRpkBulananData(rpkThnRows, yr);
 
-    // Contoh Perubahan RPK Bulanan (Bulan Mei: index 4) agar pengguna langsung melihat jejak Semula vs Menjadi
     var perubMonths = createEmptyPerubahanMonths();
     var mayRows = rpkBlnDerived.monthsData[4] || [];
     var auditRowMay = mayRows.length > 1 ? mayRows[1] : (mayRows[0] || null);
@@ -568,274 +848,15 @@ function buildMutuPresetPackage() {
             menjadiBiaya: auditRowMay ? auditRowMay.biayaBulan : 1050000,
             alasanPerubahan: 'Pada Minggu ke-2 Mei ' + yr + ' terdapat kegiatan verifikasi lapangan mendadak dari Dinas Kesehatan dan respon cepat surveilans kasus DBD sehingga sebagian besar PJ Klaster dan Auditor Internal bertugas di lapangan.',
             dampakTarget: 'Tidak mengurangi cakupan 5 area klaster yang diaudit; batas akhir penyerahan Laporan Hasil Audit bergeser 10 hari namun tetap selesai sebelum RTM Semester I pada Bulan Juni ' + yr + '.',
-            tindakLanjut: 'Ditetapkan jadwal pengganti pada 25–29 Mei ' + yr + ' berdasarkan kesepakatan Lokakarya Mini Bulanan dan diterbitkan surat pemberitahuan revisi jadwal audit kepada seluruh PJ Klaster.'
+            tindakLanjut: 'Ditetapkan jadwal pengganti pada 25–29 Mei ' + yr + ' berdasarkan kesepakatan Lokakarya Mini Bulanan dan diterbitkan pemberitahuan revisi jadwal audit kepada seluruh PJ Klaster.'
         }
     ];
 
     return {
-        ruk: {
-            judul: 'RENCANA USULAN KEGIATAN (RUK) PROGRAM PENINGKATAN MUTU & KESELAMATAN PASIEN (PMKP) BERBASIS TQM TAHUN ' + yr,
-            subjudul: 'Klaster 1 Manajemen — Percepatan Kepatuhan 5 Momen Kebersihan Tangan (INM), Audit Internal, dan Budaya Keselamatan Pasien',
-            kodeDepan: '400.7', noUrut: '001', kodeUnit: '430.9.3.15', tahunNomor: yrData,
-            nomorLengkap: assembleNomor('400.7', '001', '430.9.3.15', yrData),
-            isManualNomor: false,
-            tanggal: today,
-            penyusun: 'Tim Mutu & Tim Perencanaan Tingkat Puskesmas (PTP)',
-            showCover: true, showKop: true, showPengesahan: true, showDaftarIsi: true,
-            showRingkasan: true, showTtdAkhir: true, showTtdDinkes: false, babNewPage: false, showFooter: true,
-            orientasi: {
-                masalah: 'landscape', usg: 'landscape', akar: 'landscape',
-                verifikasi: 'landscape', solusi: 'landscape', plan4w2h: 'landscape', matriks: 'landscape'
-            },
-            pendahuluan: {
-                latarBelakang: 'Program Peningkatan Mutu dan Keselamatan Pasien (PMKP) merupakan fondasi penyelenggaraan layanan kesehatan primer yang aman, bermutu, dan terstandar sebagaimana diamanatkan Permenkes Nomor 30 Tahun 2022 tentang Indikator Nasional Mutu (INM), Permenkes Nomor 34 Tahun 2022 tentang Akreditasi Puskesmas, serta Permenkes Nomor 19 Tahun 2024 tentang Penyelenggaraan Puskesmas berbasis Integrasi Layanan Primer (ILP).\n\nBerdasarkan evaluasi capaian INM, Penilaian Kinerja Puskesmas (PKP), Audit Internal, Survei Kepuasan Masyarakat (SKM), serta catatan keluhan pelanggan Tahun ' + yrData + ', masih ditemukan kesenjangan signifikan pada kepatuhan kebersihan tangan petugas (76,4% dari target >= 85%) dan ketepatan identifikasi pasien di ruang gawat darurat/rawat inap. Dokumen RUK Tahun ' + yr + ' ini disusun menggunakan siklus Total Quality Management (TQM) secara runtut dan berkesinambungan sebagai dasar penyusunan RPK Tahunan, RPK Bulanan, hingga pengendalian Perubahan RPK Bulanan.',
-                tujuan: '1. Tujuan Umum: Menyusun Rencana Usulan Kegiatan (RUK) Program PMKP Tahun ' + yr + ' berbasis Total Quality Management (TQM) guna mewujudkan peningkatan mutu layanan dan budaya keselamatan pasien yang terukur di UPTD Puskesmas Jambesari.\n2. Tujuan Khusus:\n   a. Menghimpun daftar masalah potensial mutu dari berbagai sumber data dan menetapkan masalah prioritas utama menggunakan metode USGF.\n   b. Menggali akar penyebab masalah hingga kedalaman 5 Whys pada Diagram Fishbone 5M+1E dan memverifikasi penyebab dominan melalui uji fakta lapangan.\n   c. Menetapkan solusi terpilih (CARL), menjabarkan rencana perbaikan 4W+2H, dan menyusun Matriks RUK Final (Beranggaran, Non-Anggaran, dan Terintegrasi) sebagai dasar RPK Tahunan dan RPK Bulanan.',
-                visiRegulasi: 'Visi: Terwujudnya Masyarakat Kecamatan Jambesari Darussholah yang Sehat, Mandiri, dan Bermutu.\nMisi: (1) Menyelenggarakan layanan primer berbasis ILP yang bermutu dan mengutamakan keselamatan pasien; (2) Memperkuat tata kelola manajemen mutu dan siklus perbaikan berkelanjutan PDCA/PDSA.\nDasar Hukum: UU No. 17/2023 tentang Kesehatan; Permenkes No. 44/2016 tentang Pedoman Manajemen Puskesmas; Permenkes No. 30/2022 tentang INM; Permenkes No. 34/2022 tentang Akreditasi Puskesmas; Permenkes No. 19/2024 tentang Penyelenggaraan Puskesmas.',
-                profilSingkat: 'UPTD Puskesmas Jambesari melayani 9 desa di Kecamatan Jambesari Darussholah, Kabupaten Bondowoso, didukung oleh 55 pegawai yang tersebar pada 5 struktur layanan ILP (Klaster 1 Manajemen, Klaster 2 Ibu-Anak-Remaja, Klaster 3 Dewasa-Lansia, Klaster 4 P2M, dan Lintas Klaster termasuk IGD, Rawat Inap, Farmasi, dan Laboratorium) pada 14 ruang layanan dalam gedung.'
-            },
-            potensial: [
-                { id: mp1, sumber: 'Mutu (INM / IMPP / Audit / IKP)', klaster: 'Klaster 1 (PPI)', uraian: 'Kepatuhan kebersihan tangan petugas (5 Momen WHO) pada 14 ruang layanan masih di bawah standar INM', target: '>= 85%', capaian: '76,4%', gap: '-8,6%', masukIdentifikasi: true },
-                { id: mp2, sumber: 'Mutu (INM / IMPP / Audit / IKP)', klaster: 'Lintas Klaster (IGD/Ranap)', uraian: 'Kepatuhan identifikasi pasien (2 identitas aktif sebelum tindakan/obat) belum mencapai 100%', target: '100%', capaian: '92,0%', gap: '-8,0%', masukIdentifikasi: true },
-                { id: mp3, sumber: 'Survei Kepuasan Masyarakat (SKM)', klaster: 'Klaster 1 (Loket & Poli)', uraian: 'Skor unsur kecepatan waktu pelayanan pada SKM Semester II masih di bawah target mutu prima', target: '>= 85,0', capaian: '81,2', gap: '-3,8 poin', masukIdentifikasi: true },
-                { id: mp4, sumber: 'Mutu (INM / IMPP / Audit / IKP)', klaster: 'Klaster 1 (Audit Internal)', uraian: 'Persentase penyelesaian tindak lanjut temuan Audit Internal tepat waktu (<= 30 hari) belum optimal', target: '>= 90%', capaian: '78,0%', gap: '-12,0%', masukIdentifikasi: true },
-                { id: mp5, sumber: 'Keluhan / Pengaduan Pelanggan', klaster: 'Lintas Klaster (Farmasi)', uraian: 'Keluhan waktu tunggu obat racikan pada jam puncak kunjungan hari Senin', target: '<= 30 mnt', capaian: '34 mnt', gap: '+4 mnt', masukIdentifikasi: false }
-            ],
-            identifikasi: [
-                { id: im1, potensialId: mp1, sumber: 'Mutu (INM / PPI)', klaster: 'Klaster 1 (PPI)', masalah: 'Rendahnya kepatuhan kebersihan tangan petugas (5 Momen WHO) pada 14 ruang layanan UPTD Puskesmas Jambesari Tahun ' + yrData, target: '>= 85%', capaian: '76,4%', gap: '-8,6%', dampak: 'Meningkatkan risiko infeksi terkait pelayanan kesehatan (HAIs) dan kegagalan target INM Kemenkes' },
-                { id: im2, potensialId: mp2, sumber: 'Mutu (INM / SKP)', klaster: 'Lintas Klaster', masalah: 'Belum tercapainya kepatuhan identifikasi pasien 100% di ruang IGD dan Rawat Inap Tahun ' + yrData, target: '100%', capaian: '92,0%', gap: '-8,0%', dampak: 'Berpotensi menimbulkan insiden keselamatan pasien (IKP) salah tindakan atau salah obat' },
-                { id: im3, potensialId: mp4, sumber: 'Audit Internal', klaster: 'Klaster 1 (Mutu)', masalah: 'Belum optimalnya ketepatan penyelesaian tindak lanjut temuan Audit Internal lintas klaster Tahun ' + yrData, target: '>= 90%', capaian: '78,0%', gap: '-12,0%', dampak: 'Temuan ketidaksesuaian SOP berulang pada periode audit berikutnya' },
-                { id: im4, potensialId: mp3, sumber: 'Survei SKM', klaster: 'Klaster 1 (Loket/Poli)', masalah: 'Belum optimalnya nilai unsur kecepatan waktu pelayanan pada SKM Tahun ' + yrData, target: '>= 85,0', capaian: '81,2', gap: '-3,8 poin', dampak: 'Menurunkan tingkat kepuasan dan kepercayaan masyarakat pengguna layanan' }
-            ],
-            usg: {
-                method: 'usgf',
-                formula: 'sum',
-                rows: [
-                    { id: u1, identId: im1, klaster: 'Klaster 1 (PPI)', masalah: 'Rendahnya kepatuhan kebersihan tangan petugas (5 Momen WHO) pada 14 ruang layanan (76,4% vs target >= 85%)', u: 5, s: 5, g: 5, f: 5, keterangan: 'Indikator INM wajib lintas seluruh 55 pegawai, berdampak langsung pada HAIs & sangat layak diintervensi cepat' },
-                    { id: u2, identId: im2, klaster: 'Lintas Klaster', masalah: 'Belum tercapainya kepatuhan identifikasi pasien 100% di IGD & Rawat Inap (92,0% vs 100%)', u: 5, s: 5, g: 4, f: 4, keterangan: 'Sasaran Keselamatan Pasien (SKP 1) berisiko tinggi, lingkup ruang lebih terbatas dibanding PPI' },
-                    { id: u3, identId: im3, klaster: 'Klaster 1 (Mutu)', masalah: 'Penyelesaian tindak lanjut temuan Audit Internal tepat waktu baru 78,0% (target >= 90%)', u: 4, s: 4, g: 4, f: 5, keterangan: 'Sangat menentukan efektivitas siklus PDSA dan RTM semesteran' },
-                    { id: u4, identId: im4, klaster: 'Klaster 1 (Loket/Poli)', masalah: 'Skor unsur kecepatan pelayanan pada SKM sebesar 81,2 (target >= 85,0)', u: 4, s: 3, g: 4, f: 4, keterangan: 'Perlu penataan antrean RME bertahap bersama tim SIK' }
-                ]
-            },
-            perumusan: {
-                usgTopId: u1,
-                rumusanMasalah: 'Masih rendahnya kepatuhan kebersihan tangan petugas (5 Momen WHO) di 14 ruang layanan UPTD Puskesmas Jambesari pada Tahun ' + yrData + ', yaitu baru mencapai 76,4% dari target Indikator Nasional Mutu (INM) >= 85% atau terdapat kesenjangan sebesar 8,6%, terutama pada Momen 1 (sebelum kontak pasien) dan Momen 5 (setelah kontak lingkungan sekitar pasien).',
-                temaPerbaikan: 'Penguatan Budaya Pencegahan & Pengendalian Infeksi (PPI) Berbasis Umpan Balik Transparan',
-                judulPerbaikan: 'GERAKAN TANGAN BERSIH TERPANTAU (GERTAK-5M) MELALUI PENATAAN MEDIA VISUAL ERGONOMIS, PAPAN SKOR MUTU BULANAN, DAN AUDIT INTERNAL TERINTEGRASI RTM',
-                smart: {
-                    s: 'Meningkatkan kepatuhan 5 Momen Kebersihan Tangan pada seluruh 55 pegawai di 14 ruang pelayanan dalam gedung',
-                    m: 'Meningkat dari baseline 76,4% (' + yrData + ') menjadi minimal >= 88% (melampaui standar INM 85%)',
-                    a: 'Didukung Koordinator PPI, Tim Mutu, Tim Audit Internal, pengadaan media BLUD, serta forum Lokmin Bulanan',
-                    r: 'Selaras dengan pemenuhan 6 INM Kemenkes (Permenkes 30/2022) dan standar Akreditasi Paripurna Puskesmas',
-                    t: 'Mencapai >= 85% pada Triwulan II dan stabil >= 88% hingga Desember Tahun ' + yr
-                },
-                smartNarasi: 'Meningkatkan kepatuhan kebersihan tangan (5 Momen WHO) 55 pegawai pada 14 ruang layanan UPTD Puskesmas Jambesari dari 76,4% (' + yrData + ') menjadi minimal >= 88% secara konsisten pada Desember Tahun ' + yr + '.'
-            },
-            akar: {
-                method: 'fishbone', // 'fishbone' | 'tree' | 'rca' (PILIH SALAH SATU; 5 WHYS MENYATU DI DALAMNYA)
-                head: 'Kepatuhan Kebersihan Tangan 76,4% (< Target INM 85%)',
-                treeDampak: 'Meningkatnya risiko infeksi silang/HAIs pada pasien dan petugas\nTidak tercapainya target INM Kemenkes & penurunan mutu akreditasi',
-                branches: [
-                    {
-                        id: br1, kode: 'MT1', kategori: 'Method', faktor: 'Sistem umpan balik hasil audit bulanan',
-                        w1: 'Petugas tidak mengetahui capaian kepatuhan kebersihan tangan ruangannya setiap bulan',
-                        w2: 'Hasil audit PPI bulanan tidak pernah dipublikasikan kembali ke tiap ruang layanan',
-                        w3: 'Laporan observasi PPI selama ini hanya direkap untuk unggah portal Kemenkes dan laporan ke Kapus',
-                        w4: 'Belum ditetapkan mekanisme papan skor mutu per ruangan dan pembahasan tren PPI di Lokmin/RTM',
-                        w5: 'Belum adanya sistem umpan balik terbuka papan skor kepatuhan PPI bulanan per ruang layanan'
-                    },
-                    {
-                        id: br2, kode: 'MR1', kategori: 'Material', faktor: 'Ketersediaan pemicu visual 5 Momen',
-                        w1: 'Petugas sering lupa melakukan Momen 1 (sebelum kontak pasien) saat jam sibuk antrean',
-                        w2: 'Tidak ada pemicu visual mencolok di dekat meja periksa yang langsung terlihat mata',
-                        w3: 'Sebagian poster 5 Momen lama sudah pudar dan terpasang di sudut dinding belakang',
-                        w4: 'Belum dilakukan pembaruan media poster kontras tinggi yang terpasang tepat di dekat handrub',
-                        w5: 'Ketiadaan media pengingat visual 5 Momen yang mencolok dan terstandar di seluruh 14 ruang layanan'
-                    },
-                    {
-                        id: br3, kode: 'MC1', kategori: 'Machine', faktor: 'Posisi penempatan dispenser handrub',
-                        w1: 'Petugas merasa perlu berdiri/menjangkau jauh untuk memakai handrub di sela pemeriksaan cepat',
-                        w2: 'Dispenser handrub di beberapa poli diletakkan di meja samping belakang atau jauh dari kursi periksa',
-                        w3: 'Penempatan bracket handrub belum mengikuti tata letak ergonomis titik perawatan (point of care)',
-                        w4: 'Belum dilakukan inspeksi & penataan ulang titik handrub sesuai alur kerja tiap ruang layanan',
-                        w5: 'Penempatan dispenser handrub di sebagian ruang layanan belum berada pada jangkauan point of care'
-                    },
-                    {
-                        id: br4, kode: 'MN1', kategori: 'Man', faktor: 'Penyegaran kompetensi 6 langkah & 5 momen',
-                        w1: 'Sebagian petugas baru & staf non-klinis belum konsisten mempraktikkan 5 Momen secara benar',
-                        w2: 'Sosialisasi praktik langsung 6 langkah dan 5 momen belum dilakukan secara berkala',
-                        w3: 'Orientasi PPI hanya diberikan secara teori saat awal masuk tanpa simulasi ulang triwulanan',
-                        w4: 'Belum dijadwalkannya sesi refresing praktik PPI terintegrasi dalam forum Lokmin Bulanan',
-                        w5: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI secara berkala di forum Lokmin'
-                    },
-                    {
-                        id: br5, kode: 'EN1', kategori: 'Environment', faktor: 'Kepadatan antrean layanan pagi hari',
-                        w1: 'Beban antrean pasien padat pada pukul 08.30–10.30 WIB membuat petugas tergesa-gesa',
-                        w2: 'Petugas memprioritaskan kecepatan pemeriksaan dibanding jeda 20 detik handrub antar pasien',
-                        w3: 'Kunjungan harian poli umum dan KIA menumpuk pada hari Senin dan Kamis',
-                        w4: '',
-                        w5: ''
-                    }
-                ]
-            },
-            verifikasi: {
-                needTest: true,
-                method: 'lapangan', // 'lapangan' | 'korelasi' (PILIH SALAH SATU, RINGKAS)
-                rows: [
-                    {
-                        id: vf1, branchId: br1, kode: 'MT1', kategori: 'Method',
-                        penyebabDiduga: 'Belum adanya sistem umpan balik terbuka papan skor kepatuhan PPI bulanan per ruang layanan',
-                        kesimpulan: 'Terbukti di Lapangan',
-                        faktaGap: 'Hasil cek arsip & wawancara 20 petugas menunjukkan 16 orang (80%) tidak mengetahui skor kepatuhan ruangannya pada 3 bulan terakhir (gap keterbukaan umpan balik 80%).',
-                        terbuktiDominan: true
-                    },
-                    {
-                        id: vf2, branchId: br2, kode: 'MR1', kategori: 'Material',
-                        penyebabDiduga: 'Ketiadaan media pengingat visual 5 Momen yang mencolok dan terstandar di seluruh 14 ruang layanan',
-                        kesimpulan: 'Terbukti di Lapangan',
-                        faktaGap: 'Hasil inspeksi langsung 14 ruang layanan menemukan 6 ruang (42,9%) tidak memiliki poster 5 Momen yang jelas di dekat area periksa.',
-                        terbuktiDominan: true
-                    },
-                    {
-                        id: vf3, branchId: br3, kode: 'MC1', kategori: 'Machine',
-                        penyebabDiduga: 'Penempatan dispenser handrub di sebagian ruang layanan belum berada pada jangkauan point of care',
-                        kesimpulan: 'Terbukti di Lapangan',
-                        faktaGap: 'Pada 5 dari 14 ruang layanan (35,7%), dispenser handrub berjarak > 1,5 meter dari meja periksa sehingga petugas melewatkan Momen 1 saat antrean padat.',
-                        terbuktiDominan: true
-                    },
-                    {
-                        id: vf4, branchId: br4, kode: 'MN1', kategori: 'Man',
-                        penyebabDiduga: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI secara berkala di forum Lokmin',
-                        kesimpulan: 'Terbukti di Lapangan',
-                        faktaGap: 'Catatan diklat/Lokmin Tahun ' + yrData + ' menunjukkan 0 sesi refresing praktik PPI dilaksanakan sepanjang semester II; 7 dari 12 pegawai baru belum pernah mengikuti simulasi ulang.',
-                        terbuktiDominan: true
-                    },
-                    {
-                        id: vf5, branchId: br5, kode: 'EN1', kategori: 'Environment',
-                        penyebabDiduga: 'Kunjungan harian poli umum dan KIA menumpuk pada hari Senin dan Kamis',
-                        kesimpulan: 'Tidak Terbukti',
-                        faktaGap: 'Perbandingan observasi hari ramai (Senin) vs hari sedang (Rabu) menunjukkan selisih kepatuhan hanya 1,8% (75,5% vs 77,3%), sehingga kepadatan antrean bukan penyebab dominan.',
-                        terbuktiDominan: false
-                    }
-                ],
-                kesimpulan: 'Berdasarkan uji fakta lapangan pada 14 ruang layanan dan wawancara petugas, ditetapkan 4 Akar Penyebab Terbukti Dominan yaitu: (MT1) belum adanya sistem umpan balik terbuka papan skor kepatuhan PPI bulanan per ruang; (MR1) ketiadaan media visual 5 Momen yang mencolok di 42,9% ruang; (MC1) posisi handrub belum ergonomis di 35,7% ruang; serta (MN1) belum terjadwalnya refresing praktik PPI berkala di forum Lokmin.'
-            },
-            solusi: [
-                {
-                    id: sol1, verifId: vf2, kodeAkar: 'MR1 & MC1',
-                    akarRef: 'Ketiadaan media visual 5 Momen & posisi handrub belum ergonomis',
-                    alternatif: 'Pengadaan & pemasangan media visual 5 Momen kontras tinggi disertai penataan ulang bracket handrub tepat di titik point of care pada 14 ruang layanan',
-                    c: 5, a: 5, r: 5, l: 5, terpilih: true,
-                    alasan: 'Langsung menutup gap 42,9% ruang tanpa media & 35,7% posisi handrub tidak ergonomis dengan biaya BLUD terjangkau'
-                },
-                {
-                    id: sol2, verifId: vf1, kodeAkar: 'MT1',
-                    akarRef: 'Belum adanya umpan balik terbuka papan skor PPI bulanan per ruangan',
-                    alternatif: 'Audit kepatuhan 200 peluang/bulan disertai publikasi terbuka Papan Skor Mutu per Ruangan (Non-Anggaran)',
-                    c: 5, a: 5, r: 5, l: 5, terpilih: true,
-                    alasan: 'Biaya nol, daya ungkit perilaku sangat tinggi karena setiap unit langsung melihat capaian bulanannya'
-                },
-                {
-                    id: sol3, verifId: vf1, kodeAkar: 'MT1',
-                    akarRef: 'Belum adanya umpan balik terbuka & pengawalan pimpinan atas tindak lanjut',
-                    alternatif: 'Pengawalan kepatuhan SOP melalui Audit Internal Lintas Klaster & Rapat Tinjauan Manajemen (RTM) Semester I & II',
-                    c: 5, a: 5, r: 5, l: 4, terpilih: true,
-                    alasan: 'Mengikat komitmen Kepala Puskesmas & seluruh PJ Klaster untuk penyelesaian RTL >= 90%'
-                },
-                {
-                    id: sol4, verifId: vf4, kodeAkar: 'MN1',
-                    akarRef: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI berkala',
-                    alternatif: 'Refresing praktik 6 Langkah & 5 Momen Cuci Tangan setiap triwulan terintegrasi pada agenda Lokmin Bulanan',
-                    c: 5, a: 5, r: 5, l: 4, terpilih: true,
-                    alasan: 'Terintegrasi dengan agenda rutin Lokmin sehingga tanpa biaya tambahan dan menjangkau 100% pegawai'
-                },
-                {
-                    id: sol5, verifId: vf3, kodeAkar: 'MC1',
-                    akarRef: 'Penambahan fasilitas cuci tangan air mengalir non-sentuh',
-                    alternatif: 'Pengadaan 6 Unit Wastafel Pedal Otomatis Stainless Steel (Usulan APBD/DAK)',
-                    c: 2, a: 2, r: 3, l: 4, terpilih: false,
-                    alasan: 'Membutuhkan biaya modal besar, diajukan jangka menengah melalui ASPAK'
-                }
-            ],
-            // RENCANA PERBAIKAN 4W + 2H (What, Who, When, Where + How, How Much)
-            plan4w2h: [
-                {
-                    id: p1, solusiId: sol1, kodeAkar: 'MR1 & MC1',
-                    akarRef: 'Ketiadaan media visual 5 Momen & posisi handrub belum ergonomis',
-                    solusiRef: 'Pemasangan media visual 5 Momen & penataan ulang handrub di 14 ruang',
-                    what: 'Pengadaan & Pemasangan Media Visual 5 Momen serta Penataan Ulang Titik Handrub Ergonomis di 14 Ruang Layanan',
-                    who: 'Koordinator PPI, Bendahara BLUD & PJ 14 Ruang Layanan',
-                    when: 'Februari & Juli ' + yr + ' (2 Paket/Tahun)',
-                    where: '14 Ruang Pelayanan Dalam Gedung UPTD Puskesmas Jambesari',
-                    how: 'Pemetaan titik point of care tiap ruang, pengadaan 28 poster akrilik/vinyl & 14 bracket handrub sesuai SHBJ, pemasangan dan verifikasi kelengkapan',
-                    howMuch: 'Rp 1.300.000 (BLUD: 2 Paket × Rp 650.000)',
-                    estimasiBiaya: 1300000, sumberDana: 'BLUD', kategori: 'Beranggaran'
-                },
-                {
-                    id: p2, solusiId: sol2, kodeAkar: 'MT1',
-                    akarRef: 'Belum adanya umpan balik terbuka papan skor kepatuhan PPI bulanan',
-                    solusiRef: 'Audit 200 peluang/bln & Publikasi Papan Skor Mutu per Ruangan',
-                    what: 'Audit Kepatuhan Kebersihan Tangan (200 Peluang/Bulan) & Umpan Balik Terbuka Papan Skor Mutu per Ruangan',
-                    who: 'Koordinator PPI, Tim Mutu & PIC Data Klaster 1–4',
-                    when: 'Januari–Desember ' + yr + ' (12 Kali/Tahun, Minggu ke-2 tiap bulan)',
-                    where: '14 Ruang Layanan & Papan Informasi Mutu Puskesmas',
-                    how: 'Observasi langsung 200 peluang/bln memakai formulir 5 Momen WHO, rekap skor per ruang, pemasangan grafik tren pada Papan Skor Mutu setiap tanggal 5',
-                    howMuch: 'Rp 0 (Non-Anggaran / Swadaya Tim Mutu)',
-                    estimasiBiaya: 0, sumberDana: 'Swadaya / Non-Anggaran', kategori: 'Non-Anggaran'
-                },
-                {
-                    id: p3, solusiId: sol3, kodeAkar: 'MT1',
-                    akarRef: 'Pengawalan tindak lanjut kepatuhan SOP lintas klaster',
-                    solusiRef: 'Audit Internal Lintas Klaster & RTM Semester I & II',
-                    what: 'Pelaksanaan Audit Internal Lintas Klaster & Rapat Tinjauan Manajemen (RTM) Semester I & II',
-                    who: 'Kepala Puskesmas, Ketua Tim Mutu, 6 Auditor Internal & PJ Klaster 1–4',
-                    when: 'Mei & November (Audit Internal), Juni & Desember ' + yr + ' (RTM)',
-                    where: 'Aula & Seluruh Area Klaster UPTD Puskesmas Jambesari',
-                    how: 'Triangulasi bukti audit (dokumen, wawancara, observasi PPI/SKP), penerbitan LKS & RTL 30 hari, serta penetapan keputusan korektif pada forum RTM',
-                    howMuch: 'Rp 4.200.000 (BLUD: 30 Org × 4 Kali × Rp 35.000)',
-                    estimasiBiaya: 4200000, sumberDana: 'BLUD', kategori: 'Beranggaran'
-                },
-                {
-                    id: p4, solusiId: sol4, kodeAkar: 'MN1',
-                    akarRef: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI',
-                    solusiRef: 'Refresing praktik PPI triwulanan terintegrasi Lokmin Bulanan',
-                    what: 'Refresing Praktik 6 Langkah & 5 Momen Cuci Tangan Terintegrasi Forum Lokmin Bulanan',
-                    who: 'Koordinator PPI, Ketua Tim Mutu & 55 Pegawai Puskesmas',
-                    when: 'Maret, Juni, September & Desember ' + yr + ' (4 Kali/Tahun)',
-                    where: 'Aula UPTD Puskesmas Jambesari (Terintegrasi Lokmin Bulanan)',
-                    how: 'Demonstrasi & uji praktik acak 6 langkah cuci tangan berdurasi 15 menit pada sesi pembinaan mutu di Lokmin Bulanan serta evaluasi ruang skor < 85%',
-                    howMuch: 'Rp 0 (Terintegrasi RUK Lokmin Bulanan)',
-                    estimasiBiaya: 0, sumberDana: 'Terintegrasi RUK Lokmin Bulanan', kategori: 'Terintegrasi'
-                }
-            ],
-            matriks: rukMatriksMutu,
-            penutup: 'Demikian dokumen Rencana Usulan Kegiatan (RUK) Program Peningkatan Mutu dan Keselamatan Pasien (PMKP) Berbasis Total Quality Management (TQM) Tahun ' + yr + ' ini disusun sebagai acuan resmi penyusunan RPK Tahunan, RPK Bulanan, serta pengendalian Perubahan RPK Bulanan di lingkungan UPTD Puskesmas Jambesari.',
-            lampirans: [
-                {
-                    judul: 'MATRIKS INDIKATOR KEBERHASILAN PROGRAM PMKP & MONITORING SIKLUS PDSA TAHUN ' + yr,
-                    intro: 'Lampiran ini menjadi instrumen pengendalian keberhasilan target Initial Goal (SMART) Program PMKP sepanjang Tahun ' + yr + '.',
-                    outro: 'Capaian dievaluasi bulanan pada Lokmin Bulanan dan semesteran pada Rapat Tinjauan Manajemen (RTM).',
-                    orientation: 'landscape',
-                    tables: [
-                        {
-                            judul: 'Tabel Lampiran 1. Indikator Target Keberhasilan Program Mutu (PMKP) Tahun ' + yr,
-                            cols: ['No', 'Indikator Keberhasilan', 'Baseline ' + yrData, 'Target ' + yr, 'Instrumen Verifikasi', 'Penanggung Jawab'],
-                            rows: [
-                                ['1', 'Kepatuhan Kebersihan Tangan Petugas (5 Momen WHO — INM)', '76,4%', '>= 88% (INM >= 85%)', 'Lembar Observasi 200 Peluang/Bln', 'Koordinator PPI'],
-                                ['2', 'Kelengkapan Media Visual 5 Momen & Handrub Point of Care', '57,1% (8 Ruang)', '100% (14 Ruang)', 'Checklist Inspeksi Ruang Layanan', 'Koordinator PPI'],
-                                ['3', 'Penyelesaian Tindak Lanjut Audit Internal (<= 30 Hari)', '78,0%', '>= 90%', 'Matriks RTL & Berita Acara Verifikasi', 'Ketua Tim Audit Internal'],
-                                ['4', 'Pelaksanaan Rapat Tinjauan Manajemen (RTM) & Tindak Lanjut', '2 Kali (85% TL)', '2 Kali (100% TL)', 'UDNF & Dokumen Rekomendasi RTM', 'Ketua Tim Mutu']
-                            ]
-                        }
-                    ]
-                }
-            ]
-        },
+        ruk: rukObj,
         rpkTahunan: {
             judul: 'RENCANA PELAKSANAAN KEGIATAN (RPK) TAHUNAN PROGRAM PMKP TAHUN ' + yr,
             subjudul: 'Penjabaran Operasional RUK Final Disetujui & Pagu Definitif BLUD Tahun Anggaran ' + yr,
-            kodeDepan: '400.7', noUrut: '002', kodeUnit: '430.9.3.15', tahunNomor: yr,
-            nomorLengkap: assembleNomor('400.7', '002', '430.9.3.15', yr),
-            isManualNomor: false,
             tanggal: today,
             orientasi: 'landscape',
             showCover: true, showKop: true, showPengesahan: true, showDaftarIsi: true,
@@ -845,12 +866,9 @@ function buildMutuPresetPackage() {
             lampirans: []
         },
         rpkBulanan: {
-            selectedMonth: 4, // Mei (langsung cocok dengan contoh Perubahan RPK Bulan Mei)
-            printScope: 'active_month',
+            selectedMonth: 4,
+            printScope: 'all_filled', // DEFAULT: Semua Bulan Terisi
             judul: 'RENCANA PELAKSANAAN KEGIATAN (RPK) BULANAN PROGRAM PMKP',
-            kodeDepan: '400.7', noUrut: '003', kodeUnit: '430.9.3.15', tahunNomor: yr,
-            nomorLengkap: assembleNomor('400.7', '003', '430.9.3.15', yr),
-            isManualNomor: false,
             tanggal: today,
             orientasi: 'landscape',
             showCover: false, showKop: true, showTtdAkhir: true, showFooter: true,
@@ -859,12 +877,9 @@ function buildMutuPresetPackage() {
             lampirans: []
         },
         perubahanRpk: {
-            selectedMonth: 4, // Mei
+            selectedMonth: 4,
             revisiKe: 'Revisi ke-1',
             judul: 'PERUBAHAN RENCANA PELAKSANAAN KEGIATAN (RPK) BULANAN PROGRAM PMKP',
-            kodeDepan: '400.7', noUrut: '004', kodeUnit: '430.9.3.15', tahunNomor: yr,
-            nomorLengkap: assembleNomor('400.7', '004', '430.9.3.15', yr),
-            isManualNomor: false,
             tanggal: today,
             orientasi: 'landscape',
             showCover: false, showKop: true, showRekapBiaya: true, showTtdAkhir: true, showTtdDinkes: false, showFooter: true,
