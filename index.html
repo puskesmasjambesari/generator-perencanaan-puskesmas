@@ -158,29 +158,29 @@
                     <span>
                         <i class="fa-solid fa-wand-magic-sparkles" style="color:#7c3aed;"></i>
                         Asisten AI Gemini (Cloudflare Workers)
-                        <span id="aiStatusChip" class="status-chip is-draft" style="margin-left:4px;">Belum Disetel</span>
+                        <span id="aiStatusChip" class="status-chip is-final" style="margin-left:4px;">Siap (Default)</span>
                     </span>
                     <i class="fa-solid fa-chevron-down toggle-icon"></i>
                 </div>
                 <div class="card-body" id="cardAiConfigBody" style="display:none;">
                     <div class="form-group">
-                        <label>URL Cloudflare Worker Anda</label>
-                        <input type="url" id="cfgWorkerUrl" placeholder="https://puskesmas-tqm-ai.subdomain.workers.dev" oninput="saveAiConfigSilent()">
+                        <label>URL Cloudflare Worker</label>
+                        <input type="url" id="cfgWorkerUrl" value="[https://puskesmas-tqm-ai.sip-puskesmas-jambesari.workers.dev](https://puskesmas-tqm-ai.sip-puskesmas-jambesari.workers.dev)" oninput="saveAiConfigSilent()">
                     </div>
                     <div class="form-group">
-                        <label>PIN / Token Akses Worker (Sesuai <code>ACCESS_TOKEN</code> Cloudflare)</label>
-                        <input type="password" id="cfgWorkerToken" placeholder="Kosongkan jika Worker tidak memakai ACCESS_TOKEN" oninput="saveAiConfigSilent()">
+                        <label>PIN / Token Akses Worker</label>
+                        <input type="password" id="cfgWorkerToken" value="Jambesari2027!" oninput="saveAiConfigSilent()">
                     </div>
                     <div class="form-row">
                         <button type="button" class="btn btn-sm btn-ai" onclick="testAiWorkerConnection()">
                             <i class="fa-solid fa-plug-circle-check"></i> Simpan &amp; Uji Koneksi
                         </button>
-                        <button type="button" class="btn btn-sm btn-ghost" onclick="clearAiConfig()">
-                            <i class="fa-solid fa-eraser"></i> Reset Setelan
+                        <button type="button" class="btn btn-sm btn-ghost" onclick="resetAiConfigToDefault()">
+                            <i class="fa-solid fa-rotate-left"></i> Reset Default
                         </button>
                     </div>
                     <small class="help-text" id="aiConnectionMsg">
-                        Setelan disimpan lokal di browser Anda (<code>localStorage</code>). Aplikasi tetap berjalan 100% manual meskipun AI tidak dihubungkan.
+                        Default terhubung ke Worker UPTD Puskesmas Jambesari. Perubahan kustom disimpan lokal di browser Anda.
                     </small>
                 </div>
             </div>
@@ -368,6 +368,27 @@
 
                         <hr class="divider">
                         <label class="section-label"><i class="fa-solid fa-book-open"></i> BAB I: Pendahuluan &amp; Gambaran Umum</label>
+                        <div class="ai-assist-box" style="margin-top:4px;">
+                            <div class="ai-assist-head">
+                                <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Penyusun BAB I Pendahuluan (Narasi &amp; Upload File)</span>
+                            </div>
+                            <div class="form-group" style="margin-bottom:5px;">
+                                <textarea id="aiInputBab1Narasi" rows="2" placeholder="Tuliskan fokus program, data capaian singkat, atau catatan profil Puskesmas untuk menyusun BAB I..."></textarea>
+                            </div>
+                            <div class="form-group" style="margin-bottom:6px;">
+                                <label style="font-size:0.7rem;">Unggah Dokumen Pendukung BAB I (PDF, Gambar, TXT, CSV — Maks 4 MB/file)</label>
+                                <div class="file-upload-row">
+                                    <input type="file" id="aiFileBab1" accept=".pdf,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileBab1', 'aiFileBab1Info')">
+                                    <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFileBab1', 'aiFileBab1Info')" title="Hapus file terunggah">
+                                        <i class="fa-solid fa-xmark"></i> Reset
+                                    </button>
+                                </div>
+                                <div id="aiFileBab1Info" class="file-info-text"></div>
+                            </div>
+                            <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiGenerateBab1Pendahuluan()">
+                                <i class="fa-solid fa-sparkles"></i> Generate BAB I Pendahuluan dengan AI Gemini
+                            </button>
+                        </div>
                         <div class="form-group">
                             <label>A. Latar Belakang</label>
                             <textarea id="rukLatarBelakang" rows="3" oninput="state.ruk.pendahuluan.latarBelakang=this.value; schedulePreviewUpdate('ruk-b1a')"></textarea>
@@ -399,8 +420,14 @@
                                 <textarea id="aiInputMasalahNarasi" rows="2" placeholder="Tempel narasi hasil PKP, capaian INM/SPM, keluhan SKM, notulensi SMD/MMD, atau catatan rapat Lokmin..."></textarea>
                             </div>
                             <div class="form-group" style="margin-bottom:6px;">
-                                <label style="font-size:0.7rem;">Unggah Dokumen Sumber Masalah (PDF, Gambar Tabel JPG/PNG, TXT, CSV — Maks 4MB)</label>
-                                <input type="file" id="aiFileMasalah" accept=".pdf,.txt,.csv,image/*" multiple>
+                                <label style="font-size:0.7rem;">Unggah Dokumen Sumber Masalah (PDF, Gambar JPG/PNG, TXT, CSV — Maks 4 MB/file)</label>
+                                <div class="file-upload-row">
+                                    <input type="file" id="aiFileMasalah" accept=".pdf,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileMasalah', 'aiFileMasalahInfo')">
+                                    <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFileMasalah', 'aiFileMasalahInfo')" title="Hapus file terunggah">
+                                        <i class="fa-solid fa-xmark"></i> Reset
+                                    </button>
+                                </div>
+                                <div id="aiFileMasalahInfo" class="file-info-text"></div>
                             </div>
                             <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiExtractMasalahPotensial()">
                                 <i class="fa-solid fa-sparkles"></i> Ekstrak Daftar Masalah Potensial dengan AI Gemini
@@ -1120,8 +1147,14 @@
                             <textarea id="aiInputPerubahanNarasi" rows="2" placeholder="Ceritakan singkat kejadian lapangan (mis. bencana/KLB, surat edaran mendadak, jadwal bentrok, kekosongan logistik)..."></textarea>
                         </div>
                         <div class="form-group" style="margin-bottom:6px;">
-                            <label style="font-size:0.7rem;">Unggah Surat Edaran / Notulensi Lokmin Pendukung (Opsional — PDF/Gambar/TXT)</label>
-                            <input type="file" id="aiFilePerubahan" accept=".pdf,.txt,.csv,image/*">
+                            <label style="font-size:0.7rem;">Unggah Surat Edaran / Notulensi Lokmin Pendukung (Opsional — Maks 4 MB)</label>
+                            <div class="file-upload-row">
+                                <input type="file" id="aiFilePerubahan" accept=".pdf,.txt,.csv,image/*" onchange="validateAiFileInput('aiFilePerubahan', 'aiFilePerubahanInfo')">
+                                <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFilePerubahan', 'aiFilePerubahanInfo')" title="Hapus file terunggah">
+                                    <i class="fa-solid fa-xmark"></i> Reset
+                                </button>
+                            </div>
+                            <div id="aiFilePerubahanInfo" class="file-info-text"></div>
                         </div>
                         <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiDraftPerubahanRpk()">
                             <i class="fa-solid fa-sparkles"></i> Bantu Susun Draf Item Perubahan dengan AI Gemini
