@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RUK – RPK – TQM Builder Pro v2.1 by Anwar Hidayat</title>
+    <title>RUK – RPK – Perubahan RPK Puskesmas Builder Pro v2.2 by Anwar Hidayat</title>
     <link rel="icon" type="image/x-icon" href="generator.ico">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2.1">
+    <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap)" rel="stylesheet">
+    <link rel="stylesheet" href="[https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css)">
+    <link rel="stylesheet" href="style.css?v=2.2">
     <style id="dynamicPagePrintStyle">
         @page { size: 210mm 297mm; margin: 0; }
         @page portrait-page { size: 210mm 297mm; margin: 0; }
@@ -29,7 +29,7 @@
         <div class="brand">
             <i class="fa-solid fa-diagram-next"></i>
             <div>
-                <span class="brand-title">RUK – RPK – Perubahan RPK Builder Pro v2.1 by Anwar Hidayat</span>
+                <span class="brand-title">RUK – RPK – Perubahan RPK Builder Pro v2.2 by Anwar Hidayat</span>
                 <span class="brand-sub">Perencanaan Puskesmas Berbasis TQM &amp; AI Gemini: RUK &rarr; RPK Tahunan &rarr; RPK Bulanan &rarr; Perubahan RPK Bulanan</span>
             </div>
         </div>
@@ -180,7 +180,7 @@
                         </button>
                     </div>
                     <small class="help-text" id="aiConnectionMsg">
-                        Default terhubung ke Worker UPTD Puskesmas Jambesari. Perubahan kustom disimpan lokal di browser Anda.
+                        Default terhubung ke Worker UPTD Puskesmas Jambesari (Gemini 3.5 Flash-Lite). File RAB/TOR yang diunggah otomatis tersimpan sementara di sesi browser untuk dipakai lintas tab.
                     </small>
                 </div>
             </div>
@@ -295,7 +295,7 @@
                 <div class="card-body">
                     <div class="pdca-notice">
                         <i class="fa-solid fa-arrows-spin"></i>
-                        <span><strong>Alur Ketat TQM:</strong> Masalah Potensial &rarr; Identifikasi &amp; Prioritas (USG/USGF #1) &rarr; Rumusan, SMART &amp; Judul &rarr; 1 Metode Akar Penyebab (Fishbone / Pohon Masalah / RCA) menyatu 5 Whys &rarr; Verifikasi Opsional (Korelasi / Fakta) &rarr; Solusi CARL &rarr; Rencana 4W+2H &rarr; Matriks RUK Final.</span>
+                        <span><strong>Alur Ketat TQM:</strong> Masalah Potensial &rarr; Identifikasi &amp; Prioritas (USG/USGF #1) &rarr; Rumusan, SMART &amp; Judul &rarr; 1 Metode Akar Penyebab (Fishbone / Pohon Masalah / RCA) menyatu 5 Whys &rarr; Verifikasi Opsional (Korelasi / Fakta) &rarr; Solusi (&ge;2/Akar Dominan) &rarr; Rencana 4W+2H &rarr; Matriks RUK Final.</span>
                     </div>
 
                     <!-- STEPPER 5 SUB-TAB RUK -->
@@ -320,27 +320,6 @@
                             <input type="text" id="rukSubjudul" oninput="state.ruk.subjudul=this.value; schedulePreviewUpdate('anchor-kop')">
                         </div>
 
-                        <div class="form-group">
-                            <label>Nomor Dokumen RUK (Default: 400.7/{no}/430.9.3.15/{tahun})</label>
-                            <table class="nomor-input-table">
-                                <thead><tr><th>Kode</th><th>No. Urut</th><th>Kode Unit</th><th>Tahun</th></tr></thead>
-                                <tbody>
-                                    <tr>
-                                        <td><input type="text" id="rukKodeDepan" oninput="syncDocNomorFromParts('ruk')"></td>
-                                        <td><input type="text" id="rukNoUrut" oninput="syncDocNomorFromParts('ruk')"></td>
-                                        <td><input type="text" id="rukKodeUnit" oninput="syncDocNomorFromParts('ruk')"></td>
-                                        <td><input type="text" id="rukTahunNomor" oninput="syncDocNomorFromParts('ruk')"></td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                            <div class="nomor-final-wrap">
-                                <input type="text" id="rukNomorLengkap" oninput="onManualDocNomorInput('ruk')">
-                                <button type="button" class="btn btn-sm btn-ghost" style="width:auto;" onclick="resetDocNomorAuto('ruk')" title="Susun ulang dari tabel">
-                                    <i class="fa-solid fa-rotate-left"></i>
-                                </button>
-                            </div>
-                        </div>
-
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Tanggal Penetapan RUK</label>
@@ -363,11 +342,12 @@
                             <label class="check-option"><input type="checkbox" id="rukShowTtdAkhir" checked onchange="state.ruk.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Blok Tanda Tangan di Akhir Naskah</span></label>
                             <label class="check-option"><input type="checkbox" id="rukShowTtdDinkes" onchange="state.ruk.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas Kesehatan (Opsional)</span></label>
                             <label class="check-option"><input type="checkbox" id="rukBabNewPage" onchange="state.ruk.babNewPage=this.checked; triggerPreviewRefresh('ruk-bab1')"><span>Pindah Halaman Otomatis Antar Bab Utama</span></label>
-                            <label class="check-option"><input type="checkbox" id="rukShowFooter" checked onchange="state.ruk.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Judul, Nomor &amp; Halaman di Footer</span></label>
+                            <label class="check-option"><input type="checkbox" id="rukShowFooter" checked onchange="state.ruk.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Judul &amp; Nomor Halaman di Footer</span></label>
                         </div>
 
                         <hr class="divider">
                         <label class="section-label"><i class="fa-solid fa-book-open"></i> BAB I: Pendahuluan &amp; Gambaran Umum</label>
+
                         <div class="ai-assist-box" style="margin-top:4px;">
                             <div class="ai-assist-head">
                                 <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Penyusun BAB I Pendahuluan (Narasi &amp; Upload File)</span>
@@ -376,9 +356,9 @@
                                 <textarea id="aiInputBab1Narasi" rows="2" placeholder="Tuliskan fokus program, data capaian singkat, atau catatan profil Puskesmas untuk menyusun BAB I..."></textarea>
                             </div>
                             <div class="form-group" style="margin-bottom:6px;">
-                                <label style="font-size:0.7rem;">Unggah Dokumen Pendukung BAB I (PDF, Gambar, TXT, CSV — Maks 4 MB/file)</label>
+                                <label style="font-size:0.7rem;">Unggah Dokumen Pendukung BAB I (PDF, Excel, Gambar, TXT, CSV — Maks 4 MB/file)</label>
                                 <div class="file-upload-row">
-                                    <input type="file" id="aiFileBab1" accept=".pdf,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileBab1', 'aiFileBab1Info')">
+                                    <input type="file" id="aiFileBab1" accept=".pdf,.xlsx,.xls,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileBab1', 'aiFileBab1Info')">
                                     <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFileBab1', 'aiFileBab1Info')" title="Hapus file terunggah">
                                         <i class="fa-solid fa-xmark"></i> Reset
                                     </button>
@@ -389,6 +369,7 @@
                                 <i class="fa-solid fa-sparkles"></i> Generate BAB I Pendahuluan dengan AI Gemini
                             </button>
                         </div>
+
                         <div class="form-group">
                             <label>A. Latar Belakang</label>
                             <textarea id="rukLatarBelakang" rows="3" oninput="state.ruk.pendahuluan.latarBelakang=this.value; schedulePreviewUpdate('ruk-b1a')"></textarea>
@@ -420,9 +401,9 @@
                                 <textarea id="aiInputMasalahNarasi" rows="2" placeholder="Tempel narasi hasil PKP, capaian INM/SPM, keluhan SKM, notulensi SMD/MMD, atau catatan rapat Lokmin..."></textarea>
                             </div>
                             <div class="form-group" style="margin-bottom:6px;">
-                                <label style="font-size:0.7rem;">Unggah Dokumen Sumber Masalah (PDF, Gambar JPG/PNG, TXT, CSV — Maks 4 MB/file)</label>
+                                <label style="font-size:0.7rem;">Unggah Dokumen Sumber Masalah (PDF, Excel, Gambar, TXT, CSV — Maks 4 MB/file)</label>
                                 <div class="file-upload-row">
-                                    <input type="file" id="aiFileMasalah" accept=".pdf,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileMasalah', 'aiFileMasalahInfo')">
+                                    <input type="file" id="aiFileMasalah" accept=".pdf,.xlsx,.xls,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileMasalah', 'aiFileMasalahInfo')">
                                     <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFileMasalah', 'aiFileMasalahInfo')" title="Hapus file terunggah">
                                         <i class="fa-solid fa-xmark"></i> Reset
                                     </button>
@@ -471,12 +452,17 @@
 
                         <hr class="divider">
 
-                        <!-- TAHAP 3: PRIORITAS MASALAH (USG / USGF) -->
+                        <!-- TAHAP 3: PRIORITAS MASALAH (USG / USGF) + TOMBOL AI HITUNG -->
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-ranking-star"></i> 3. Prioritas Masalah (Peringkat #1 Terkunci Otomatis)</label>
-                            <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncUsgFromIdentifikasi()" title="Tarik dari Identifikasi Masalah">
-                                <i class="fa-solid fa-arrows-rotate"></i> Tarik ke USG/F
-                            </button>
+                            <div class="builder-actions">
+                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncUsgFromIdentifikasi()" title="Tarik dari Identifikasi Masalah">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Tarik ke USG/F
+                                </button>
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiScoreUsgOnly()" title="AI bantu hitung skor U, S, G, (F) dan justifikasinya">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Hitung USG/F
+                                </button>
+                            </div>
                         </div>
                         <div class="form-row" style="margin-bottom:6px;">
                             <div class="form-group" style="margin-bottom:0;">
@@ -588,7 +574,6 @@
                                 <input type="text" id="rukAkarHead" oninput="state.ruk.akar.head=this.value; schedulePreviewUpdate('ruk-b3c')">
                             </div>
 
-                            <!-- KHUSUS POHON MASALAH: INPUT DAMPAK / TAJUK POHON -->
                             <div class="form-group" id="wrapTreeDampak" style="display:none; margin-bottom:6px;">
                                 <label>Dampak / Akibat (Tajuk Pohon Masalah — 1 poin per baris)</label>
                                 <textarea id="rukTreeDampak" rows="2" oninput="state.ruk.akar.treeDampak=this.value; schedulePreviewUpdate('ruk-b3c')"></textarea>
@@ -607,14 +592,14 @@
 
                         <hr class="divider">
 
-                        <!-- TAHAP 6: VERIFIKASI AKAR PENYEBAB DIDUGA DOMINAN (OPSIONAL — PILIH 1 METODE) -->
+                        <!-- TAHAP 6: VERIFIKASI AKAR PENYEBAB DIDUGA DOMINAN -->
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-microscope"></i> 6. Verifikasi &amp; Penetapan Akar Dominan</label>
                             <div class="builder-actions">
                                 <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncVerifikasiFromAkar()" title="Tarik seluruh duri terkecil (Why terdalam) dari Tahap 5">
                                     <i class="fa-solid fa-arrows-rotate"></i> Tarik Duri Terkecil
                                 </button>
-                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateVerifikasiAkar()" title="AI bantu susun draf fakta lapangan / arah korelasi">
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateVerifikasiAkar()" title="AI bantu susun draf fakta lapangan / korelasi">
                                     <i class="fa-solid fa-wand-magic-sparkles"></i> AI Bantu Uji
                                 </button>
                             </div>
@@ -624,7 +609,7 @@
                             <div class="checkbox-stack" style="margin-bottom:7px;">
                                 <label class="check-option">
                                     <input type="checkbox" id="rukVerifNeedTest" checked onchange="setVerifNeedTest(this.checked)">
-                                    <span><strong>Perlu Uji Verifikasi</strong> (Jika tidak dicentang, duri terkecil yang dipilih langsung ditetapkan dominan)</span>
+                                    <span><strong>Perlu Uji Verifikasi</strong> (Jika tidak dicentang, duri terkecil terpilih langsung ditetapkan dominan)</span>
                                 </label>
                             </div>
 
@@ -655,17 +640,16 @@
                     </div>
 
                     <!-- ================================================ -->
-                    <!-- SUB-TAB IV: SOLUSI (CARL) & PERENCANAAN 4W + 2H  -->
+                    <!-- SUB-TAB IV: SOLUSI (>=2/AKAR DOMINAN) & 4W + 2H  -->
                     <!-- ================================================ -->
                     <div class="ruk-subtab-pane" id="pane_ruk_solusi" style="display:none;">
-                        <!-- TAHAP 7: PEMILIHAN ALTERNATIF SOLUSI (CARL) -->
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-lightbulb"></i> 7. Alternatif Solusi (Dari Akar Terbukti Dominan)</label>
+                            <label class="section-label"><i class="fa-solid fa-lightbulb"></i> 7. Alternatif Solusi (&ge;2 Pilihan / Akar Dominan)</label>
                             <div class="builder-actions">
-                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncSolusiFromDominan()" title="Tarik daftar Akar Terbukti Dominan dari Tahap 6">
+                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncSolusiFromDominan()" title="Tarik setiap Akar Dominan menjadi minimal 2 alternatif solusi pembanding">
                                     <i class="fa-solid fa-arrows-rotate"></i> Tarik Akar Dominan
                                 </button>
-                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateSolusiCarl()" title="AI susun alternatif solusi & skor CARL">
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateSolusiCarl()" title="AI susun >=2 alternatif solusi & pilih yang terbaik untuk setiap akar dominan">
                                     <i class="fa-solid fa-wand-magic-sparkles"></i> AI Solusi
                                 </button>
                                 <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addSolusiRow()">
@@ -673,6 +657,10 @@
                                 </button>
                             </div>
                         </div>
+                        <small class="help-text" style="margin-bottom:6px;">
+                            Setiap <strong>Akar Penyebab Terbukti Dominan</strong> harus memiliki <strong>lebih dari 1 alternatif solusi</strong> agar dapat dibandingkan (CARL), dan <strong>minimal 1 solusi terpilih</strong> per akar penyebab dominan.
+                        </small>
+                        <div id="rukSolusiCoverageBox"></div>
                         <div class="form-group" style="margin-bottom:6px;">
                             <label>Orientasi Tabel Pemilihan Solusi (CARL)</label>
                             <select id="rukOrientSolusi" onchange="state.ruk.orientasi.solusi=this.value; triggerPreviewRefresh('ruk-b4a')">
@@ -712,12 +700,12 @@
                         <div id="ruk4W2HContainer"></div>
 
                         <button type="button" class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="push4W2HToRukMatrix()">
-                            <i class="fa-solid fa-share-from-square"></i> Tarik Rencana 4W+2H ke Matriks RUK (Tahap V)
+                            <i class="fa-solid fa-share-from-square"></i> Reset &amp; Tarik Rencana 4W+2H ke Matriks RUK (Tahap V)
                         </button>
                     </div>
 
                     <!-- ================================================ -->
-                    <!-- SUB-TAB V: MATRIKS RUK, FINALISASI & LAMPIRAN    -->
+                    <!-- SUB-TAB V: MATRIKS RUK, AI LENGKAPI/TAMBAH & LAMP -->
                     <!-- ================================================ -->
                     <div class="ruk-subtab-pane" id="pane_ruk_matriks" style="display:none;">
                         <div class="sync-banner">
@@ -730,10 +718,38 @@
                             </button>
                         </div>
 
+                        <!-- KOTAK AI TAMBAH KEGIATAN LAIN (RAB / TOR BOK EXCEL & PDF) -->
+                        <div class="ai-assist-box" style="margin-top:8px;">
+                            <div class="ai-assist-head">
+                                <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Matriks RUK: Lengkapi &amp; Tambah Kegiatan (RAB / TOR BOK)</span>
+                            </div>
+                            <div class="form-group" style="margin-bottom:5px;">
+                                <textarea id="aiInputRukExtraNarasi" rows="2" placeholder="Tuliskan kegiatan tambahan di luar hasil analisis TQM (mis. kegiatan rutin BOK/BLUD, arahan Dinkes) atau catatan pelengkap RAB/TOR..."></textarea>
+                            </div>
+                            <div class="form-group" style="margin-bottom:6px;">
+                                <label style="font-size:0.7rem;">Unggah File RAB / TOR BOK / Usulan Lain (Excel .xlsx/.xls, PDF, Gambar, CSV, TXT — Maks 4 MB)</label>
+                                <div class="file-upload-row">
+                                    <input type="file" id="aiFileRukExtra" accept=".xlsx,.xls,.pdf,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileRukExtra', 'aiFileRukExtraInfo', true)">
+                                    <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFileRukExtra', 'aiFileRukExtraInfo', true)" title="Hapus file terunggah">
+                                        <i class="fa-solid fa-xmark"></i> Reset
+                                    </button>
+                                </div>
+                                <div id="aiFileRukExtraInfo" class="file-info-text"></div>
+                            </div>
+                            <div class="form-row">
+                                <button type="button" class="btn btn-xs btn-ai" onclick="aiCompleteRukMatrix()">
+                                    <i class="fa-solid fa-sparkles"></i> AI Lengkapi Matriks
+                                </button>
+                                <button type="button" class="btn btn-xs btn-outline" onclick="aiAddExtraRukActivities()">
+                                    <i class="fa-solid fa-file-circle-plus"></i> AI Tambah Kegiatan Lain
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="section-head-inline" style="margin-top:8px;">
                             <label class="section-label"><i class="fa-solid fa-table-cells"></i> 9. Matriks Usulan Kegiatan (RUK)</label>
                             <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addRukMatrixRow()">
-                                <i class="fa-solid fa-plus"></i> Tambah Usulan
+                                <i class="fa-solid fa-plus"></i> Tambah Manual
                             </button>
                         </div>
 
@@ -759,12 +775,45 @@
                         </div>
 
                         <hr class="divider">
+
+                        <!-- LAMPIRAN RUK DINAMIS + BANTUAN AI -->
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-paperclip"></i> Lampiran RUK (Multi-Lampiran)</label>
-                            <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addDocLampiran('ruk')">
-                                <i class="fa-solid fa-plus"></i> Tambah Lampiran
+                            <label class="section-label"><i class="fa-solid fa-paperclip"></i> Lampiran RUK (Sinkron Hasil Analisis &amp; AI)</label>
+                            <div class="builder-actions">
+                                <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncLampiranRukFromAnalysis()" title="Sinkron otomatis Lampiran 1 mengikuti hasil analisis terbaru">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Sinkron Analisis
+                                </button>
+                                <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addDocLampiran('ruk')">
+                                    <i class="fa-solid fa-plus"></i> Tambah
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="ai-assist-box" style="margin-top:4px;">
+                            <div class="ai-assist-head">
+                                <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Penyusun Lampiran RUK (Acuan Analisis &amp; Upload File)</span>
+                            </div>
+                            <div class="form-group" style="margin-bottom:5px;">
+                                <textarea id="aiInputLampRukNarasi" rows="2" placeholder="Opsional: instruksi lampiran tambahan (mis. matriks monev PDSA, instrumen audit, rekapitulasi RAB)..."></textarea>
+                            </div>
+                            <div class="form-group" style="margin-bottom:5px;">
+                                <div class="file-upload-row">
+                                    <input type="file" id="aiFileLampRuk" accept=".xlsx,.xls,.pdf,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileLampRuk', 'aiFileLampRukInfo')">
+                                    <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFileLampRuk', 'aiFileLampRukInfo')" title="Hapus file">
+                                        <i class="fa-solid fa-xmark"></i> Reset
+                                    </button>
+                                </div>
+                                <div id="aiFileLampRukInfo" class="file-info-text"></div>
+                            </div>
+                            <label class="check-option" style="margin-bottom:6px !important;">
+                                <input type="checkbox" id="chkLampRukReuseRef" checked>
+                                <span class="ref-cache-label">Sertakan file RAB/TOR yang sudah diunggah sebelumnya</span>
+                            </label>
+                            <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiGenerateLampiranRuk()">
+                                <i class="fa-solid fa-sparkles"></i> Susun Lampiran RUK dengan AI Gemini
                             </button>
                         </div>
+
                         <div id="rukLampiransContainer"></div>
                     </div>
 
@@ -775,7 +824,7 @@
             </div>
 
             <!-- ========================================================== -->
-            <!-- PANEL 2: EDITOR RPK TAHUNAN (DARI RUK FINAL)               -->
+            <!-- PANEL 2: EDITOR RPK TAHUNAN (DARI RUK FINAL + AI)          -->
             <!-- ========================================================== -->
             <div class="card doc-editor-panel" id="panelRPKTahunan" style="display:none;">
                 <div class="card-header">
@@ -785,10 +834,37 @@
                     <div class="sync-banner">
                         <div>
                             <strong><i class="fa-solid fa-arrows-rotate"></i> Sumber Data: RUK Final Disetujui</strong>
-                            <small>Tarik seluruh kegiatan <em>Disetujui Final</em> dari Tahap 1 (RUK), sesuaikan pagu definitif dan jadwal 12 bulan.</small>
+                            <small>Tarik seluruh kegiatan <em>Disetujui Final</em> dari RUK, lalu optimalkan jadwal 12 bulan secara manual atau dengan AI.</small>
                         </div>
                         <button type="button" class="btn btn-sm btn-primary" style="width:auto;" onclick="syncRukFinalToRpkTahunan()">
                             <i class="fa-solid fa-download"></i> Tarik RUK Final
+                        </button>
+                    </div>
+
+                    <!-- KOTAK AI RPK TAHUNAN (FEEDBACK NARASI + FILE RAB/TOR SEBELUMNYA) -->
+                    <div class="ai-assist-box">
+                        <div class="ai-assist-head">
+                            <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Penyusun RPK Tahunan (RAB / TOR &amp; Feedback Narasi)</span>
+                        </div>
+                        <div class="form-group" style="margin-bottom:5px;">
+                            <textarea id="aiInputRpkThnNarasi" rows="2" placeholder="Tuliskan arahan penyesuaian pagu definitif, pembagian bulan, atau catatan penyusunan RPK Tahunan..."></textarea>
+                        </div>
+                        <div class="form-group" style="margin-bottom:5px;">
+                            <label style="font-size:0.7rem;">Unggah Tambahan File RAB / TOR (Excel .xlsx/.xls, PDF, Gambar, CSV — Maks 4 MB)</label>
+                            <div class="file-upload-row">
+                                <input type="file" id="aiFileRpkThn" accept=".xlsx,.xls,.pdf,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileRpkThn', 'aiFileRpkThnInfo', true)">
+                                <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFileRpkThn', 'aiFileRpkThnInfo')" title="Hapus file">
+                                    <i class="fa-solid fa-xmark"></i> Reset
+                                </button>
+                            </div>
+                            <div id="aiFileRpkThnInfo" class="file-info-text"></div>
+                        </div>
+                        <label class="check-option" style="margin-bottom:6px !important;">
+                            <input type="checkbox" id="chkRpkThnReuseRef" checked>
+                            <span class="ref-cache-label">Gunakan file RAB/TOR yang sudah diunggah sebelumnya</span>
+                        </label>
+                        <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiGenerateRpkTahunan()">
+                            <i class="fa-solid fa-sparkles"></i> Susun &amp; Optimalkan RPK Tahunan dengan AI Gemini
                         </button>
                     </div>
 
@@ -799,27 +875,6 @@
                     <div class="form-group">
                         <label>Subjudul / Dasar Penetapan Pagu Definitif</label>
                         <input type="text" id="rpkThnSubjudul" oninput="state.rpkTahunan.subjudul=this.value; schedulePreviewUpdate('anchor-kop')">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Nomor Dokumen RPK Tahunan</label>
-                        <table class="nomor-input-table">
-                            <thead><tr><th>Kode</th><th>No. Urut</th><th>Kode Unit</th><th>Tahun</th></tr></thead>
-                            <tbody>
-                                <tr>
-                                    <td><input type="text" id="rpkThnKodeDepan" oninput="syncDocNomorFromParts('rpkTahunan')"></td>
-                                    <td><input type="text" id="rpkThnNoUrut" oninput="syncDocNomorFromParts('rpkTahunan')"></td>
-                                    <td><input type="text" id="rpkThnKodeUnit" oninput="syncDocNomorFromParts('rpkTahunan')"></td>
-                                    <td><input type="text" id="rpkThnTahunNomor" oninput="syncDocNomorFromParts('rpkTahunan')"></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <div class="nomor-final-wrap">
-                            <input type="text" id="rpkThnNomorLengkap" oninput="onManualDocNomorInput('rpkTahunan')">
-                            <button type="button" class="btn btn-sm btn-ghost" style="width:auto;" onclick="resetDocNomorAuto('rpkTahunan')" title="Susun ulang">
-                                <i class="fa-solid fa-rotate-left"></i>
-                            </button>
-                        </div>
                     </div>
 
                     <div class="form-row">
@@ -892,7 +947,7 @@
             </div>
 
             <!-- ========================================================== -->
-            <!-- PANEL 3: EDITOR RPK BULANAN (BREAKDOWN RPK TAHUNAN)        -->
+            <!-- PANEL 3: EDITOR RPK BULANAN (BREAKDOWN + AI + ALL_FILLED)  -->
             <!-- ========================================================== -->
             <div class="card doc-editor-panel" id="panelRPKBulanan" style="display:none;">
                 <div class="card-header">
@@ -902,16 +957,48 @@
                     <div class="sync-banner">
                         <div>
                             <strong><i class="fa-solid fa-code-branch"></i> Breakdown Operasional per Bulan</strong>
-                            <small>Pilih bulan lalu tarik kegiatan dari RPK Tahunan. Arsip RPK Bulanan ini menjadi <em>baseline</em> ("Semula") bagi Tab 4 Perubahan RPK.</small>
+                            <small>Default pratinjau menampilkan <em>Semua Bulan Terisi</em>. Arsip RPK Bulanan ini menjadi baseline ("Semula") bagi Tahap 4 Perubahan RPK.</small>
                         </div>
                         <button type="button" class="btn btn-sm btn-primary" style="width:auto;" onclick="breakdownRpkTahunanToBulanan()">
                             <i class="fa-solid fa-arrows-rotate"></i> Breakdown
                         </button>
                     </div>
 
+                    <!-- KOTAK AI BREAKDOWN RPK BULANAN -->
+                    <div class="ai-assist-box">
+                        <div class="ai-assist-head">
+                            <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Breakdown RPK Bulanan (RAB / TOR &amp; Feedback Narasi)</span>
+                        </div>
+                        <div class="form-group" style="margin-bottom:5px;">
+                            <textarea id="aiInputRpkBlnNarasi" rows="2" placeholder="Catatan pembagian tanggal, minggu pelaksanaan, lokasi desa/ruang, atau rincian biaya per bulan..."></textarea>
+                        </div>
+                        <div class="form-group" style="margin-bottom:5px;">
+                            <label style="font-size:0.7rem;">Unggah Tambahan File RAB / TOR (Excel .xlsx/.xls, PDF, Gambar, CSV — Maks 4 MB)</label>
+                            <div class="file-upload-row">
+                                <input type="file" id="aiFileRpkBln" accept=".xlsx,.xls,.pdf,.txt,.csv,image/*" multiple onchange="validateAiFileInput('aiFileRpkBln', 'aiFileRpkBlnInfo', true)">
+                                <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFileRpkBln', 'aiFileRpkBlnInfo')" title="Hapus file">
+                                    <i class="fa-solid fa-xmark"></i> Reset
+                                </button>
+                            </div>
+                            <div id="aiFileRpkBlnInfo" class="file-info-text"></div>
+                        </div>
+                        <label class="check-option" style="margin-bottom:6px !important;">
+                            <input type="checkbox" id="chkRpkBlnReuseRef" checked>
+                            <span class="ref-cache-label">Gunakan file RAB/TOR yang sudah diunggah sebelumnya</span>
+                        </label>
+                        <div class="form-row">
+                            <button type="button" class="btn btn-xs btn-ai" onclick="aiBreakdownRpkBulanan('single_month')">
+                                <i class="fa-solid fa-sparkles"></i> AI Bulan Aktif
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline" onclick="aiBreakdownRpkBulanan('all_months')">
+                                <i class="fa-solid fa-layer-group"></i> AI Semua Bulan
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Pilih Bulan RPK Aktif</label>
+                            <label>Pilih Bulan Editor Aktif</label>
                             <select id="rpkBlnSelectedMonth" onchange="onRpkBulanChange(this.value)">
                                 <option value="0">Januari</option>
                                 <option value="1">Februari</option>
@@ -930,8 +1017,8 @@
                         <div class="form-group">
                             <label>Mode Pratinjau Cetak</label>
                             <select id="rpkBlnPrintScope" onchange="state.rpkBulanan.printScope=this.value; triggerPreviewRefresh('rpkb-matriks')">
+                                <option value="all_filled" selected>Semua Bulan Terisi (Default)</option>
                                 <option value="active_month">Bulan Aktif Terpilih Saja</option>
-                                <option value="all_filled">Semua Bulan Terisi (Kompilasi)</option>
                             </select>
                         </div>
                     </div>
@@ -939,27 +1026,6 @@
                     <div class="form-group">
                         <label>Judul Dokumen RPK Bulanan</label>
                         <textarea id="rpkBlnJudul" rows="2" oninput="state.rpkBulanan.judul=this.value; schedulePreviewUpdate('anchor-kop')"></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Nomor Dokumen RPK Bulanan</label>
-                        <table class="nomor-input-table">
-                            <thead><tr><th>Kode</th><th>No. Urut</th><th>Kode Unit</th><th>Tahun</th></tr></thead>
-                            <tbody>
-                                <tr>
-                                    <td><input type="text" id="rpkBlnKodeDepan" oninput="syncDocNomorFromParts('rpkBulanan')"></td>
-                                    <td><input type="text" id="rpkBlnNoUrut" oninput="syncDocNomorFromParts('rpkBulanan')"></td>
-                                    <td><input type="text" id="rpkBlnKodeUnit" oninput="syncDocNomorFromParts('rpkBulanan')"></td>
-                                    <td><input type="text" id="rpkBlnTahunNomor" oninput="syncDocNomorFromParts('rpkBulanan')"></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <div class="nomor-final-wrap">
-                            <input type="text" id="rpkBlnNomorLengkap" oninput="onManualDocNomorInput('rpkBulanan')">
-                            <button type="button" class="btn btn-sm btn-ghost" style="width:auto;" onclick="resetDocNomorAuto('rpkBulanan')" title="Susun ulang">
-                                <i class="fa-solid fa-rotate-left"></i>
-                            </button>
-                        </div>
                     </div>
 
                     <div class="form-row">
@@ -1071,27 +1137,6 @@
                         <textarea id="perubJudul" rows="2" oninput="state.perubahanRpk.judul=this.value; schedulePreviewUpdate('anchor-kop')"></textarea>
                     </div>
 
-                    <div class="form-group">
-                        <label>Nomor Dokumen / Berita Acara Perubahan</label>
-                        <table class="nomor-input-table">
-                            <thead><tr><th>Kode</th><th>No. Urut</th><th>Kode Unit</th><th>Tahun</th></tr></thead>
-                            <tbody>
-                                <tr>
-                                    <td><input type="text" id="perubKodeDepan" oninput="syncDocNomorFromParts('perubahanRpk')"></td>
-                                    <td><input type="text" id="perubNoUrut" oninput="syncDocNomorFromParts('perubahanRpk')"></td>
-                                    <td><input type="text" id="perubKodeUnit" oninput="syncDocNomorFromParts('perubahanRpk')"></td>
-                                    <td><input type="text" id="perubTahunNomor" oninput="syncDocNomorFromParts('perubahanRpk')"></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <div class="nomor-final-wrap">
-                            <input type="text" id="perubNomorLengkap" oninput="onManualDocNomorInput('perubahanRpk')">
-                            <button type="button" class="btn btn-sm btn-ghost" style="width:auto;" onclick="resetDocNomorAuto('perubahanRpk')" title="Susun ulang">
-                                <i class="fa-solid fa-rotate-left"></i>
-                            </button>
-                        </div>
-                    </div>
-
                     <div class="form-row">
                         <div class="form-group">
                             <label>Tanggal Penetapan Perubahan</label>
@@ -1122,7 +1167,7 @@
 
                     <hr class="divider">
 
-                    <!-- TARIK KEGIATAN DARI RPK BULANAN + BANTUAN AI -->
+                    <!-- TARIK KEGIATAN DARI RPK BULANAN -->
                     <div class="builder-item">
                         <label class="section-label" style="font-size:0.75rem;"><i class="fa-solid fa-file-import"></i> Tarik Kegiatan dari RPK Bulanan (Baseline "Semula")</label>
                         <div class="form-group" style="margin-bottom:6px;">
@@ -1147,10 +1192,10 @@
                             <textarea id="aiInputPerubahanNarasi" rows="2" placeholder="Ceritakan singkat kejadian lapangan (mis. bencana/KLB, surat edaran mendadak, jadwal bentrok, kekosongan logistik)..."></textarea>
                         </div>
                         <div class="form-group" style="margin-bottom:6px;">
-                            <label style="font-size:0.7rem;">Unggah Surat Edaran / Notulensi Lokmin Pendukung (Opsional — Maks 4 MB)</label>
+                            <label style="font-size:0.7rem;">Unggah Surat Edaran / Notulensi Lokmin Pendukung (PDF, Excel, Gambar, TXT — Maks 4 MB)</label>
                             <div class="file-upload-row">
-                                <input type="file" id="aiFilePerubahan" accept=".pdf,.txt,.csv,image/*" onchange="validateAiFileInput('aiFilePerubahan', 'aiFilePerubahanInfo')">
-                                <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFilePerubahan', 'aiFilePerubahanInfo')" title="Hapus file terunggah">
+                                <input type="file" id="aiFilePerubahan" accept=".pdf,.xlsx,.xls,.txt,.csv,image/*" onchange="validateAiFileInput('aiFilePerubahan', 'aiFilePerubahanInfo')">
+                                <button type="button" class="btn btn-xs btn-danger btn-file-reset" onclick="resetAiFileInput('aiFilePerubahan', 'aiFilePerubahanInfo')" title="Hapus file">
                                     <i class="fa-solid fa-xmark"></i> Reset
                                 </button>
                             </div>
@@ -1223,9 +1268,11 @@
         </section>
     </main>
 
-    <script src="js-core.js?v=2.1"></script>
-    <script src="js-editors.js?v=2.1"></script>
-    <script src="js-renderer.js?v=2.1"></script>
-    <script src="script.js?v=2.1"></script>
+    <!-- SheetJS untuk membaca file Excel (.xlsx / .xls) RAB & TOR BOK langsung di browser -->
+    <script src="[https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js](https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js)"></script>
+    <script src="js-core.js?v=2.2"></script>
+    <script src="js-editors.js?v=2.2"></script>
+    <script src="js-renderer.js?v=2.2"></script>
+    <script src="script.js?v=2.2"></script>
 </body>
 </html>
