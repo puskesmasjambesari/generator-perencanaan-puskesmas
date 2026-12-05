@@ -1933,6 +1933,166 @@ function updateRefCacheLabels() {
     }
 }
 
+// Pembaca Excel .xlsx murni Vanilla JS (Zero-CDN, anti error "pustaka belum termuat")
+function colLettersToIndex(letters) {
+    var col = 0;
+    for (var i = 0; i < letters.length; i++) {
+        col = col * 26 + (letters.charCodeAt(i) - 64);
+    }
+    return Math.max(0, col - 1);
+}
+
+async function inflateRawBytesToText(compressedBytes) {
+    if (typeof DecompressionStream === 'undefined') {
+        throw new Error('Browser tidak mendukung dekompresi bawaan untuk .xlsx.');
+    }
+    var stream = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(stream).text();
+}
+
+async function parseXlsxNative(arrayBuffer) {
+    var bytes = new Uint8Array(arrayBuffer);
+    var dv = new DataView(arrayBuffer);
+
+    // Cari End of Central Directory (EOCD: 0x06054b50)
+    var eocdOffset = -1;
+    var minOff = Math.max(0, bytes.length - 65557);
+    for (var p = bytes.length - 22; p >= minOff; p--) {
+        if (dv.getUint32(p, true) === 0x06054b50) {
+            eocdOffset = p;
+            break;
+        }
+    }
+    if (eocdOffset < 0) {
+        throw new Error('Format file bukan arsip .xlsx yang valid.');
+    }
+
+    var totalEntries = dv.getUint16(eocdOffset + 10, true);
+    var cdOffset = dv.getUint32(eocdOffset + 16, true);
+    var decoder = new TextDecoder('utf-8');
+    var entries = {};
+    var ptr = cdOffset;
+
+    for (var i = 0; i < totalEntries; i++) {
+        if (dv.getUint32(ptr, true) !== 0x02014b50) break;
+        var method = dv.getUint16(ptr + 10, true);
+        var compSize = dv.getUint32(ptr + 20, true);
+        var nameLen = dv.getUint16(ptr + 28, true);
+        var extraLen = dv.getUint16(ptr + 30, true);
+        var commentLen = dv.getUint16(ptr + 32, true);
+        var localOff = dv.getUint32(ptr + 42, true);
+        var name = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+        entries[name] = { method: method, compSize: compSize, localOff: localOff };
+        ptr += 46 + nameLen + extraLen + commentLen;
+    }
+
+    async function readEntryText(name) {
+        var meta = entries[name];
+        if (!meta) return '';
+        var lo = meta.localOff;
+        var lNameLen = dv.getUint16(lo + 26, true);
+        var lExtraLen = dv.getUint16(lo + 28, true);
+        var start = lo + 30 + lNameLen + lExtraLen;
+        var slice = bytes.subarray(start, start + meta.compSize);
+        if (meta.method === 0) return decoder.decode(slice);
+        if (meta.method === 8) return await inflateRawBytesToText(slice);
+        return '';
+    }
+
+    var xmlParser = new DOMParser();
+
+    // 1. Baca Shared Strings (teks sel Excel)
+    var sharedStrings = [];
+    if (entries['xl/sharedStrings.xml']) {
+        var ssXml = await readEntryText('xl/sharedStrings.xml');
+        var ssDoc = xmlParser.parseFromString(ssXml, 'application/xml');
+        var siNodes = ssDoc.getElementsByTagName('si');
+        for (var si = 0; si < siNodes.length; si++) {
+            var tNodes = siNodes[si].getElementsByTagName('t');
+            var combined = '';
+            for (var tn = 0; tn < tNodes.length; tn++) combined += (tNodes[tn].textContent || '');
+            sharedStrings.push(combined);
+        }
+    }
+
+    // 2. Baca nama-nama sheet dari xl/workbook.xml (opsional)
+    var sheetNames = [];
+    if (entries['xl/workbook.xml']) {
+        var wbXml = await readEntryText('xl/workbook.xml');
+        var wbDoc = xmlParser.parseFromString(wbXml, 'application/xml');
+        var sNodes = wbDoc.getElementsByTagName('sheet');
+        for (var sn = 0; sn < sNodes.length; sn++) {
+            sheetNames.push(sNodes[sn].getAttribute('name') || ('Sheet' + (sn + 1)));
+        }
+    }
+
+    // 3. Kumpulkan seluruh worksheet xl/worksheets/sheet*.xml
+    var sheetKeys = Object.keys(entries).filter(function (k) {
+        return /^xl\/worksheets\/sheet\d+\.xml$/i.test(k);
+    }).sort(function (a, b) {
+        var na = parseInt(a.replace(/\D+/g, ''), 10) || 0;
+        var nb = parseInt(b.replace(/\D+/g, ''), 10) || 0;
+        return na - nb;
+    });
+
+    function csvCell(v) {
+        var s = String(v === undefined || v === null ? '' : v).trim();
+        if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+    }
+
+    var chunks = [];
+    for (var sk = 0; sk < sheetKeys.length; sk++) {
+        var xmlStr = await readEntryText(sheetKeys[sk]);
+        var doc = xmlParser.parseFromString(xmlStr, 'application/xml');
+        var rowNodes = doc.getElementsByTagName('row');
+        var csvLines = [];
+
+        for (var r = 0; r < rowNodes.length; r++) {
+            var cNodes = rowNodes[r].getElementsByTagName('c');
+            var rowArr = [];
+            for (var c = 0; c < cNodes.length; c++) {
+                var cell = cNodes[c];
+                var ref = cell.getAttribute('r') || '';
+                var colMatch = ref.match(/^([A-Z]+)/i);
+                var colIdx = colMatch ? colLettersToIndex(colMatch[1].toUpperCase()) : c;
+                var type = cell.getAttribute('t') || '';
+                var val = '';
+
+                if (type === 's') {
+                    var vEl = cell.getElementsByTagName('v')[0];
+                    var sIdx = vEl ? parseInt(vEl.textContent, 10) : -1;
+                    val = (sIdx >= 0 && sharedStrings[sIdx] !== undefined) ? sharedStrings[sIdx] : '';
+                } else if (type === 'inlineStr') {
+                    var itNodes = cell.getElementsByTagName('t');
+                    for (var it = 0; it < itNodes.length; it++) val += (itNodes[it].textContent || '');
+                } else {
+                    var vEl2 = cell.getElementsByTagName('v')[0];
+                    val = vEl2 ? (vEl2.textContent || '') : '';
+                }
+                rowArr[colIdx] = val;
+            }
+            var hasVal = rowArr.some(function (x) { return x && String(x).trim() !== ''; });
+            if (hasVal) {
+                for (var fi = 0; fi < rowArr.length; fi++) {
+                    if (rowArr[fi] === undefined) rowArr[fi] = '';
+                }
+                csvLines.push(rowArr.map(csvCell).join(','));
+            }
+        }
+
+        if (csvLines.length > 0) {
+            var title = sheetNames[sk] || ('Sheet' + (sk + 1));
+            chunks.push('[SHEET: ' + title + ']\n' + csvLines.join('\n'));
+        }
+    }
+
+    if (chunks.length === 0) {
+        throw new Error('Tidak ditemukan data tabel pada file Excel .xlsx.');
+    }
+    return chunks.join('\n\n');
+}
+
 function readSingleFileForAi(file) {
     return new Promise(function (resolve, reject) {
         if (file.size > MAX_AI_FILE_BYTES) {
@@ -1940,30 +2100,46 @@ function readSingleFileForAi(file) {
             return;
         }
         var lower = String(file.name || '').toLowerCase();
-        var isExcel = /\.(xlsx|xls)$/.test(lower);
+        var isXlsx = /\.xlsx$/.test(lower);
+        var isXlsOld = /\.xls$/.test(lower);
+        var isExcel = isXlsx || isXlsOld;
         var isText = (file.type === 'text/plain' || file.type === 'text/csv' || /\.(txt|csv)$/.test(lower));
         var reader = new FileReader();
 
-        reader.onload = function (ev) {
+        reader.onload = async function (ev) {
             if (isExcel) {
-                if (typeof XLSX === 'undefined') {
-                    reject(new Error('Pustaka pembaca Excel belum termuat. Periksa koneksi internet Anda.'));
-                    return;
-                }
-                try {
-                    var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-                    var chunks = [];
-                    for (var s = 0; s < wb.SheetNames.length; s++) {
-                        var sName = wb.SheetNames[s];
-                        var csvText = XLSX.utils.sheet_to_csv(wb.Sheets[sName], { blankrows: false });
-                        if (csvText && csvText.trim()) {
-                            chunks.push('[SHEET: ' + sName + ']\n' + csvText);
+                // 1) Jika pustaka SheetJS CDN berhasil termuat, gunakan untuk .xlsx maupun .xls
+                if (typeof XLSX !== 'undefined') {
+                    try {
+                        var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+                        var chunks = [];
+                        for (var s = 0; s < wb.SheetNames.length; s++) {
+                            var sName = wb.SheetNames[s];
+                            var csvText = XLSX.utils.sheet_to_csv(wb.Sheets[sName], { blankrows: false });
+                            if (csvText && csvText.trim()) {
+                                chunks.push('[SHEET: ' + sName + ']\n' + csvText);
+                            }
+                        }
+                        resolve({ name: file.name, mimeType: 'text/plain', textContent: chunks.join('\n\n') });
+                        return;
+                    } catch (ex) {
+                        if (!isXlsx) {
+                            reject(new Error('Gagal membaca file Excel "' + file.name + '": ' + ex.message));
+                            return;
                         }
                     }
-                    resolve({ name: file.name, mimeType: 'text/plain', textContent: chunks.join('\n\n') });
-                } catch (ex) {
-                    reject(new Error('Gagal membaca file Excel "' + file.name + '": ' + ex.message));
                 }
+                // 2) Fallback Native Vanilla JS untuk .xlsx (100% bebas CDN)
+                if (isXlsx) {
+                    try {
+                        var nativeText = await parseXlsxNative(ev.target.result);
+                        resolve({ name: file.name, mimeType: 'text/plain', textContent: nativeText });
+                    } catch (errNative) {
+                        reject(new Error('Gagal membaca file .xlsx "' + file.name + '": ' + errNative.message));
+                    }
+                    return;
+                }
+                reject(new Error('Format lama .xls membutuhkan pustaka CDN. Silakan simpan ulang (Save As) file Excel Anda menjadi format .xlsx atau .csv lalu unggah kembali.'));
             } else if (isText) {
                 resolve({ name: file.name, mimeType: 'text/plain', textContent: String(ev.target.result || '') });
             } else {
@@ -2515,7 +2691,7 @@ async function aiAddExtraRukActivities() {
             : [true,true,true,true,true,true,true,true,true,true,true,true];
         state.ruk.matriks.push({
             id: nextUid('ruk'), planId: '',
-            asalKegiatan: 'Tambahan (RAB/TOR / AI)',
+            asalKegiatan: 'Tambahan (RAB/ Lainnya)',
             upaya: it.upaya || 'Kegiatan Tambahan / BOK',
             kegiatan: it.kegiatan || '',
             tujuan: it.tujuan || '',
@@ -2749,3 +2925,50 @@ async function aiDraftPerubahanRpk() {
     renderPerubahanBuilder();
     triggerPreviewRefresh('perub-row-' + newIdx);
 }
+
+// ==========================================================================
+// IKON SVG NATIVE UNTUK TOMBOL URUTAN (PANAH) & HAPUS (KERANJANG SAMPAH)
+// ==========================================================================
+(function initActionButtonSvgIcons() {
+    var SVG_MAP = {
+        'fa-arrow-up': '<svg class="btn-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>',
+        'fa-arrow-down': '<svg class="btn-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>',
+        'fa-trash': '<svg class="btn-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+        'fa-xmark': '<svg class="btn-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>'
+    };
+
+    function upgradeIcons(root) {
+        if (!root || !root.querySelectorAll) return;
+        var icons = root.querySelectorAll('button i.fa-arrow-up, button i.fa-arrow-down, button i.fa-trash, button i.fa-xmark');
+        for (var i = 0; i < icons.length; i++) {
+            var el = icons[i];
+            var keys = Object.keys(SVG_MAP);
+            for (var k = 0; k < keys.length; k++) {
+                if (el.classList.contains(keys[k])) {
+                    var wrap = document.createElement('span');
+                    wrap.innerHTML = SVG_MAP[keys[k]];
+                    if (el.parentNode && wrap.firstChild) {
+                        el.parentNode.replaceChild(wrap.firstChild, el);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    function startObserver() {
+        var sidebar = document.querySelector('.sidebar');
+        if (!sidebar) return;
+        upgradeIcons(sidebar);
+        var obs = new MutationObserver(function () {
+            upgradeIcons(sidebar);
+        });
+        obs.observe(sidebar, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startObserver);
+    } else {
+        startObserver();
+    }
+})();
