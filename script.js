@@ -1,8 +1,8 @@
 // ==========================================================================
-// RUK – RPK – Perubahan RPK Puskesmas Builder Pro v2.0 by Anwar Hidayat
+// RUK – RPK – Perubahan RPK Puskesmas Builder Pro v2.2 by Anwar Hidayat
 // FILE 4/4: script.js
 // Berisi: Inisialisasi Aplikasi, Kontrol Navbar & Zoom Preview,
-//         Cetak/PDF, serta Simpan & Upload 1 CSV Terpadu v2.0
+//         Cetak/PDF, serta Simpan & Upload 1 CSV Terpadu v2.2 (Tanpa Nomor)
 // ==========================================================================
 
 // Bungkus updatePreview agar setiap render ulang juga menyelaraskan ringkasan
@@ -35,7 +35,7 @@ window.addEventListener('DOMContentLoaded', function () {
         loadAllFormsFromState();
     }
 
-    // Aktifkan tab RUK Sub-Tab I tanpa memaksa lompat scroll saat pertama kali dibuka
+    // Aktifkan Sub-Tab I RUK saat awal dimuat tanpa melompatkan scroll
     var subBtns = document.querySelectorAll('#rukSubtabBar .subtab-btn');
     for (var i = 0; i < subBtns.length; i++) {
         subBtns[i].classList.toggle('active', subBtns[i].getAttribute('data-subtab') === currentRukSubtab);
@@ -55,7 +55,7 @@ window.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Responsif otomatis saat ukuran layar berubah pada mode Zoom "Fit Lebar"
+// Responsif otomatis saat ukuran jendela berubah pada mode Zoom "Fit Lebar"
 window.addEventListener('resize', function () {
     if (_resizeZoomTimer) clearTimeout(_resizeZoomTimer);
     _resizeZoomTimer = setTimeout(function () {
@@ -217,7 +217,7 @@ function printDocument() {
 }
 
 // ==========================================================================
-// SIMPAN & UPLOAD 1 CSV TERPADU v2.0 (RUK + RPK THN + RPK BLN + PERUBAHAN)
+// SIMPAN & UPLOAD 1 CSV TERPADU v2.2 (RUK + RPK THN + RPK BLN + PERUBAHAN)
 // ==========================================================================
 
 var IDENTITY_FIELD_IDS = [
@@ -295,7 +295,7 @@ function saveToCSV() {
 
     // 1. META GLOBAL & IDENTITAS INSTANSI
     var metaPairs = [
-        ['app', 'RUK_RPK_PERUBAHAN_BuilderPro_v2.0'],
+        ['app', 'RUK_RPK_PERUBAHAN_BuilderPro_v2.2'],
         ['docMode', currentDocMode],
         ['paperSize', currentPaperSize],
         ['fontFamily', currentFontFamily],
@@ -312,13 +312,10 @@ function saveToCSV() {
         lines.push(csvRow(['META', metaPairs[m][0], metaPairs[m][1]]));
     }
 
-    // 2. DATA RUK (TQM LENGKAP)
+    // 2. DATA RUK (TQM LENGKAP — TANPA NOMOR SURAT)
     var ruk = state.ruk;
     var rukMeta = [
         ['judul', ruk.judul], ['subjudul', ruk.subjudul],
-        ['kodeDepan', ruk.kodeDepan], ['noUrut', ruk.noUrut],
-        ['kodeUnit', ruk.kodeUnit], ['tahunNomor', ruk.tahunNomor],
-        ['nomorLengkap', ruk.nomorLengkap], ['isManualNomor', ruk.isManualNomor ? '1' : '0'],
         ['tanggal', ruk.tanggal], ['penyusun', ruk.penyusun],
         ['showCover', ruk.showCover ? '1' : '0'], ['showKop', ruk.showKop ? '1' : '0'],
         ['showPengesahan', ruk.showPengesahan ? '1' : '0'], ['showDaftarIsi', ruk.showDaftarIsi ? '1' : '0'],
@@ -379,17 +376,15 @@ function saveToCSV() {
             'RUK_MAT', r.id, r.planId || '', r.upaya, r.kegiatan, r.tujuan, r.sasaran, r.targetSasaran, r.pj,
             r.kebutuhanSD, r.mitra, r.waktu, r.lokasi, encodeMonthMask(r.months),
             String(r.volume || 0), r.satuan, String(r.frekuensi || 0), r.satuanFrek,
-            String(r.hargaSatuan || 0), r.sumberDana, r.kategoriAnggaran, r.statusFinal, r.indikatorKinerja
+            String(r.hargaSatuan || 0), r.sumberDana, r.kategoriAnggaran, r.statusFinal,
+            r.indikatorKinerja, r.asalKegiatan || ''
         ]));
     });
 
-    // 3. DATA RPK TAHUNAN
+    // 3. DATA RPK TAHUNAN (TANPA NOMOR SURAT)
     var rpkt = state.rpkTahunan;
     var rpktMeta = [
         ['judul', rpkt.judul], ['subjudul', rpkt.subjudul],
-        ['kodeDepan', rpkt.kodeDepan], ['noUrut', rpkt.noUrut],
-        ['kodeUnit', rpkt.kodeUnit], ['tahunNomor', rpkt.tahunNomor],
-        ['nomorLengkap', rpkt.nomorLengkap], ['isManualNomor', rpkt.isManualNomor ? '1' : '0'],
         ['tanggal', rpkt.tanggal], ['orientasi', rpkt.orientasi],
         ['showCover', rpkt.showCover ? '1' : '0'], ['showKop', rpkt.showKop ? '1' : '0'],
         ['showPengesahan', rpkt.showPengesahan ? '1' : '0'], ['showDaftarIsi', rpkt.showDaftarIsi ? '1' : '0'],
@@ -408,15 +403,12 @@ function saveToCSV() {
         ]));
     });
 
-    // 4. DATA RPK BULANAN (12 BULAN)
+    // 4. DATA RPK BULANAN (12 BULAN — TANPA NOMOR SURAT)
     var rpkb = state.rpkBulanan;
     var rpkbMeta = [
         ['selectedMonth', String(rpkb.selectedMonth || 0)],
-        ['printScope', rpkb.printScope || 'active_month'],
+        ['printScope', rpkb.printScope || 'all_filled'],
         ['judul', rpkb.judul],
-        ['kodeDepan', rpkb.kodeDepan], ['noUrut', rpkb.noUrut],
-        ['kodeUnit', rpkb.kodeUnit], ['tahunNomor', rpkb.tahunNomor],
-        ['nomorLengkap', rpkb.nomorLengkap], ['isManualNomor', rpkb.isManualNomor ? '1' : '0'],
         ['tanggal', rpkb.tanggal], ['orientasi', rpkb.orientasi],
         ['showCover', rpkb.showCover ? '1' : '0'], ['showKop', rpkb.showKop ? '1' : '0'],
         ['showTtdAkhir', rpkb.showTtdAkhir ? '1' : '0'], ['showFooter', rpkb.showFooter ? '1' : '0']
@@ -437,15 +429,12 @@ function saveToCSV() {
         }
     }
 
-    // 5. DATA PERUBAHAN RPK BULANAN (12 BULAN)
+    // 5. DATA PERUBAHAN RPK BULANAN (12 BULAN — TANPA NOMOR SURAT)
     var prb = state.perubahanRpk;
     var prbMeta = [
         ['selectedMonth', String(prb.selectedMonth || 0)],
         ['revisiKe', prb.revisiKe || 'Revisi ke-1'],
         ['judul', prb.judul],
-        ['kodeDepan', prb.kodeDepan], ['noUrut', prb.noUrut],
-        ['kodeUnit', prb.kodeUnit], ['tahunNomor', prb.tahunNomor],
-        ['nomorLengkap', prb.nomorLengkap], ['isManualNomor', prb.isManualNomor ? '1' : '0'],
         ['tanggal', prb.tanggal], ['orientasi', prb.orientasi],
         ['showCover', prb.showCover ? '1' : '0'], ['showKop', prb.showKop ? '1' : '0'],
         ['showRekapBiaya', prb.showRekapBiaya ? '1' : '0'],
@@ -595,7 +584,8 @@ function uploadFromCSV(event) {
                         volume: parseFloat(c[14]) || 0, satuan: c[15] || '', frekuensi: parseFloat(c[16]) || 0,
                         satuanFrek: c[17] || '', hargaSatuan: parseFloat(c[18]) || 0, sumberDana: c[19] || '',
                         kategoriAnggaran: c[20] || 'Beranggaran', statusFinal: c[21] || 'Disetujui Final',
-                        indikatorKinerja: c[22] || ''
+                        indikatorKinerja: c[22] || '',
+                        asalKegiatan: c[23] || (c[2] ? 'Hasil TQM (4W+2H)' : 'Tambahan')
                     });
                     valid = true;
                 }
@@ -671,7 +661,7 @@ function uploadFromCSV(event) {
             }
 
             if (!valid) {
-                alert('Berkas CSV bukan format ekspor RUK – RPK – Perubahan RPK Builder Pro v2.0.');
+                alert('Berkas CSV bukan format ekspor RUK – RPK – Perubahan RPK Builder Pro.');
                 return;
             }
 
@@ -708,13 +698,10 @@ function uploadFromCSV(event) {
                 });
             }
 
-            // Susun ulang seluruh State 4 Dokumen
+            // Susun ulang seluruh State 4 Dokumen (tanpa nomor surat)
             state = {
                 ruk: {
                     judul: rukM.judul || '', subjudul: rukM.subjudul || '',
-                    kodeDepan: rukM.kodeDepan || '400.7', noUrut: rukM.noUrut || '001',
-                    kodeUnit: rukM.kodeUnit || '430.9.3.15', tahunNomor: rukM.tahunNomor || getBaseDataYear(),
-                    nomorLengkap: rukM.nomorLengkap || '', isManualNomor: rukM.isManualNomor === '1',
                     tanggal: rukM.tanggal || getTodayISO(), penyusun: rukM.penyusun || '',
                     showCover: rukM.showCover !== '0', showKop: rukM.showKop !== '0',
                     showPengesahan: rukM.showPengesahan !== '0', showDaftarIsi: rukM.showDaftarIsi !== '0',
@@ -764,9 +751,6 @@ function uploadFromCSV(event) {
                 },
                 rpkTahunan: {
                     judul: rpktM.judul || '', subjudul: rpktM.subjudul || '',
-                    kodeDepan: rpktM.kodeDepan || '400.7', noUrut: rpktM.noUrut || '002',
-                    kodeUnit: rpktM.kodeUnit || '430.9.3.15', tahunNomor: rpktM.tahunNomor || getPlanningYear(),
-                    nomorLengkap: rpktM.nomorLengkap || '', isManualNomor: rpktM.isManualNomor === '1',
                     tanggal: rpktM.tanggal || getTodayISO(), orientasi: normalizeOrientation(rpktM.orientasi || 'landscape'),
                     showCover: rpktM.showCover !== '0', showKop: rpktM.showKop !== '0',
                     showPengesahan: rpktM.showPengesahan !== '0', showDaftarIsi: rpktM.showDaftarIsi !== '0',
@@ -778,11 +762,8 @@ function uploadFromCSV(event) {
                 },
                 rpkBulanan: {
                     selectedMonth: parseInt(rpkbM.selectedMonth, 10) || 0,
-                    printScope: rpkbM.printScope === 'all_filled' ? 'all_filled' : 'active_month',
+                    printScope: rpkbM.printScope === 'active_month' ? 'active_month' : 'all_filled',
                     judul: rpkbM.judul || '',
-                    kodeDepan: rpkbM.kodeDepan || '400.7', noUrut: rpkbM.noUrut || '003',
-                    kodeUnit: rpkbM.kodeUnit || '430.9.3.15', tahunNomor: rpkbM.tahunNomor || getPlanningYear(),
-                    nomorLengkap: rpkbM.nomorLengkap || '', isManualNomor: rpkbM.isManualNomor === '1',
                     tanggal: rpkbM.tanggal || getTodayISO(), orientasi: normalizeOrientation(rpkbM.orientasi || 'landscape'),
                     showCover: rpkbM.showCover === '1', showKop: rpkbM.showKop !== '0',
                     showTtdAkhir: rpkbM.showTtdAkhir !== '0', showFooter: rpkbM.showFooter !== '0',
@@ -794,9 +775,6 @@ function uploadFromCSV(event) {
                     selectedMonth: parseInt(perubM.selectedMonth, 10) || 0,
                     revisiKe: perubM.revisiKe || 'Revisi ke-1',
                     judul: perubM.judul || '',
-                    kodeDepan: perubM.kodeDepan || '400.7', noUrut: perubM.noUrut || '004',
-                    kodeUnit: perubM.kodeUnit || '430.9.3.15', tahunNomor: perubM.tahunNomor || getPlanningYear(),
-                    nomorLengkap: perubM.nomorLengkap || '', isManualNomor: perubM.isManualNomor === '1',
                     tanggal: perubM.tanggal || getTodayISO(), orientasi: normalizeOrientation(perubM.orientasi || 'landscape'),
                     showCover: perubM.showCover === '1', showKop: perubM.showKop !== '0',
                     showRekapBiaya: perubM.showRekapBiaya !== '0',
