@@ -1831,11 +1831,14 @@ function renderDocLampiransBuilder(docKey) {
 }
 
 // ==========================================================================
-// INTEGRASI ASISTEN AI GEMINI VIA CLOUDFLARE WORKERS (8 TITIK END-TO-END)
+// INTEGRASI ASISTEN AI GEMINI VIA CLOUDFLARE WORKERS (9 TITIK END-TO-END)
 // ==========================================================================
 
 var AI_STORAGE_URL_KEY = 'pusk_tqm_worker_url_v2';
 var AI_STORAGE_TOKEN_KEY = 'pusk_tqm_worker_token_v2';
+var DEFAULT_WORKER_URL = '[https://puskesmas-tqm-ai.sip-puskesmas-jambesari.workers.dev](https://puskesmas-tqm-ai.sip-puskesmas-jambesari.workers.dev)';
+var DEFAULT_WORKER_TOKEN = 'Jambesari2027!';
+var MAX_AI_FILE_BYTES = 4 * 1024 * 1024; // 4 MB tegas per file
 var _aiToastTimer = null;
 
 function showAiToast(message, mode, autoHideMs) {
@@ -1858,13 +1861,17 @@ function showAiToast(message, mode, autoHideMs) {
 }
 
 function loadAiConfigFromStorage() {
+    var url = DEFAULT_WORKER_URL;
+    var tok = DEFAULT_WORKER_TOKEN;
     try {
-        var url = localStorage.getItem(AI_STORAGE_URL_KEY) || '';
-        var tok = localStorage.getItem(AI_STORAGE_TOKEN_KEY) || '';
-        setVal('cfgWorkerUrl', url);
-        setVal('cfgWorkerToken', tok);
-        updateAiStatusChip(Boolean(url.trim()), url ? 'Tersimpan' : 'Belum Disetel');
+        var savedUrl = localStorage.getItem(AI_STORAGE_URL_KEY);
+        var savedTok = localStorage.getItem(AI_STORAGE_TOKEN_KEY);
+        if (savedUrl && savedUrl.trim()) url = savedUrl.trim();
+        if (savedTok !== null && savedTok.trim()) tok = savedTok.trim();
     } catch (e) {}
+    setVal('cfgWorkerUrl', url);
+    setVal('cfgWorkerToken', tok);
+    updateAiStatusChip(Boolean(url), url === DEFAULT_WORKER_URL ? 'Siap (Default)' : 'Tersimpan');
 }
 
 function saveAiConfigSilent() {
@@ -1877,16 +1884,20 @@ function saveAiConfigSilent() {
     } catch (e) {}
 }
 
-function clearAiConfig() {
+function resetAiConfigToDefault() {
     try {
         localStorage.removeItem(AI_STORAGE_URL_KEY);
         localStorage.removeItem(AI_STORAGE_TOKEN_KEY);
     } catch (e) {}
-    setVal('cfgWorkerUrl', '');
-    setVal('cfgWorkerToken', '');
-    updateAiStatusChip(false, 'Belum Disetel');
+    setVal('cfgWorkerUrl', DEFAULT_WORKER_URL);
+    setVal('cfgWorkerToken', DEFAULT_WORKER_TOKEN);
+    updateAiStatusChip(true, 'Siap (Default)');
     var msg = document.getElementById('aiConnectionMsg');
-    if (msg) msg.textContent = 'Setelan AI dikosongkan. Aplikasi tetap berjalan penuh secara manual.';
+    if (msg) msg.textContent = 'Setelan AI dikembalikan ke default Worker UPTD Puskesmas Jambesari.';
+}
+
+function clearAiConfig() {
+    resetAiConfigToDefault();
 }
 
 function updateAiStatusChip(isReady, label) {
@@ -1898,12 +1909,8 @@ function updateAiStatusChip(isReady, label) {
 
 async function testAiWorkerConnection() {
     saveAiConfigSilent();
-    var url = (document.getElementById('cfgWorkerUrl').value || '').trim();
+    var url = (document.getElementById('cfgWorkerUrl').value || '').trim() || DEFAULT_WORKER_URL;
     var msg = document.getElementById('aiConnectionMsg');
-    if (!url) {
-        alert('Masukkan URL Cloudflare Worker Anda terlebih dahulu.');
-        return;
-    }
     showAiToast('Menguji koneksi ke Cloudflare Worker...', 'loading');
     try {
         var resp = await fetch(url, { method: 'GET' });
@@ -1911,7 +1918,7 @@ async function testAiWorkerConnection() {
         if (resp.ok && data && data.ok && data.apiKeyConfigured) {
             updateAiStatusChip(true, 'Aktif (' + (data.model || 'Gemini') + ')');
             if (msg) msg.textContent = 'Terhubung ke ' + (data.service || 'Cloudflare Worker') + ' | Model: ' + (data.model || '-') + ' | API Key aktif.';
-            showAiToast('Koneksi Cloudflare Worker + Gemini berhasil!', 'success', 3200);
+            showAiToast('Koneksi Cloudflare Worker + ' + (data.model || 'Gemini') + ' berhasil!', 'success', 3200);
         } else {
             updateAiStatusChip(false, 'Cek Secret');
             if (msg) msg.textContent = 'Worker merespons tetapi GEMINI_API_KEY belum terpasang atau bermasalah.';
@@ -1924,13 +1931,76 @@ async function testAiWorkerConnection() {
     }
 }
 
+function formatFileSizeID(bytes) {
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2).replace('.', ',') + ' MB';
+    return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
+function validateAiFileInput(inputId, infoId) {
+    var inp = document.getElementById(inputId);
+    var infoEl = document.getElementById(infoId);
+    if (!inp) return true;
+    var files = inp.files ? Array.from(inp.files) : [];
+    if (files.length === 0) {
+        if (infoEl) { infoEl.textContent = ''; infoEl.className = 'file-info-text'; }
+        return true;
+    }
+    if (files.length > 3) {
+        alert('Maksimal 3 file sekaligus agar pemrosesan AI tetap stabil.');
+        inp.value = '';
+        if (infoEl) {
+            infoEl.textContent = 'Ditolak: maksimal 3 file sekaligus.';
+            infoEl.className = 'file-info-text is-error';
+        }
+        return false;
+    }
+
+    var rejected = [];
+    var labels = [];
+    for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        if (f.size > MAX_AI_FILE_BYTES) {
+            rejected.push(f.name + ' (' + formatFileSizeID(f.size) + ')');
+        } else {
+            labels.push(f.name + ' (' + formatFileSizeID(f.size) + ')');
+        }
+    }
+
+    if (rejected.length > 0) {
+        var errText = 'Upload ditolak karena ukuran file melebihi batas maksimal 4 MB:\n- ' + rejected.join('\n- ');
+        alert(errText);
+        inp.value = '';
+        if (infoEl) {
+            infoEl.textContent = 'Ditolak (> 4 MB): ' + rejected.join(', ');
+            infoEl.className = 'file-info-text is-error';
+        }
+        return false;
+    }
+
+    if (infoEl) {
+        infoEl.textContent = 'File siap diproses AI: ' + labels.join(' | ');
+        infoEl.className = 'file-info-text is-valid';
+    }
+    return true;
+}
+
+function resetAiFileInput(inputId, infoId) {
+    var inp = document.getElementById(inputId);
+    var infoEl = document.getElementById(infoId);
+    if (inp) inp.value = '';
+    if (infoEl) {
+        infoEl.textContent = '';
+        infoEl.className = 'file-info-text';
+    }
+}
+
 function readUploadedFilesForAi(fileInputId) {
     var inp = document.getElementById(fileInputId);
     var files = (inp && inp.files) ? Array.from(inp.files).slice(0, 3) : [];
     return Promise.all(files.map(function (file) {
         return new Promise(function (resolve, reject) {
-            if (file.size > 4.5 * 1024 * 1024) {
-                reject(new Error('File "' + file.name + '" melebihi batas 4,5 MB.'));
+            if (file.size > MAX_AI_FILE_BYTES) {
+                reject(new Error('File "' + file.name + '" (' + formatFileSizeID(file.size) + ') ditolak karena melebihi batas maksimal 4 MB.'));
                 return;
             }
             var isText = (file.type === 'text/plain' || file.type === 'text/csv' || /\.(txt|csv)$/i.test(file.name));
@@ -1952,16 +2022,8 @@ function readUploadedFilesForAi(fileInputId) {
 }
 
 async function callAiWorker(task, payload, fileInputId, loadingMsg) {
-    var url = (document.getElementById('cfgWorkerUrl') && document.getElementById('cfgWorkerUrl').value || '').trim();
-    var tok = (document.getElementById('cfgWorkerToken') && document.getElementById('cfgWorkerToken').value || '').trim();
-    if (!url) {
-        var cfgBody = document.getElementById('cardAiConfigBody');
-        if (cfgBody && cfgBody.style.display === 'none') {
-            toggleCardBody('cardAiConfigBody', cfgBody.previousElementSibling);
-        }
-        alert('URL Cloudflare Worker belum diisi. Silakan isi pada kartu "Asisten AI Gemini (Cloudflare Workers)" di sidebar.');
-        return null;
-    }
+    var url = ((document.getElementById('cfgWorkerUrl') && document.getElementById('cfgWorkerUrl').value) || '').trim() || DEFAULT_WORKER_URL;
+    var tok = ((document.getElementById('cfgWorkerToken') && document.getElementById('cfgWorkerToken').value) || '').trim() || DEFAULT_WORKER_TOKEN;
 
     showAiToast(loadingMsg || 'AI Gemini sedang menganalisis data...', 'loading');
     try {
@@ -1978,13 +2040,45 @@ async function callAiWorker(task, payload, fileInputId, loadingMsg) {
         if (!resp.ok || !json.ok) {
             throw new Error((json && json.error) || ('HTTP ' + resp.status));
         }
-        showAiToast('AI Gemini selesai menyusun data!', 'success', 2800);
+        showAiToast('AI Gemini (' + (json.model || '3.5-flash-lite') + ') selesai menyusun data!', 'success', 2800);
         return json.data;
     } catch (err) {
         showAiToast('Gagal AI: ' + err.message, 'error', 5000);
         alert('Gagal memproses AI Gemini:\n' + err.message);
         return null;
     }
+}
+
+// 0. AI: Generate BAB I Pendahuluan (Narasi & Upload Dokumen)
+async function aiGenerateBab1Pendahuluan() {
+    var narasi = (document.getElementById('aiInputBab1Narasi').value || '').trim();
+    var fileInp = document.getElementById('aiFileBab1');
+    var hasFile = fileInp && fileInp.files && fileInp.files.length > 0;
+    if (!narasi && !hasFile) {
+        alert('Isi narasi singkat atau unggah dokumen pendukung (maks 4 MB) terlebih dahulu untuk menyusun BAB I Pendahuluan.');
+        return;
+    }
+    var data = await callAiWorker('pendahuluan_bab1', {
+        pemda: document.getElementById('cfgPemda').value,
+        puskesmas: document.getElementById('cfgPuskesmas').value,
+        klasterUtama: document.getElementById('cfgKlasterUtama').value,
+        judulRuk: state.ruk.judul,
+        tahunData: getBaseDataYear(),
+        tahunPerencanaan: getPlanningYear(),
+        narasi: narasi
+    }, 'aiFileBab1', 'AI menyusun BAB I Pendahuluan (Latar Belakang, Tujuan, Visi/Regulasi & Profil)...');
+
+    if (!data) return;
+    if (data.latarBelakang) state.ruk.pendahuluan.latarBelakang = data.latarBelakang;
+    if (data.tujuan) state.ruk.pendahuluan.tujuan = data.tujuan;
+    if (data.visiRegulasi) state.ruk.pendahuluan.visiRegulasi = data.visiRegulasi;
+    if (data.profilSingkat) state.ruk.pendahuluan.profilSingkat = data.profilSingkat;
+
+    setVal('rukLatarBelakang', state.ruk.pendahuluan.latarBelakang);
+    setVal('rukTujuan', state.ruk.pendahuluan.tujuan);
+    setVal('rukVisiRegulasi', state.ruk.pendahuluan.visiRegulasi);
+    setVal('rukProfilSingkat', state.ruk.pendahuluan.profilSingkat);
+    triggerPreviewRefresh('ruk-bab1');
 }
 
 // 1. AI: Ekstrak Daftar Masalah Potensial dari Narasi & Upload Dokumen
