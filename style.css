@@ -1508,6 +1508,22 @@ input:focus, select:focus, textarea:focus {
     font-weight: 600;
 }
 
+/* IKON SVG TOMBOL AKSI (PANAH URUTAN, KERANJANG SAMPAH & SILANG — ANTI GAGAL CDN) */
+.btn-icon-svg {
+    width: 13px;
+    height: 13px;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.builder-actions .btn-xs {
+    min-width: 24px;
+    min-height: 22px;
+    padding: 3px 6px;
+}
+
 /* ============================================================ */
 /* MEDIA PRINT PRESISI: CAMPURAN PORTRAIT & LANDSCAPE           */
 /* ============================================================ */
