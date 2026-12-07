@@ -1,10 +1,12 @@
 // ==========================================================================
-// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.0 by Anwar Hidayat
-// FILE 7/8: js-renderer.js
-// Berisi: Mesin Paginasi Multi-Orientasi, 6 Grafik SVG Presisi Cetak
+// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.1 by Anwar Hidayat
+// FILE 8/9: js-renderer.js
+// Berisi: Mesin Paginasi Multi-Orientasi, 7 Grafik/Diagram SVG Presisi Cetak
 //         (Fishbone 5 Whys, Pie Chart 100%, Bar Initial Goal, Run/Control
-//         Chart, Pareto Intermediate & Initial Goal), 5 Lembar Persetujuan
-//         Manajemen, Renderer 5 Dokumen Lengkap, Zoom & Auto-Focus Highlight
+//         Chart, Pareto Intermediate & Initial Goal, Prototype Improvement),
+//         Time Line Berwarna Rencana & Realisasi, PQCDSME, NGT Tim,
+//         5 Lembar Persetujuan Manajemen Dinamis, Renderer 5 Dokumen Lengkap,
+//         Zoom Fit Lebar & Auto-Focus Highlight
 // ==========================================================================
 
 function getIdentityData() {
@@ -24,6 +26,7 @@ function getIdentityData() {
         klasterUtama: val('cfgKlasterUtama', 'Klaster 1 Manajemen (Tim Mutu / PMKP)'),
         tahunAnggaran: val('cfgTahunAnggaran', '2027') || '2027',
         tahunData: val('cfgTahunData', '2026') || '2026',
+        pimpinanJabatan: val('cfgPimpinanJabatan', 'Kepala Puskesmas') || 'Kepala Puskesmas',
         kaPuskesmas: val('cfgKaPuskesmas', ''),
         nipKa: val('cfgNipKa', ''),
         pjJabatan: val('cfgPjJabatan', 'Ketua Tim Mutu / Tim PTP'),
@@ -381,7 +384,7 @@ function paginateFlowBlocks(container, blocks, pageFactory) {
 }
 
 // ==========================================================================
-// KOMPONEN UMUM (TANPA NOMOR SURAT): COVER, KOP, PENGESAHAN, PERSETUJUAN, TTD
+// KOMPONEN UMUM (TANPA NOMOR SURAT & PIMPINAN DINAMIS): COVER, KOP, TTD
 // ==========================================================================
 
 function buildCoverPage(opts, idData) {
@@ -434,6 +437,11 @@ function buildKopHtml(idData) {
     '</div>';
 }
 
+function getPimpinanSignatureRole(idData) {
+    var jab = (idData.pimpinanJabatan || 'Kepala Puskesmas').trim();
+    return jab;
+}
+
 function buildSignatureGridHtml(leftRole, leftName, leftNip, rightRole, rightName, rightNip, kota, tanggal) {
     var lNameHtml = (leftName || '').trim()
         ? '<td class="pengesahan-sig-nama">' + escapeHtml(leftName) + '</td>'
@@ -472,14 +480,14 @@ function buildOptionalDinkesSigHtml(idData) {
     '</div>';
 }
 
-// KOMPONEN LEMBAR PERSETUJUAN MANAJEMEN (5 CHECKPOINT TQM)
+// KOMPONEN LEMBAR PERSETUJUAN MANAJEMEN (5 CHECKPOINT TQM — JABATAN PIMPINAN DINAMIS)
 function buildMgmtApprovalBoxHtml(title, statement, verdictText, idData, tanggal) {
     return '<div class="mgmt-approval-box">' +
         '<div class="mgmt-approval-header">LEMBAR PERSETUJUAN MANAJEMEN — ' + escapeHtml(title) + '</div>' +
         '<div class="mgmt-approval-statement">' + escapeHtml(statement) + '</div>' +
         (verdictText ? '<div class="mgmt-approval-verdict">"' + escapeHtml(verdictText) + '"</div>' : '') +
         buildSignatureGridHtml(
-            'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
+            getPimpinanSignatureRole(idData), idData.kaPuskesmas, idData.nipKa,
             idData.pjJabatan, idData.pjNama, idData.pjNip,
             idData.kota, tanggal
         ) +
@@ -495,14 +503,14 @@ function buildPengesahanPage(opts, idData, romanPageLabel) {
         '<table class="pengesahan-meta-table">' +
             '<tr><td style="width:46mm; font-weight:bold;">Jenis Dokumen</td><td style="width:4mm;">:</td><td>' + escapeHtml(opts.docKind) + '</td></tr>' +
             '<tr><td style="font-weight:bold;">Judul Dokumen</td><td>:</td><td style="font-weight:bold;">' + escapeHtml((opts.judul || '').trim().toUpperCase()) + '</td></tr>' +
-            '<tr><td style="font-weight:bold;">Ruang Lingkup / Klaster</td><td>:</td><td>' + escapeHtml(idData.klasterUtama || '-') + '</td></tr>' +
+            '<tr><td style="font-weight:bold;">Ruang Lingkup / Unit</td><td>:</td><td>' + escapeHtml(idData.klasterUtama || '-') + '</td></tr>' +
             '<tr><td style="font-weight:bold;">Ringkasan / Anggaran</td><td>:</td><td style="font-weight:bold;">' + escapeHtml(opts.totalInfo || '-') + '</td></tr>' +
             '<tr><td style="font-weight:bold;">Tahun Anggaran</td><td>:</td><td>' + escapeHtml(idData.tahunAnggaran) + ' (Data Dasar Tahun ' + escapeHtml(idData.tahunData) + ')</td></tr>' +
             '<tr><td style="font-weight:bold;">Tanggal Penetapan</td><td>:</td><td>' + escapeHtml(formatTanggalIndo(opts.tanggal)) + '</td></tr>' +
         '</table>' +
         '<p class="doc-para">' + escapeHtml(opts.statement || '') + '</p>' +
         buildSignatureGridHtml(
-            'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
+            getPimpinanSignatureRole(idData), idData.kaPuskesmas, idData.nipKa,
             idData.pjJabatan, idData.pjNama, idData.pjNip,
             idData.kota, opts.tanggal
         ) +
@@ -558,12 +566,15 @@ function insertPaginatedTOCPages(container, insertBeforeNode, tocEntries, startR
     return createdCount;
 }
 
-function appendLampiransToBlocks(blocks, lampirans, anchorPrefix) {
+function appendLampiransToBlocks(blocks, lampirans, anchorPrefix, startIdxOffset, forcedTotalCount) {
     var lamps = lampirans || [];
+    var offset = startIdxOffset || 0;
+    var totalAll = forcedTotalCount !== undefined ? forcedTotalCount : (offset + lamps.length);
+
     for (var li = 0; li < lamps.length; li++) {
         var lp = lamps[li];
         var lpOrient = normalizeOrientation(lp.orientation);
-        var lampLbl = lamps.length === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(li));
+        var lampLbl = totalAll === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(offset + li));
         var lpTitle = (lp.judul || '').trim().toUpperCase();
         var lpHeaderHtml = lpTitle ? (lampLbl + '<br>' + escapeHtml(lpTitle)) : lampLbl;
 
@@ -598,7 +609,7 @@ function appendLampiransToBlocks(blocks, lampirans, anchorPrefix) {
 }
 
 // ==========================================================================
-// 6 GENERATOR GRAFIK SVG PRESISI CETAK (TQM PDCA -> SDCA)
+// 6 GENERATOR GRAFIK SVG UTAMA (+ DIAGRAM PROTOTYPE DI js-tqm-extras.js)
 // ==========================================================================
 
 function wrapSvgLines(str, maxChars, maxLines) {
@@ -826,7 +837,6 @@ function buildDominanPieChartSvgHtml(verifRows) {
         }
     }
 
-    // Legenda Sisi Kanan
     var legX = 278;
     var legY = 44;
     svg += '<text x="' + legX + '" y="36" font-size="9.8" font-weight="bold" fill="#000000">RINCIAN PROPORSI PENYEBAB DOMINAN:</text>';
@@ -867,7 +877,6 @@ function buildInitialGoalBarChartSvgHtml(ig) {
     svg += '<text x="360" y="18" text-anchor="middle" font-size="11.2" font-weight="bold" fill="#000000">KOMPARASI INITIAL GOAL: CAPAIAN SAAT INI VS RENCANA TARGET</text>';
     svg += '<text x="360" y="33" text-anchor="middle" font-size="9.2" fill="#333333">' + escapeHtml(ig.labelIndikator || 'Indikator Masalah Utama') + '</text>';
 
-    // Grid horizontal 5 garis
     for (var g = 0; g <= 4; g++) {
         var gv = (maxVal / 4) * g;
         var gy = yPos(gv);
@@ -880,17 +889,14 @@ function buildInitialGoalBarChartSvgHtml(ig) {
     var b1X = 185, b2X = 425, bW = 115;
     var y1 = yPos(baseVal), y2 = yPos(tgtVal);
 
-    // Batang 1: Capaian Saat Ini
     svg += '<rect x="' + b1X + '" y="' + y1.toFixed(1) + '" width="' + bW + '" height="' + Math.max(2, chartB - y1).toFixed(1) + '" fill="#94a3b8" stroke="#000000" stroke-width="1"/>';
     svg += '<text x="' + (b1X + bW / 2) + '" y="' + (y1 - 6).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#000000">' + formatNumberID(baseVal) + escapeHtml(unit) + '</text>';
     svg += '<text x="' + (b1X + bW / 2) + '" y="' + (chartB + 16) + '" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Capaian Saat Ini (Baseline)</text>';
 
-    // Batang 2: Rencana Target Initial Goal
     svg += '<rect x="' + b2X + '" y="' + y2.toFixed(1) + '" width="' + bW + '" height="' + Math.max(2, chartB - y2).toFixed(1) + '" fill="#2563eb" stroke="#000000" stroke-width="1"/>';
     svg += '<text x="' + (b2X + bW / 2) + '" y="' + (y2 - 6).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">' + formatNumberID(tgtVal) + escapeHtml(unit) + '</text>';
     svg += '<text x="' + (b2X + bW / 2) + '" y="' + (chartB + 16) + '" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Rencana Target (Initial Goal)</text>';
 
-    // Panah & Label Delta Perubahan
     var midX = (b1X + bW + b2X) / 2;
     var midY = Math.min(y1, y2) + 28;
     svg += '<line x1="' + (b1X + bW + 10) + '" y1="' + midY.toFixed(1) + '" x2="' + (b2X - 12) + '" y2="' + midY.toFixed(1) + '" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="4,2"/>';
@@ -913,7 +919,6 @@ function buildMonitoringChartSvgHtml(mon) {
     var vals = pts.map(function (p) { return parseFloat(p.nilai) || 0; });
     var tgts = pts.map(function (p) { return parseFloat(p.target) || 0; });
 
-    // Hitung CL (Mean / Median) & Batas Kendali UCL / LCL (Individuals X-mR Chart)
     var sum = vals.reduce(function (a, b) { return a + b; }, 0);
     var mean = sum / vals.length;
     var sorted = vals.slice().sort(function (a, b) { return a - b; });
@@ -951,7 +956,6 @@ function buildMonitoringChartSvgHtml(mon) {
     svg += '<text x="410" y="18" text-anchor="middle" font-size="11.2" font-weight="bold" fill="#000000">' +
         escapeHtml((mon.chartTitle || (isControl ? 'CONTROL CHART MONITORING IMPLEMENTASI' : 'RUN CHART MONITORING IMPLEMENTASI')).toUpperCase()) + '</text>';
 
-    // Grid Y
     for (var g = 0; g <= 4; g++) {
         var gv = yLo + ((yHi - yLo) / 4) * g;
         var gy = yPos(gv);
@@ -961,7 +965,6 @@ function buildMonitoringChartSvgHtml(mon) {
     svg += '<line x1="' + chartL + '" y1="' + chartT + '" x2="' + chartL + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.2"/>';
     svg += '<line x1="' + chartL + '" y1="' + chartB + '" x2="' + chartR + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.2"/>';
 
-    // Garis Target
     var lastTgt = tgts[tgts.length - 1] || 0;
     if (lastTgt > 0) {
         var yTgt = yPos(lastTgt);
@@ -969,7 +972,6 @@ function buildMonitoringChartSvgHtml(mon) {
         svg += '<text x="' + (chartR + 5) + '" y="' + (yTgt + 3).toFixed(1) + '" font-size="8.2" font-weight="bold" fill="#065f46">Target: ' + formatNumberID(lastTgt) + '</text>';
     }
 
-    // Garis CL / UCL / LCL atau Median
     if (isControl) {
         var yCl = yPos(mean), yUcl = yPos(ucl), yLcl = yPos(lcl);
         svg += '<line x1="' + chartL + '" y1="' + yUcl.toFixed(1) + '" x2="' + chartR + '" y2="' + yUcl.toFixed(1) + '" stroke="#dc2626" stroke-width="1" stroke-dasharray="3,3"/>';
@@ -986,7 +988,6 @@ function buildMonitoringChartSvgHtml(mon) {
         svg += '<text x="' + (chartR + 5) + '" y="' + (yMed + 3).toFixed(1) + '" font-size="8.2" fill="#92400e">Median: ' + formatNumberID(median) + '</text>';
     }
 
-    // Garis Tren Aktual & Titik Data
     var polyPts = [];
     for (var i = 0; i < pts.length; i++) {
         polyPts.push(xPos(i).toFixed(1) + ',' + yPos(vals[i]).toFixed(1));
@@ -1000,7 +1001,6 @@ function buildMonitoringChartSvgHtml(mon) {
         svg += '<text x="' + px.toFixed(1) + '" y="' + (chartB + 15) + '" text-anchor="middle" font-size="8.6" font-weight="bold" fill="#000000">' + escapeHtml(pts[j].label) + '</text>';
     }
 
-    // Legenda bawah
     svg += '<text x="410" y="233" text-anchor="middle" font-size="8.4" fill="#333333">' +
         'Biru: Capaian Aktual  |  Hijau Putus: Target (' + formatNumberID(lastTgt) + escapeHtml(unit) + ')  |  ' +
         (isControl ? ('CL (Rata-rata): ' + formatNumberID(mean) + '  |  UCL: ' + formatNumberID(ucl) + '  |  LCL: ' + formatNumberID(lcl)) : ('Median: ' + formatNumberID(median))) +
@@ -1027,7 +1027,6 @@ function buildParetoIntermediateSvgHtml(interRows) {
     });
     if (list.length === 0) return '';
 
-    // Urutkan ala Pareto: dari peningkatan/perbaikan terbesar ke terkecil
     list.sort(function (a, b) { return b.gain - a.gain; });
 
     var totalGain = list.reduce(function (acc, x) { return acc + x.gain; }, 0);
@@ -1046,7 +1045,6 @@ function buildParetoIntermediateSvgHtml(interRows) {
     svg += '<text x="410" y="18" text-anchor="middle" font-size="11" font-weight="bold" fill="#000000">BAR CHART PARETO KOMPARASI INTERMEDIATE TARGET: SEBELUM VS SESUDAH PERBAIKAN</text>';
     svg += '<text x="410" y="32" text-anchor="middle" font-size="8.6" fill="#333333">(Diurutkan dari Peningkatan Terbesar ke Terkecil + Kurva Kumulatif Kontribusi Perbaikan)</text>';
 
-    // Grid horizontal + sumbu Y kiri (Nilai) & sumbu Y kanan (Kumulatif %)
     for (var g = 0; g <= 4; g++) {
         var gv = (maxBar / 4) * g;
         var gp = 25 * g;
@@ -1072,15 +1070,12 @@ function buildParetoIntermediateSvgHtml(interRows) {
         var ySeb = yVal(item.sebelum);
         var ySes = yVal(item.sesudah);
 
-        // Batang Sebelum (Abu)
         svg += '<rect x="' + xSeb.toFixed(1) + '" y="' + ySeb.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(2, chartB - ySeb).toFixed(1) + '" fill="#94a3b8" stroke="#000000" stroke-width="0.8"/>';
         svg += '<text x="' + (xSeb + barW / 2).toFixed(1) + '" y="' + (ySeb - 4).toFixed(1) + '" text-anchor="middle" font-size="7.8" fill="#333333">' + formatNumberID(item.sebelum) + '</text>';
 
-        // Batang Sesudah (Hijau/Biru)
         svg += '<rect x="' + xSes.toFixed(1) + '" y="' + ySes.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(2, chartB - ySes).toFixed(1) + '" fill="#0f766e" stroke="#000000" stroke-width="0.8"/>';
         svg += '<text x="' + (xSes + barW / 2).toFixed(1) + '" y="' + (ySes - 4).toFixed(1) + '" text-anchor="middle" font-size="8" font-weight="bold" fill="#065f46">' + formatNumberID(item.sesudah) + '</text>';
 
-        // Label Sumbu X
         svg += '<text x="' + cx.toFixed(1) + '" y="' + (chartB + 13) + '" text-anchor="middle" font-size="8.6" font-weight="bold" fill="#000000">[' + escapeHtml(item.kode) + '] (+' + formatNumberID(item.gain) + ')</text>';
         var shortNm = wrapSvgLines(item.nama, Math.max(14, Math.floor(slotW / 5.5)), 1)[0];
         svg += '<text x="' + cx.toFixed(1) + '" y="' + (chartB + 25) + '" text-anchor="middle" font-size="7.6" fill="#333333">' + escapeHtml(shortNm) + '</text>';
@@ -1090,14 +1085,12 @@ function buildParetoIntermediateSvgHtml(interRows) {
         cumPts.push({ x: cx, y: yPct(pct), pct: Math.round(pct) });
     }
 
-    // Kurva Pareto Kumulatif (Oranye)
     svg += '<polyline points="' + cumPts.map(function (c) { return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ') + '" fill="none" stroke="#d97706" stroke-width="2"/>';
     for (var k = 0; k < cumPts.length; k++) {
         svg += '<circle cx="' + cumPts[k].x.toFixed(1) + '" cy="' + cumPts[k].y.toFixed(1) + '" r="3.4" fill="#d97706" stroke="#ffffff" stroke-width="1"/>';
         svg += '<text x="' + cumPts[k].x.toFixed(1) + '" y="' + (cumPts[k].y - 7).toFixed(1) + '" text-anchor="middle" font-size="7.8" font-weight="bold" fill="#92400e">' + cumPts[k].pct + '%</text>';
     }
 
-    // Legenda
     svg += '<rect x="165" y="232" width="10" height="9" fill="#94a3b8" stroke="#000000" stroke-width="0.6"/>';
     svg += '<text x="179" y="240" font-size="8.4" fill="#000000">Sebelum Perbaikan</text>';
     svg += '<rect x="305" y="232" width="10" height="9" fill="#0f766e" stroke="#000000" stroke-width="0.6"/>';
@@ -1153,7 +1146,6 @@ function buildParetoInitialGoalSvgHtml(eg) {
         svg += '<text x="' + (b.x + bW / 2) + '" y="' + (chartB + 16) + '" text-anchor="middle" font-size="9.2" font-weight="bold" fill="#000000">' + b.lbl + '</text>';
     }
 
-    // Garis acuan target menembus ketiga batang
     var yTgt = yPos(tgt);
     svg += '<line x1="' + chartL + '" y1="' + yTgt.toFixed(1) + '" x2="' + chartR + '" y2="' + yTgt.toFixed(1) + '" stroke="#1d4ed8" stroke-width="1.2" stroke-dasharray="5,3"/>';
 
@@ -1166,14 +1158,16 @@ function buildParetoInitialGoalSvgHtml(eg) {
 }
 
 // ==========================================================================
-// RENDERER DOKUMEN 1: ANALISIS MASALAH & IMPLEMENTASI PERBAIKAN TQM
-// (Menyatu: Tab 1 Bab I–IV + Tab 2 Bab V–VIII SDCA + 5 Persetujuan Manajemen)
+// RENDERER DOKUMEN 1: ANALISIS MASALAH & IMPLEMENTASI PERBAIKAN TQM (v3.1)
+// (Menyatu: Tab 1 Bab I–IV + Tab 2 Bab V–VIII + Prototype + Lampiran)
 // ==========================================================================
 
 function renderTqmCombinedPreview(container, idData) {
     var tqm = state.tqm;
     var app = tqm.approvals || {};
     var showImpl = (tqm.showImplSection !== false);
+    var isTim = isTeamExecutionMode();
+    var pimpTitle = idData.pimpinanJabatan || 'Kepala Puskesmas';
     var pageCount = 0;
     var frontEntries = [];
     var romanCounter = 1;
@@ -1183,12 +1177,21 @@ function renderTqmCombinedPreview(container, idData) {
     ((tqm.implementasi && tqm.implementasi.rows) || []).forEach(function (r) { implTotalBiaya += (parseFloat(r.realisasiBiaya) || 0); });
     var sdcaCount = ((tqm.standarBaru && tqm.standarBaru.rows) || []).length;
     var evalBerhasil = (tqm.evaluasi && tqm.evaluasi.statusBerhasil !== false);
+    var showPq = (tqm.pqcdsme && tqm.pqcdsme.show !== false);
+    var showTlPlan = (tqm.timeline && tqm.timeline.showPlan !== false);
+    var showTlReal = showImpl && (tqm.timeline && tqm.timeline.showRealisasi !== false);
+    var showNgt = isTim && (tqm.ngt && tqm.ngt.enabled);
+    var showProto = showImpl && (tqm.prototype && tqm.prototype.show !== false);
+    var showMtg = isTim && (tqm.teamMeetings && tqm.teamMeetings.show !== false);
 
     // 1. COVER RESMI
     if (tqm.showCover) {
+        var coverPenyusun = isTim && tqm.team && (tqm.team.namaTim || '').trim()
+            ? (tqm.team.namaTim.trim() + (tqm.penyusun ? ' — ' + tqm.penyusun : ''))
+            : tqm.penyusun;
         container.appendChild(buildCoverPage({
             docKind: showImpl ? 'LAPORAN ANALISIS & IMPLEMENTASI PERBAIKAN TQM' : 'DOKUMEN ANALISIS MASALAH BERBASIS TQM',
-            judul: tqm.judul, subjudul: tqm.subjudul, penyusun: tqm.penyusun
+            judul: tqm.judul, subjudul: tqm.subjudul, penyusun: coverPenyusun
         }, idData));
         pageCount++;
     }
@@ -1213,20 +1216,27 @@ function renderTqmCombinedPreview(container, idData) {
     }
 
     var blocks = [];
-    var oMas  = normalizeOrientation(tqm.orientasi.masalah);
-    var oUsg  = normalizeOrientation(tqm.orientasi.usg);
-    var oAkar = normalizeOrientation(tqm.orientasi.akar);
-    var oVer  = normalizeOrientation(tqm.orientasi.verifikasi);
-    var oSol  = normalizeOrientation(tqm.orientasi.solusi);
-    var o5w   = normalizeOrientation(tqm.orientasi.plan5w2h);
-    var oImpl = normalizeOrientation(tqm.orientasi.impl);
-    var oMon  = normalizeOrientation(tqm.orientasi.monev);
-    var oEval = normalizeOrientation(tqm.orientasi.eval);
-    var oSdca = normalizeOrientation(tqm.orientasi.sdca);
+    var oMas   = normalizeOrientation(tqm.orientasi.masalah);
+    var oUsg   = normalizeOrientation(tqm.orientasi.usg);
+    var oTl    = normalizeOrientation(tqm.orientasi.timeline || 'landscape');
+    var oAkar  = normalizeOrientation(tqm.orientasi.akar);
+    var oNgt   = normalizeOrientation(tqm.orientasi.ngt || 'landscape');
+    var oVer   = normalizeOrientation(tqm.orientasi.verifikasi);
+    var oSol   = normalizeOrientation(tqm.orientasi.solusi);
+    var o5w    = normalizeOrientation(tqm.orientasi.plan5w2h);
+    var oImpl  = normalizeOrientation(tqm.orientasi.impl);
+    var oMon   = normalizeOrientation(tqm.orientasi.monev);
+    var oEval  = normalizeOrientation(tqm.orientasi.eval);
+    var oSdca  = normalizeOrientation(tqm.orientasi.sdca);
+    var oProto = normalizeOrientation(tqm.orientasi.prototype || 'landscape');
+    var oMtg   = normalizeOrientation(tqm.orientasi.meetings || 'landscape');
 
     var usgMeta = getUsgRankedMeta(tqm.usg);
     var topProblemText = usgMeta.topIdx >= 0 ? tqm.usg.rows[usgMeta.topIdx].masalah : (tqm.akar.head || 'Masalah Prioritas Utama');
     var temaText = (tqm.perumusan.temaPerbaikan || '-').trim();
+    var pelaksanaLabel = isTim
+        ? ('Kinerja Tim — ' + ((tqm.team && tqm.team.namaTim) || 'Tim Perbaikan Mutu'))
+        : ('Kinerja Sendiri — ' + idData.pjJabatan + ' (' + idData.pjNama + ')');
 
     if (tqm.showKop) {
         blocks.push({ anchorId: 'anchor-kop', orientation: 'portrait', keepWithNext: true, html: buildKopHtml(idData) });
@@ -1244,10 +1254,10 @@ function renderTqmCombinedPreview(container, idData) {
         blocks.push({
             orientation: 'portrait', keepWithNext: !!tqm.showRingkasan,
             html: '<table class="ka-meta-strip"><tr>' +
-                '<td style="width:55%;"><strong>Unit / Klaster:</strong> ' + escapeHtml(idData.klasterUtama) + '</td>' +
+                '<td style="width:55%;"><strong>Unit / Program:</strong> ' + escapeHtml(idData.klasterUtama) + '</td>' +
                 '<td style="width:45%;"><strong>Tahun:</strong> ' + escapeHtml(idData.tahunAnggaran) + ' (Data Dasar ' + escapeHtml(idData.tahunData) + ')</td>' +
             '</tr><tr>' +
-                '<td><strong>Tema Perbaikan:</strong> ' + escapeHtml(temaText) + '</td>' +
+                '<td><strong>Pelaksana:</strong> ' + escapeHtml(pelaksanaLabel) + '</td>' +
                 '<td><strong>Tanggal:</strong> ' + escapeHtml(formatTanggalIndo(tqm.tanggal)) + '</td>' +
             '</tr></table>'
         });
@@ -1258,21 +1268,22 @@ function renderTqmCombinedPreview(container, idData) {
         var ig = tqm.initialGoal || {};
         var eg = (tqm.evaluasi && tqm.evaluasi.initialGoal) || {};
         var sumRows = [
-            { cells: [{ text: '1. Masalah Prioritas (#1)', className: 'ka-sum-aspect' }, { text: topProblemText }] },
-            { cells: [{ text: '2. Tema & Judul Perbaikan', className: 'ka-sum-aspect' }, { text: temaText + '\nJudul: ' + (tqm.perumusan.judulPerbaikan || '-') }] },
-            { cells: [{ text: '3. Akar Terbukti Dominan', className: 'ka-sum-aspect' }, { text: tqm.verifikasi.kesimpulan || '-' }] },
-            { cells: [{ text: '4. Initial Goal (SMART)', className: 'ka-sum-aspect' }, { text: (ig.smartNarasi || '-') + ' (' + formatNumberID(ig.baselineNum) + (ig.unit || '%') + ' → ' + formatNumberID(ig.targetNum) + (ig.unit || '%') + ')' }] }
+            { cells: [{ text: '1. Bentuk Pelaksana', className: 'ka-sum-aspect' }, { text: pelaksanaLabel }] },
+            { cells: [{ text: '2. Masalah Prioritas (#1)', className: 'ka-sum-aspect' }, { text: topProblemText }] },
+            { cells: [{ text: '3. Tema & Judul Perbaikan', className: 'ka-sum-aspect' }, { text: temaText + '\nJudul: ' + (tqm.perumusan.judulPerbaikan || '-') }] },
+            { cells: [{ text: '4. Akar Terbukti Dominan', className: 'ka-sum-aspect' }, { text: tqm.verifikasi.kesimpulan || '-' }] },
+            { cells: [{ text: '5. Initial Goal (SMART)', className: 'ka-sum-aspect' }, { text: (ig.smartNarasi || '-') + ' (' + formatNumberID(ig.baselineNum) + (ig.unit || '%') + ' → ' + formatNumberID(ig.targetNum) + (ig.unit || '%') + ')' }] }
         ];
         if (showImpl) {
-            sumRows.push({ cells: [{ text: '5. Hasil Evaluasi Akhir', className: 'ka-sum-aspect' }, { text: (evalBerhasil ? 'BERHASIL — ' : 'BELUM TERATASI — ') + 'Capaian: ' + formatNumberID(eg.sebelum) + (eg.satuan || '%') + ' → ' + formatNumberID(eg.sesudah) + (eg.satuan || '%') + ' (Target: ' + formatNumberID(eg.target) + (eg.satuan || '%') + '). Realisasi Biaya: ' + formatRupiah(implTotalBiaya) }] });
-            sumRows.push({ cells: [{ text: '6. Standar Baru (SDCA)', className: 'ka-sum-aspect' }, { text: evalBerhasil ? (sdcaCount + ' Dokumen Regulasi (SK/SOP Baru & Revisi SOP) telah ditetapkan untuk 100% rencana yang berhasil.') : 'Menunggu penyelesaian siklus perbaikan ulang sebelum penetapan SDCA.' }] });
+            sumRows.push({ cells: [{ text: '6. Hasil Evaluasi Akhir', className: 'ka-sum-aspect' }, { text: (evalBerhasil ? 'BERHASIL — ' : 'BELUM TERATASI — ') + 'Capaian: ' + formatNumberID(eg.sebelum) + (eg.satuan || '%') + ' → ' + formatNumberID(eg.sesudah) + (eg.satuan || '%') + ' (Target: ' + formatNumberID(eg.target) + (eg.satuan || '%') + '). Realisasi Biaya: ' + formatRupiah(implTotalBiaya) }] });
+            sumRows.push({ cells: [{ text: '7. Standar Baru (SDCA)', className: 'ka-sum-aspect' }, { text: evalBerhasil ? (sdcaCount + ' Dokumen Regulasi (SK/SOP Baru & Revisi SOP) telah ditetapkan untuk 100% rencana yang berhasil.') : 'Menunggu penyelesaian siklus perbaikan ulang sebelum penetapan SDCA.' }] });
         }
         blocks.push({ anchorId: 'tqm-ringkasan', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-exec-header">RINGKASAN EKSEKUTIF SIKLUS TQM (PDCA – SDCA)</div>' });
-        blocks.push({ isTable: true, orientation: 'portrait', tableClass: 'ka-summary-table', cols: ['Tahap Siklus TQM', 'Ringkasan Hasil Analisis & Keputusan'], rows: sumRows });
+        blocks.push({ isTable: true, orientation: 'portrait', tableClass: 'ka-summary-table', cols: ['Aspek Siklus TQM', 'Ringkasan Hasil Analisis & Keputusan'], rows: sumRows });
     }
 
-    // BAB I. PENDAHULUAN
-    blocks.push({ anchorId: 'tqm-bab1', orientation: 'portrait', pageBreakBefore: !!tqm.showRingkasan, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB I<br>PENDAHULUAN</div>' });
+    // BAB I. PENDAHULUAN (+ SUSUNAN TIM PERBAIKAN BILA MODE TIM AKTIF)
+    blocks.push({ anchorId: 'tqm-bab1', orientation: 'portrait', pageBreakBefore: !!tqm.showRingkasan || !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB I<br>PENDAHULUAN</div>' });
     var bab1Subs = [
         { id: 'tqm-b1a', title: 'A. Latar Belakang', text: tqm.pendahuluan.latarBelakang },
         { id: 'tqm-b1b', title: 'B. Tujuan Umum dan Tujuan Khusus', text: tqm.pendahuluan.tujuan },
@@ -1283,6 +1294,28 @@ function renderTqmCombinedPreview(container, idData) {
         blocks.push({ anchorId: bab1Subs[b1].id, orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">' + bab1Subs[b1].title + '</div>' });
         var pBlks = parseRichTextToBlocks(bab1Subs[b1].text, true, 'portrait');
         for (var pb = 0; pb < pBlks.length; pb++) blocks.push(pBlks[pb]);
+    }
+
+    if (isTim) {
+        var teamMembers = (tqm.team && Array.isArray(tqm.team.members)) ? tqm.team.members : [];
+        blocks.push({ anchorId: 'tqm-team-profile', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">E. Susunan Tim Perbaikan (' + escapeHtml((tqm.team && tqm.team.namaTim) || 'Tim Perbaikan Mutu') + ')</div>' });
+        blocks.push({
+            isTable: true, orientation: 'portrait',
+            tableTitle: 'Tabel 1.1 Susunan Anggota Tim Perbaikan dan Perannya',
+            cols: ['No', 'Nama Anggota Tim', 'Jabatan / Peran dalam Tim', 'Partisipasi Voting NGT'],
+            rows: teamMembers.length > 0
+                ? teamMembers.map(function (m, idx) {
+                    return {
+                        cells: [
+                            { text: String(idx + 1), className: 'center-cell' },
+                            { text: m.nama || '-' },
+                            { text: m.jabatan || 'Anggota' },
+                            { text: m.ikutVoting !== false ? 'Ikut Voting' : 'Tidak Ikut Voting', className: 'center-cell' }
+                        ]
+                    };
+                })
+                : [{ cells: [{ text: 'Belum ada anggota tim ditambahkan.', colSpan: 4, className: 'center-cell' }] }]
+        });
     }
 
     // BAB II. ANALISIS MASALAH DAN PENETAPAN PRIORITAS
@@ -1345,7 +1378,7 @@ function renderTqmCombinedPreview(container, idData) {
         })
     });
 
-    // BAB III. PENETAPAN TEMA, ANALISIS AKAR PENYEBAB & VERIFIKASI (PIE CHART 100%)
+    // BAB III. PENETAPAN TEMA, PQCDSME, TIME LINE RENCANA, AKAR PENYEBAB, NGT & VERIFIKASI
     blocks.push({ anchorId: 'tqm-bab3', orientation: 'portrait', pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB III<br>PENETAPAN TEMA, ANALISIS AKAR PENYEBAB DAN VERIFIKASI</div>' });
     blocks.push({ anchorId: 'tqm-b3a', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">A. Perumusan Masalah Prioritas (#1), Tema dan Judul Perbaikan</div>' });
     blocks.push({
@@ -1358,26 +1391,74 @@ function renderTqmCombinedPreview(container, idData) {
         '</div>'
     });
 
-    // CHECKPOINT 1: LEMBAR PERSETUJUAN MANAJEMEN — TEMA PERBAIKAN
-    if (app.tema !== false) {
+    // FITUR 7: ANALISIS UNSUR PQCDSME PADA PEMILIHAN TEMA
+    var b3NextCharCode = 66; // 'B'
+    if (showPq) {
+        var pqLetter = String.fromCharCode(b3NextCharCode++);
+        blocks.push({ anchorId: 'tqm-pqcdsme', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">' + pqLetter + '. Analisis Unsur PQCDSME dalam Pemilihan Tema</div>' });
+        if ((tqm.pqcdsme.ringkasan || '').trim()) {
+            blocks.push({ orientation: 'portrait', keepWithNext: true, html: '<p class="doc-para doc-para-indent">' + escapeHtml(tqm.pqcdsme.ringkasan) + '</p>' });
+        }
+        var pqItems = (tqm.pqcdsme.items || []);
         blocks.push({
-            anchorId: 'tqm-app-tema', orientation: 'portrait', keepWithNext: false,
+            isTable: true, orientation: 'portrait', tableClass: 'dense-table',
+            tableTitle: 'Tabel 3.1 Keterkaitan Tema Perbaikan terhadap 7 Unsur PQCDSME',
+            cols: ['Kode', 'Unsur PQCDSME', 'Tingkat Relevansi', 'Kondisi Saat Ini', 'Target Kontribusi Tema Perbaikan'],
+            rows: PQCDSME_DEFS.map(function (def, idx) {
+                var it = pqItems.find(function (x) { return String(x.kode || '').toUpperCase() === def.kode; }) || pqItems[idx] || {};
+                var isUtama = (it.relevansi === 'Fokus Utama');
+                return {
+                    rowClass: isUtama ? 'pq-utama-row' : '',
+                    cells: [
+                        { text: def.kode, className: 'center-cell', style: 'font-weight:bold;' },
+                        { text: def.nama },
+                        { text: it.relevansi || 'Terkait Langsung', className: 'center-cell' },
+                        { text: it.kondisiSaatIni || '-' },
+                        { text: it.targetKontribusi || '-' }
+                    ]
+                };
+            })
+        });
+    }
+
+    // FITUR 2: TABEL BERWARNA TIME LINE RENCANA PENYELESAIAN PERBAIKAN (BAB I - VIII) DI ATAS PERSETUJUAN TEMA
+    var tlPlanLetter = '';
+    if (showTlPlan && typeof buildTimelineDocBlocks === 'function') {
+        tlPlanLetter = String.fromCharCode(b3NextCharCode++);
+        blocks.push({ anchorId: 'tqm-timeline-plan', orientation: oTl, keepWithNext: true, html: '<div class="ka-sub-header">' + tlPlanLetter + '. Time Line Rencana Waktu Penyelesaian Perbaikan (Bab I s.d. Bab VIII)</div>' });
+        var tlPlanBlocks = buildTimelineDocBlocks(
+            tqm.timeline, 'plan', oTl,
+            'Tabel Time Line Rencana Penyelesaian Perbaikan (Bab I s.d. Bab VIII) Tahun ' + idData.tahunAnggaran,
+            ''
+        );
+        for (var tpi = 0; tpi < tlPlanBlocks.length; tpi++) blocks.push(tlPlanBlocks[tpi]);
+    }
+
+    // CHECKPOINT 1: LEMBAR PERSETUJUAN MANAJEMEN — TEMA PERBAIKAN (JABATAN PIMPINAN DINAMIS)
+    if (app.tema !== false) {
+        var temaAppOrient = showTlPlan ? oTl : 'portrait';
+        blocks.push({
+            anchorId: 'tqm-app-tema', orientation: temaAppOrient, keepWithNext: false,
             html: buildMgmtApprovalBoxHtml(
-                'PENETAPAN TEMA PERBAIKAN',
-                'Berdasarkan hasil analisis identifikasi dan penetapan prioritas masalah (Peringkat #1 ' + (isUsgf ? 'USGF' : 'USG') + ': ' + topProblemText + '), manajemen telah menelaah dan menyetujui tema perbaikan yang akan ditindaklanjuti pada siklus TQM ini.',
-                'Kepala Puskesmas setuju Tema yang diambil adalah ' + temaText + '.',
+                'PENETAPAN TEMA PERBAIKAN & TIME LINE RENCANA',
+                'Berdasarkan hasil analisis identifikasi dan penetapan prioritas masalah (Peringkat #1 ' + (isUsgf ? 'USGF' : 'USG') + ': ' + topProblemText + ')' +
+                (showPq ? ', kajian unsur PQCDSME' : '') +
+                (showTlPlan ? ', serta Time Line rencana penyelesaian Bab I s.d. Bab VIII' : '') +
+                ', manajemen telah menelaah dan menyetujui tema perbaikan yang akan ditindaklanjuti.',
+                pimpTitle + ' setuju Tema yang diambil adalah ' + temaText + '.',
                 idData, tqm.tanggal
             )
         });
     }
 
-    // III.B Analisis Akar Penyebab (1 Metode + 5 Whys)
+    // ANALISIS AKAR PENYEBAB (1 METODE + 5 WHYS)
+    var akarLetter = String.fromCharCode(b3NextCharCode++);
     var akarMethod = tqm.akar.method || 'fishbone';
     var akarMethodLabel = akarMethod === 'tree'
         ? 'Pohon Masalah (Problem Tree) Menyatu 5 Whys'
         : (akarMethod === 'rca' ? 'Root Cause Analysis (RCA) Menyatu 5 Whys' : 'Diagram Fishbone (Ishikawa 5M + 1E) Menyatu 5 Whys');
 
-    blocks.push({ anchorId: 'tqm-b3b', orientation: oAkar, keepWithNext: true, html: '<div class="ka-sub-header">B. Analisis Akar Penyebab Masalah (' + akarMethodLabel + ')</div>' });
+    blocks.push({ anchorId: 'tqm-b3b', orientation: oAkar, keepWithNext: true, html: '<div class="ka-sub-header">' + akarLetter + '. Analisis Akar Penyebab Masalah (' + akarMethodLabel + ')</div>' });
     blocks.push({ orientation: oAkar, keepWithNext: true, html: '<div class="doc-table-caption">Gambar 3.1 Visualisasi ' + akarMethodLabel + '</div>' });
     blocks.push({
         orientation: oAkar, keepWithNext: false,
@@ -1386,7 +1467,7 @@ function renderTqmCombinedPreview(container, idData) {
 
     blocks.push({
         isTable: true, orientation: oAkar, tableClass: 'dense-table',
-        tableTitle: 'Tabel 3.1 Matriks Pendalaman 5 Whys pada ' + akarMethodLabel,
+        tableTitle: 'Tabel Pendalaman 5 Whys pada ' + akarMethodLabel,
         cols: ['Kode', akarMethod === 'fishbone' ? 'Kategori 5M+1E' : 'Faktor / Cabang', 'Why 1 (Duri Besar)', 'Why 2', 'Why 3', 'Why 4', 'Why 5', 'Duri Terkecil (Diduga Dominan)'],
         rows: (tqm.akar.branches || []).map(function (br, idx) {
             var deep = getBranchDeepestWhy(br);
@@ -1402,13 +1483,64 @@ function renderTqmCombinedPreview(container, idData) {
         })
     });
 
-    // III.C Verifikasi Akar Dominan + PIE CHART PROPORSI 100% + CHECKPOINT 2
+    // FITUR 9: PENYARINGAN VOTING NGT TIM (HANYA JIKA MODE TIM & NGT AKTIF)
+    var ngtLetter = '';
+    if (showNgt) {
+        ngtLetter = String.fromCharCode(b3NextCharCode++);
+        var ngtMeta = computeNgtRanking(tqm.ngt, tqm.team);
+        var ngtRows = (tqm.ngt && tqm.ngt.rows) ? tqm.ngt.rows : [];
+        var ngtRuleDesc = tqm.ngt.pickMode === 'custom'
+            ? ('Kesepakatan Tim: memilih ' + ngtMeta.pickCount + ' dari ' + ngtRows.length + ' kandidat penyebab diduga dominan')
+            : ('Aturan NGT 1/2 N: memilih ' + ngtMeta.pickCount + ' dari ' + ngtRows.length + ' kandidat teratas');
+
+        blocks.push({ anchorId: 'tqm-ngt', orientation: oNgt, keepWithNext: true, html: '<div class="ka-sub-header">' + ngtLetter + '. Penyaringan Akar Penyebab Diduga Dominan dengan Nominal Group Technique (NGT)</div>' });
+        blocks.push({
+            orientation: oNgt, keepWithNext: true,
+            html: '<p class="doc-para">Voting NGT diikuti oleh <strong>' + ngtMeta.voters.length + ' anggota tim</strong> dengan kriteria penetapan <strong>' + escapeHtml(ngtRuleDesc) + '</strong>.</p>'
+        });
+
+        var ngtCols = ['Kode', 'Faktor', 'Penyebab Diduga Dominan (Duri Terkecil)']
+            .concat(ngtMeta.voters.map(function (v) { return v.nama || 'Anggota'; }))
+            .concat(['Total Skor', 'Peringkat', 'Keputusan NGT']);
+
+        blocks.push({
+            isTable: true, orientation: oNgt, tableClass: 'dense-table',
+            tableTitle: 'Tabel Hasil Voting Nominal Group Technique (NGT) Anggota Tim Perbaikan',
+            cols: ngtCols,
+            rows: ngtRows.map(function (r, idx) {
+                var isWin = !!ngtMeta.selectedByIdx[idx];
+                var cells = [
+                    { text: r.kode || '-', className: 'center-cell', style: 'font-weight:bold;' },
+                    { text: r.kategori || '-' },
+                    { text: r.penyebab || '-' }
+                ];
+                for (var v = 0; v < ngtMeta.voters.length; v++) {
+                    var mid = ngtMeta.voters[v].id;
+                    cells.push({ text: String((r.scores && r.scores[mid] !== undefined) ? r.scores[mid] : 0), className: 'center-cell' });
+                }
+                cells.push({ text: String(ngtMeta.totalByIdx[idx] || 0), className: 'center-cell', style: 'font-weight:bold;' });
+                cells.push({ text: '#' + (ngtMeta.rankByIdx[idx] || '-'), className: 'center-cell' });
+                cells.push({ text: isWin ? 'TERPILIH (LANJUT VERIFIKASI)' : 'Tidak Terpilih', className: 'center-cell' });
+                return { rowClass: isWin ? 'ngt-winner-row' : '', cells: cells };
+            })
+        });
+
+        if ((tqm.ngt.catatan || '').trim()) {
+            blocks.push({
+                orientation: oNgt, keepWithNext: false,
+                html: '<div class="tqm-highlight-box"><div class="tqm-highlight-title">Catatan Kesepakatan Voting NGT</div><div class="tqm-highlight-body">' + escapeHtml(tqm.ngt.catatan) + '</div></div>'
+            });
+        }
+    }
+
+    // VERIFIKASI AKAR DOMINAN + PIE CHART PROPORSI 100% + CHECKPOINT 2
+    var verifLetter = String.fromCharCode(b3NextCharCode++);
     var vf = tqm.verifikasi;
     var vfTitle = !vf.needTest
         ? 'Penetapan Langsung Akar Penyebab Dominan & Proporsi Kontribusi'
         : (vf.method === 'korelasi' ? 'Verifikasi Uji Korelasi Akar Penyebab Dominan & Proporsi Kontribusi' : 'Verifikasi Uji Fakta Lapangan Akar Penyebab Dominan & Proporsi Kontribusi');
 
-    blocks.push({ anchorId: 'tqm-b3c', orientation: oVer, keepWithNext: true, html: '<div class="ka-sub-header">C. ' + vfTitle + '</div>' });
+    blocks.push({ anchorId: 'tqm-b3c', orientation: oVer, keepWithNext: true, html: '<div class="ka-sub-header">' + verifLetter + '. ' + vfTitle + '</div>' });
     var pd = getDominanProporsiData(vf.rows);
     var pctById = {};
     pd.slices.forEach(function (s) { pctById[s.id] = s.pct; });
@@ -1417,7 +1549,7 @@ function renderTqmCombinedPreview(container, idData) {
         var isKor = (vf.method === 'korelasi');
         blocks.push({
             isTable: true, orientation: oVer, tableClass: 'dense-table',
-            tableTitle: 'Tabel 3.2 Ringkasan ' + (isKor ? 'Uji Korelasi' : 'Uji Fakta Lapangan') + ' & Proporsi Akar Penyebab Terbukti Dominan',
+            tableTitle: 'Tabel Ringkasan ' + (isKor ? 'Uji Korelasi' : 'Uji Fakta Lapangan') + ' & Proporsi Akar Penyebab Terbukti Dominan',
             cols: ['Kode', 'Faktor', 'Penyebab Diduga Dominan (Duri Terkecil)', isKor ? 'Hasil Korelasi' : 'Hasil Cek Fakta', 'Fakta Lapangan / Besaran Gap', 'Status Penetapan', 'Proporsi (%)'],
             rows: (vf.rows || []).map(function (r, idx) {
                 return {
@@ -1436,7 +1568,7 @@ function renderTqmCombinedPreview(container, idData) {
     } else {
         blocks.push({
             isTable: true, orientation: oVer, tableClass: 'dense-table',
-            tableTitle: 'Tabel 3.2 Penetapan Akar Penyebab Dominan & Proporsi Kontribusi (Tanpa Uji Tambahan)',
+            tableTitle: 'Tabel Penetapan Akar Penyebab Dominan & Proporsi Kontribusi (Tanpa Uji Tambahan)',
             cols: ['Kode', 'Faktor', 'Penyebab Diduga Dominan (Duri Terkecil)', 'Status Penetapan', 'Proporsi (%)'],
             rows: (vf.rows || []).map(function (r, idx) {
                 return {
@@ -1453,7 +1585,6 @@ function renderTqmCombinedPreview(container, idData) {
         });
     }
 
-    // PIE CHART SVG 100% AKAR PENYEBAB DOMINAN
     blocks.push({ anchorId: 'tqm-pie-akar', orientation: oVer, keepWithNext: true, html: '<div class="doc-table-caption">Gambar 3.2 Pie Chart Proporsi Akar Penyebab Terbukti Dominan (Total = 100%)</div>' });
     blocks.push({ orientation: oVer, keepWithNext: false, html: buildDominanPieChartSvgHtml(vf.rows) });
 
@@ -1469,8 +1600,8 @@ function renderTqmCombinedPreview(container, idData) {
             anchorId: 'tqm-app-akar', orientation: oVer, keepWithNext: false,
             html: buildMgmtApprovalBoxHtml(
                 'PENETAPAN AKAR PENYEBAB TERBUKTI DOMINAN',
-                'Manajemen telah meninjau hasil penelusuran 5 Whys, verifikasi lapangan/korelasi, serta proporsi kontribusi (Pie Chart 100%) dan menyetujui penetapan akar penyebab dominan yang akan diintervensi.',
-                'Kepala Puskesmas menyetujui penetapan ' + pd.slices.length + ' Akar Penyebab Terbukti Dominan: ' + domCodes + ' sebagai fokus penyusunan solusi dan rencana perbaikan.',
+                'Manajemen telah meninjau hasil penelusuran 5 Whys' + (showNgt ? ', hasil voting NGT tim' : '') + ', verifikasi lapangan/korelasi, serta proporsi kontribusi (Pie Chart 100%) dan menyetujui penetapan akar penyebab dominan yang akan diintervensi.',
+                pimpTitle + ' menyetujui penetapan ' + pd.slices.length + ' Akar Penyebab Terbukti Dominan: ' + domCodes + ' sebagai fokus penyusunan solusi dan rencana perbaikan.',
                 idData, tqm.tanggal
             )
         });
@@ -1502,7 +1633,6 @@ function renderTqmCombinedPreview(container, idData) {
         })
     });
 
-    // IV.B Rencana Perbaikan 5W + 2H + Intermediate Target
     blocks.push({ anchorId: 'tqm-b4b', orientation: o5w, keepWithNext: true, html: '<div class="ka-sub-header">B. Perencanaan Perbaikan 5W + 2H dan Penetapan Intermediate Target</div>' });
     blocks.push({
         isTable: true, orientation: o5w, tableClass: 'dense-table',
@@ -1530,7 +1660,6 @@ function renderTqmCombinedPreview(container, idData) {
         })
     });
 
-    // IV.C PENETAPAN INITIAL GOAL (DI BAWAH TABEL 5W+2H) + BAR CHART KOMPARASI + CHECKPOINT 3
     var igObj = tqm.initialGoal || { smart: {} };
     blocks.push({ anchorId: 'tqm-b4c', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">C. Penetapan Initial Goal (Prinsip SMART) dan Komparasi Target Capaian</div>' });
     blocks.push({
@@ -1550,26 +1679,26 @@ function renderTqmCombinedPreview(container, idData) {
     blocks.push({ orientation: 'portrait', keepWithNext: true, html: '<div class="doc-table-caption">Gambar 4.1 Bar Chart Komparasi Capaian Masalah Utama Saat Ini vs Rencana Target Initial Goal</div>' });
     blocks.push({ orientation: 'portrait', keepWithNext: false, html: buildInitialGoalBarChartSvgHtml(igObj) });
 
-    // CHECKPOINT 3: LEMBAR PERSETUJUAN MANAJEMEN — PENYUSUNAN PERENCANAAN (5W+2H & INITIAL GOAL)
+    // CHECKPOINT 3: LEMBAR PERSETUJUAN MANAJEMEN — PENYUSUNAN PERENCANAAN
     if (app.planning !== false) {
         blocks.push({
             anchorId: 'tqm-app-plan', orientation: 'portrait', keepWithNext: false,
             html: buildMgmtApprovalBoxHtml(
                 'PENYUSUNAN PERENCANAAN PERBAIKAN (5W+2H & INITIAL GOAL)',
                 'Manajemen telah meninjau seluruh alternatif solusi terpilih (CARL), matriks rencana perbaikan 5W+2H beserta Intermediate Target masing-masing akar penyebab, serta penetapan Initial Goal (' + formatNumberID(igObj.baselineNum) + (igObj.unit || '%') + ' → ' + formatNumberID(igObj.targetNum) + (igObj.unit || '%') + ').',
-                'Kepala Puskesmas menyetujui Rencana Perbaikan 5W+2H dan Penetapan Initial Goal untuk segera diimplementasikan (dan diusulkan ke RUK untuk kegiatan beranggaran tahun berikutnya).',
+                pimpTitle + ' menyetujui Rencana Perbaikan 5W+2H dan Penetapan Initial Goal untuk segera diimplementasikan (dan diusulkan ke RUK untuk kegiatan beranggaran tahun berikutnya).',
                 idData, tqm.tanggal
             )
         });
     }
 
     // ======================================================================
-    // BAGIAN IMPLEMENTASI PERBAIKAN TQM (BAB V – VIII: DO, CHECK, EVAL, SDCA)
+    // BAGIAN IMPLEMENTASI PERBAIKAN TQM (BAB V – VIII: TANPA LABEL "TAHAP X")
     // ======================================================================
     if (showImpl) {
-        // BAB V. TAHAP 1: IMPLEMENTASI PERBAIKAN (DO)
+        // BAB V. IMPLEMENTASI PERBAIKAN (FITUR 5: TANPA LABEL "TAHAP 1:")
         var imp = tqm.implementasi || { rows: [] };
-        blocks.push({ anchorId: 'impl-bab5', orientation: oImpl, pageBreakBefore: true, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB V<br>TAHAP 1: IMPLEMENTASI PERBAIKAN (DO)</div>' });
+        blocks.push({ anchorId: 'impl-bab5', orientation: oImpl, pageBreakBefore: !!tqm.babNewPage || true, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB V<br>IMPLEMENTASI PERBAIKAN</div>' });
         var impIntro = parseRichTextToBlocks(imp.ringkasan, true, oImpl);
         for (var ii = 0; ii < impIntro.length; ii++) blocks.push(impIntro[ii]);
 
@@ -1604,9 +1733,9 @@ function renderTqmCombinedPreview(container, idData) {
             rows: impRows
         });
 
-        // BAB VI. TAHAP 2: MONITORING IMPLEMENTASI (CHECKLIST + RUN/CONTROL CHART + RTL)
+        // BAB VI. MONITORING TERHADAP IMPLEMENTASI (TANPA LABEL "TAHAP 2:")
         var mon = tqm.monitoring || { checklist: [], chartPoints: [] };
-        blocks.push({ anchorId: 'impl-bab6', orientation: oMon, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VI<br>TAHAP 2: MONITORING TERHADAP IMPLEMENTASI (CHECK)</div>' });
+        blocks.push({ anchorId: 'impl-bab6', orientation: oMon, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VI<br>MONITORING TERHADAP IMPLEMENTASI</div>' });
         blocks.push({ anchorId: 'impl-b6a', orientation: oMon, keepWithNext: true, html: '<div class="ka-sub-header">A. Checklist dan Tabel Monitoring Ketepatan Pelaksanaan</div>' });
 
         function fmtChk(ok, note) {
@@ -1647,10 +1776,10 @@ function renderTqmCombinedPreview(container, idData) {
             '</div>'
         });
 
-        // BAB VII. TAHAP 3: EVALUASI KEGIATAN (PARETO INTERMEDIATE & INITIAL GOAL + DAMPAK)
+        // BAB VII. EVALUASI KEGIATAN PERBAIKAN (TANPA LABEL "TAHAP 3:")
         var ev = tqm.evaluasi || { intermediate: [], initialGoal: {} };
         var egObj = ev.initialGoal || {};
-        blocks.push({ anchorId: 'impl-bab7', orientation: oEval, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VII<br>TAHAP 3: EVALUASI KEGIATAN PERBAIKAN</div>' });
+        blocks.push({ anchorId: 'impl-bab7', orientation: oEval, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VII<br>EVALUASI KEGIATAN PERBAIKAN</div>' });
 
         blocks.push({ anchorId: 'impl-b7a', orientation: oEval, keepWithNext: true, html: '<div class="ka-sub-header">A. Evaluasi Pencapaian Intermediate Target (Bar Chart Pareto Sebelum vs Sesudah)</div>' });
         blocks.push({
@@ -1680,11 +1809,9 @@ function renderTqmCombinedPreview(container, idData) {
         blocks.push({ anchorId: 'impl-pareto-inter', orientation: oEval, keepWithNext: true, html: '<div class="doc-table-caption">Gambar 7.1 Bar Chart Pareto Komparasi Intermediate Target (Sebelum vs Sesudah Perbaikan)</div>' });
         blocks.push({ orientation: oEval, keepWithNext: false, html: buildParetoIntermediateSvgHtml(ev.intermediate) });
 
-        // VII.B Evaluasi Initial Goal + Bar Chart Komparasi
         blocks.push({ anchorId: 'impl-eval-goal', orientation: oEval, keepWithNext: true, html: '<div class="ka-sub-header">B. Evaluasi Pencapaian Initial Goal (Komparasi Sebelum vs Target vs Sesudah)</div>' });
         blocks.push({ orientation: oEval, keepWithNext: false, html: buildParetoInitialGoalSvgHtml(egObj) });
 
-        // VII.C Kesimpulan Evaluasi, Analisis Hambatan (bila belum teratasi) & Analisis Dampak Positif/Negatif
         var hambKatText = (Array.isArray(ev.hambatanKategori) && ev.hambatanKategori.length > 0)
             ? ev.hambatanKategori.join(', ')
             : (evalBerhasil ? 'Tidak ada hambatan kritis yang menggagalkan target utama' : '-');
@@ -1694,7 +1821,7 @@ function renderTqmCombinedPreview(container, idData) {
             html: '<div class="tqm-highlight-box">' +
                 '<div class="tqm-highlight-title">C. Kesimpulan Evaluasi &amp; Analisis Hambatan</div>' +
                 '<div class="tqm-highlight-body">' +
-                    '<strong>Status Akhir Perbaikan:</strong> ' + (evalBerhasil ? 'MASALAH TERATASI / BERHASIL (Dilanjutkan ke Tahap 4 Penetapan Standar Baru SDCA)' : 'BELUM TERATASI (Memerlukan Perubahan Rencana / Perpanjangan Waktu Perbaikan)') + '\n' +
+                    '<strong>Status Akhir Perbaikan:</strong> ' + (evalBerhasil ? 'MASALAH TERATASI / BERHASIL (Dilanjutkan ke Penetapan Standar Baru SDCA)' : 'BELUM TERATASI (Memerlukan Perubahan Rencana / Perpanjangan Waktu Perbaikan)') + '\n' +
                     '<strong>Kesimpulan Evaluasi:</strong> ' + escapeHtml(ev.kesimpulan || '-') + '\n' +
                     '<strong>Identifikasi Faktor Hambatan:</strong> ' + escapeHtml(hambKatText) +
                     ((ev.hambatanDetail || '').trim() ? ('\n<strong>Uraian Hambatan:</strong> ' + escapeHtml(ev.hambatanDetail)) : '') +
@@ -1713,11 +1840,11 @@ function renderTqmCombinedPreview(container, idData) {
             ]
         });
 
-        // CHECKPOINT 4: LEMBAR PERSETUJUAN MANAJEMEN — EVALUASI KEGIATAN (WAJIB REDAKSI BAKU)
+        // CHECKPOINT 4: LEMBAR PERSETUJUAN MANAJEMEN — EVALUASI KEGIATAN (PIMPINAN DINAMIS)
         if (app.evaluasi !== false) {
             var evalVerdict = evalBerhasil
-                ? ('Kepala Puskesmas setuju bahwa Perbaikan Terhadap ' + topProblemText + ' Dinyatakan Berhasil.')
-                : ('Kepala Puskesmas menyetujui dilakukannya perubahan rencana / perpanjangan waktu perbaikan terhadap ' + topProblemText + ' karena target belum sepenuhnya tercapai.');
+                ? (pimpTitle + ' setuju bahwa Perbaikan Terhadap ' + topProblemText + ' Dinyatakan Berhasil.')
+                : (pimpTitle + ' menyetujui dilakukannya perubahan rencana / perpanjangan waktu perbaikan terhadap ' + topProblemText + ' karena target belum sepenuhnya tercapai.');
             blocks.push({
                 anchorId: 'impl-app-eval', orientation: oEval, keepWithNext: false,
                 html: buildMgmtApprovalBoxHtml(
@@ -1729,9 +1856,9 @@ function renderTqmCombinedPreview(container, idData) {
             });
         }
 
-        // BAB VIII. TAHAP 4: PENETAPAN STANDAR BARU (PRINSIP SDCA)
+        // BAB VIII. PENETAPAN STANDAR BARU (SIKLUS SDCA — TANPA LABEL "TAHAP 4:")
         var sdca = tqm.standarBaru || { pernyataan: '', rows: [] };
-        blocks.push({ anchorId: 'impl-bab8', orientation: oSdca, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VIII<br>TAHAP 4: PENETAPAN STANDAR BARU (SIKLUS SDCA)</div>' });
+        blocks.push({ anchorId: 'impl-bab8', orientation: oSdca, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VIII<br>PENETAPAN STANDAR BARU (SIKLUS SDCA)</div>' });
 
         blocks.push({
             orientation: oSdca, keepWithNext: true,
@@ -1769,16 +1896,28 @@ function renderTqmCombinedPreview(container, idData) {
                 html: buildMgmtApprovalBoxHtml(
                     'PENETAPAN STANDAR BARU (SDCA)',
                     'Seluruh ' + (sdca.rows || []).length + ' rencana perbaikan yang terbukti berhasil telah dituangkan ke dalam dokumen kebijakan/SK dan SOP baru maupun revisi SOP untuk diterapkan secara konsisten sebagai standar kerja baru.',
-                    'Kepala Puskesmas menyetujui dan menetapkan seluruh Standar Baru (SK dan SOP) hasil perbaikan TQM ini berlaku efektif pada seluruh unit layanan terkait di ' + idData.puskesmas + '.',
+                    pimpTitle + ' menyetujui dan menetapkan seluruh Standar Baru (SK dan SOP) hasil perbaikan TQM ini berlaku efektif pada seluruh unit layanan terkait di ' + idData.puskesmas + '.',
                     idData, tqm.tanggal
                 )
+            });
+        }
+
+        // FITUR 6: DIAGRAM PROTOTYPE IMPROVEMENT (SETELAH BAB VIII)
+        if (showProto && typeof buildPrototypeImprovementSvgHtml === 'function') {
+            blocks.push({
+                anchorId: 'impl-prototype', orientation: oProto, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true,
+                html: '<div class="ka-sec-header is-bab-style">DIAGRAM PROTOTYPE IMPROVEMENT<br>ALUR INOVASI, PENINGKATAN MUTU DAN DAMPAK</div>'
+            });
+            blocks.push({
+                orientation: oProto, keepWithNext: false,
+                html: buildPrototypeImprovementSvgHtml(tqm.prototype)
             });
         }
     }
 
     // PENUTUP & TTD AKHIR DOKUMEN 1
     var nextBabNum = showImpl ? 'BAB IX' : 'BAB V';
-    blocks.push({ anchorId: 'tqm-penutup', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">' + nextBabNum + '<br>PENUTUP</div>' });
+    blocks.push({ anchorId: 'tqm-penutup', orientation: 'portrait', pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">' + nextBabNum + '<br>PENUTUP</div>' });
     var penBlks = parseRichTextToBlocks(tqm.penutup, true, 'portrait');
     for (var pi = 0; pi < penBlks.length; pi++) blocks.push(penBlks[pi]);
 
@@ -1787,7 +1926,7 @@ function renderTqmCombinedPreview(container, idData) {
             anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
             html: '<div class="ka-end-sig-wrap">' +
                 buildSignatureGridHtml(
-                    'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
+                    getPimpinanSignatureRole(idData), idData.kaPuskesmas, idData.nipKa,
                     idData.pjJabatan, idData.pjNama, idData.pjNip,
                     idData.kota, tqm.tanggal
                 ) +
@@ -1796,7 +1935,79 @@ function renderTqmCombinedPreview(container, idData) {
         });
     }
 
-    appendLampiransToBlocks(blocks, tqm.lampirans, 'tqm-lamp');
+    // LAMPIRAN DOKUMEN 1: (1) TIME LINE RENCANA & REALISASI + (2) PERTEMUAN TIM + (3) LAMPIRAN TAMBAHAN
+    var customLamps = tqm.lampirans || [];
+    var totalLampDocs = (showTlReal ? 1 : 0) + (showMtg ? 1 : 0) + customLamps.length;
+    var lampCursor = 0;
+    var lampTocItems = [];
+
+    // FITUR 3: LAMPIRAN TIME LINE RENCANA & REALISASI (BAB I - VIII)
+    if (showTlReal && typeof buildTimelineDocBlocks === 'function') {
+        var tlLampLbl = totalLampDocs === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(lampCursor++));
+        var tlLampTitle = 'TIME LINE RENCANA DAN REALISASI PENYELESAIAN PERBAIKAN (BAB I S.D. BAB VIII)';
+        blocks.push({
+            anchorId: 'tqm-lamp-timeline', orientation: oTl, pageBreakBefore: true, keepWithNext: true,
+            html: '<div class="book-lamp-header">' + tlLampLbl + '<br>' + tlLampTitle + '</div>'
+        });
+        if ((tqm.timeline.ringkasanRealisasi || '').trim()) {
+            blocks.push({ orientation: oTl, keepWithNext: true, html: '<p class="doc-para">' + escapeHtml(tqm.timeline.ringkasanRealisasi) + '</p>' });
+        }
+        var tlRealBlks = buildTimelineDocBlocks(
+            tqm.timeline, 'realisasi', oTl,
+            'Tabel Lampiran. Komparasi Time Line Rencana (Biru) dan Realisasi (Hijau/Oranye) Penyelesaian Perbaikan Tahun ' + idData.tahunAnggaran,
+            ''
+        );
+        for (var tri = 0; tri < tlRealBlks.length; tri++) blocks.push(tlRealBlks[tri]);
+        lampTocItems.push({ anchor: 'tqm-lamp-timeline', label: tlLampLbl + ' &nbsp; ' + tlLampTitle });
+    }
+
+    // FITUR 10: LAMPIRAN JADWAL, REALISASI & KESIMPULAN PERTEMUAN TIM (KHUSUS TIM)
+    if (showMtg) {
+        var mtgLampLbl = totalLampDocs === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(lampCursor++));
+        var mtgLampTitle = 'JADWAL, REALISASI DAN KESIMPULAN HASIL PERTEMUAN TIM PERBAIKAN';
+        blocks.push({
+            anchorId: 'tqm-lamp-meetings', orientation: oMtg, pageBreakBefore: true, keepWithNext: true,
+            html: '<div class="book-lamp-header">' + mtgLampLbl + '<br>' + mtgLampTitle + '</div>'
+        });
+        if ((tqm.teamMeetings.catatan || '').trim()) {
+            blocks.push({ orientation: oMtg, keepWithNext: true, html: '<p class="doc-para">' + escapeHtml(tqm.teamMeetings.catatan) + '</p>' });
+        }
+        var mtgRows = (tqm.teamMeetings.rows || []);
+        blocks.push({
+            isTable: true, orientation: oMtg, tableClass: 'dense-table',
+            tableTitle: 'Tabel Lampiran. Rekapitulasi Jadwal, Realisasi & Kesimpulan Hasil Pertemuan ' + ((tqm.team && tqm.team.namaTim) || 'Tim Perbaikan'),
+            cols: ['No', 'Pertemuan', 'Tahapan / Bab', 'Jadwal Rencana', 'Realisasi', 'Tempat', 'Kehadiran', 'Agenda Pembahasan', 'Kesimpulan & Keputusan Hasil'],
+            rows: mtgRows.length > 0
+                ? mtgRows.map(function (r, idx) {
+                    return {
+                        cells: [
+                            { text: String(idx + 1), className: 'center-cell' },
+                            { text: r.pertemuanKe || ('Pertemuan ' + (idx + 1)), style: 'font-weight:bold;' },
+                            { text: r.tahapan || '-' },
+                            { text: r.jadwalRencana || '-', className: 'center-cell' },
+                            { text: r.realisasiTanggal || '-', className: 'center-cell' },
+                            { text: r.tempat || '-' },
+                            { text: r.pesertaHadir || '-', className: 'center-cell' },
+                            { text: r.agenda || '-' },
+                            { text: r.kesimpulanHasil || '-' }
+                        ]
+                    };
+                })
+                : [{ cells: [{ text: 'Belum ada data pertemuan tim.', colSpan: 9, className: 'center-cell' }] }]
+        });
+        lampTocItems.push({ anchor: 'tqm-lamp-meetings', label: mtgLampLbl + ' &nbsp; ' + mtgLampTitle });
+    }
+
+    // LAMPIRAN TAMBAHAN LAINNYA
+    var customStartIdx = lampCursor;
+    appendLampiransToBlocks(blocks, customLamps, 'tqm-lamp', customStartIdx, totalLampDocs);
+    for (var ci = 0; ci < customLamps.length; ci++) {
+        var cLbl = totalLampDocs === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(customStartIdx + ci));
+        lampTocItems.push({
+            anchor: 'tqm-lamp-' + ci,
+            label: cLbl + (customLamps[ci].judul ? ' &nbsp; ' + escapeHtml(customLamps[ci].judul.toUpperCase()) : '')
+        });
+    }
 
     var judulFooter = escapeHtml('TQM ' + idData.tahunAnggaran + ' — ' + (tqm.judul || '').trim().toUpperCase());
     var bodyRes = paginateFlowBlocks(container, blocks, function (idx, orient) {
@@ -1811,7 +2022,7 @@ function renderTqmCombinedPreview(container, idData) {
     });
     pageCount += bodyRes.pages.length;
 
-    // DAFTAR ISI OTOMATIS DOKUMEN 1
+    // DAFTAR ISI OTOMATIS DOKUMEN 1 (TANPA LABEL "TAHAP 1/2/3/4" PADA BAB V-VIII)
     if (tqm.showDaftarIsi) {
         var toc = frontEntries.slice();
         var am = bodyRes.anchorPageMap;
@@ -1821,31 +2032,37 @@ function renderTqmCombinedPreview(container, idData) {
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Tujuan Umum dan Tujuan Khusus', pageText: String(am['tqm-b1b'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Visi, Misi, Tata Nilai dan Dasar Hukum', pageText: String(am['tqm-b1c'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'D. Gambaran Umum Wilayah Kerja', pageText: String(am['tqm-b1d'] || 1) });
+        if (isTim) toc.push({ rowClass: 'toc-row-sub', titleHtml: 'E. Susunan Tim Perbaikan', pageText: String(am['tqm-team-profile'] || 1) });
+
         toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB II &nbsp; ANALISIS MASALAH DAN PENETAPAN PRIORITAS', pageText: String(am['tqm-bab2'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Daftar Masalah Potensial Multi-Sumber', pageText: String(am['tqm-b2a'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Identifikasi Masalah', pageText: String(am['tqm-b2b'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Penetapan Prioritas Masalah (' + (isUsgf ? 'USGF' : 'USG') + ')', pageText: String(am['tqm-b2c'] || 1) });
+
         toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB III &nbsp; PENETAPAN TEMA, AKAR PENYEBAB DAN VERIFIKASI', pageText: String(am['tqm-bab3'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Perumusan Masalah, Tema &amp; Judul Perbaikan', pageText: String(am['tqm-b3a'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Analisis Akar Penyebab (' + akarMethodLabel + ')', pageText: String(am['tqm-b3b'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Verifikasi Akar Dominan &amp; Pie Chart Proporsi (100%)', pageText: String(am['tqm-b3c'] || 1) });
+        if (showPq) toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Analisis Unsur PQCDSME dalam Pemilihan Tema', pageText: String(am['tqm-pqcdsme'] || 1) });
+        if (showTlPlan) toc.push({ rowClass: 'toc-row-sub', titleHtml: tlPlanLetter + '. Time Line Rencana Penyelesaian Perbaikan (Bab I–VIII)', pageText: String(am['tqm-timeline-plan'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: akarLetter + '. Analisis Akar Penyebab (' + akarMethodLabel + ')', pageText: String(am['tqm-b3b'] || 1) });
+        if (showNgt) toc.push({ rowClass: 'toc-row-sub', titleHtml: ngtLetter + '. Penyaringan Akar Penyebab — Voting NGT Tim', pageText: String(am['tqm-ngt'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: verifLetter + '. Verifikasi Akar Dominan &amp; Pie Chart Proporsi (100%)', pageText: String(am['tqm-b3c'] || 1) });
+
         toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB IV &nbsp; PEMILIHAN SOLUSI, 5W+2H DAN INITIAL GOAL', pageText: String(am['tqm-bab4'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Evaluasi Alternatif Solusi (CARL)', pageText: String(am['tqm-b4a'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Perencanaan Perbaikan 5W+2H &amp; Intermediate Target', pageText: String(am['tqm-b4b'] || 1) });
         toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Penetapan Initial Goal (SMART) &amp; Grafik Komparasi', pageText: String(am['tqm-b4c'] || 1) });
 
         if (showImpl) {
-            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB V &nbsp; TAHAP 1: IMPLEMENTASI PERBAIKAN (DO)', pageText: String(am['impl-bab5'] || 1) });
-            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VI &nbsp; TAHAP 2: MONITORING IMPLEMENTASI (CHECK)', pageText: String(am['impl-bab6'] || 1) });
-            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VII &nbsp; TAHAP 3: EVALUASI KEGIATAN &amp; PARETO', pageText: String(am['impl-bab7'] || 1) });
-            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VIII &nbsp; TAHAP 4: PENETAPAN STANDAR BARU (SDCA)', pageText: String(am['impl-bab8'] || 1) });
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB V &nbsp; IMPLEMENTASI PERBAIKAN', pageText: String(am['impl-bab5'] || 1) });
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VI &nbsp; MONITORING TERHADAP IMPLEMENTASI', pageText: String(am['impl-bab6'] || 1) });
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VII &nbsp; EVALUASI KEGIATAN PERBAIKAN', pageText: String(am['impl-bab7'] || 1) });
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VIII &nbsp; PENETAPAN STANDAR BARU (SDCA)', pageText: String(am['impl-bab8'] || 1) });
+            if (showProto) toc.push({ rowClass: 'toc-row-bab', titleHtml: 'DIAGRAM PROTOTYPE IMPROVEMENT (ALUR INOVASI &amp; DAMPAK)', pageText: String(am['impl-prototype'] || 1) });
         }
         toc.push({ rowClass: 'toc-row-bab', titleHtml: nextBabNum + ' &nbsp; PENUTUP', pageText: String(am['tqm-penutup'] || 1) });
 
-        var lamps = tqm.lampirans || [];
-        for (var li = 0; li < lamps.length; li++) {
-            var lbl = lamps.length === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(li));
-            toc.push({ rowClass: 'toc-row-bab', titleHtml: lbl + (lamps[li].judul ? ' &nbsp; ' + escapeHtml(lamps[li].judul.toUpperCase()) : ''), pageText: String(am['tqm-lamp-' + li] || 1) });
+        for (var lti = 0; lti < lampTocItems.length; lti++) {
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: lampTocItems[lti].label, pageText: String(am[lampTocItems[lti].anchor] || 1) });
         }
         pageCount += insertPaginatedTOCPages(container, bodyRes.pages[0] || null, toc, tocStartRoman);
     }
@@ -1970,7 +2187,7 @@ function renderRukPreview(container, idData) {
         blocks.push({
             anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
             html: '<div class="ka-end-sig-wrap">' +
-                buildSignatureGridHtml('Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, ruk.tanggal) +
+                buildSignatureGridHtml(getPimpinanSignatureRole(idData), idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, ruk.tanggal) +
                 (ruk.showTtdDinkes ? buildOptionalDinkesSigHtml(idData) : '') +
             '</div>'
         });
@@ -2154,7 +2371,7 @@ function renderRpkTahunanPreview(container, idData) {
         blocks.push({
             anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
             html: '<div class="ka-end-sig-wrap">' +
-                buildSignatureGridHtml('Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, rpkt.tanggal) +
+                buildSignatureGridHtml(getPimpinanSignatureRole(idData), idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, rpkt.tanggal) +
                 (rpkt.showTtdDinkes ? buildOptionalDinkesSigHtml(idData) : '') +
             '</div>'
         });
@@ -2312,7 +2529,7 @@ function renderRpkBulananPreview(container, idData) {
     if (rpkb.showTtdAkhir) {
         blocks.push({
             anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
-            html: '<div class="ka-end-sig-wrap">' + buildSignatureGridHtml('Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, rpkb.tanggal) + '</div>'
+            html: '<div class="ka-end-sig-wrap">' + buildSignatureGridHtml(getPimpinanSignatureRole(idData), idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, rpkb.tanggal) + '</div>'
         });
     }
 
@@ -2473,7 +2690,7 @@ function renderPerubahanRpkPreview(container, idData) {
         blocks.push({
             anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
             html: '<div class="ka-end-sig-wrap">' +
-                buildSignatureGridHtml('Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa, idData.keuJabatan + ' / ' + idData.pjJabatan, idData.keuNama || idData.pjNama, idData.keuNip || idData.pjNip, idData.kota, prb.tanggal) +
+                buildSignatureGridHtml(getPimpinanSignatureRole(idData), idData.kaPuskesmas, idData.nipKa, idData.keuJabatan + ' / ' + idData.pjJabatan, idData.keuNama || idData.pjNama, idData.keuNip || idData.pjNip, idData.kota, prb.tanggal) +
                 (prb.showTtdDinkes ? buildOptionalDinkesSigHtml(idData) : '') +
             '</div>'
         });
