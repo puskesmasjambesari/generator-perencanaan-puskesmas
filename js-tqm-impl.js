@@ -1,11 +1,11 @@
 // ==========================================================================
-// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.0 by Anwar Hidayat
-// FILE 6/8: js-tqm-impl.js (BARU)
-// Berisi: Editor Lengkap 4 Sub-Tab Implementasi Perbaikan TQM:
-//         1. Tahap Implementasi (Do)
-//         2. Tahap Monitoring (Checklist + Run/Control Chart + RTL)
-//         3. Tahap Evaluasi (Intermediate & Initial Goal + Pareto + Dampak)
-//         4. Tahap Penetapan Standar Baru (SDCA + Validasi 100% Rencana Berhasil)
+// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.1 by Anwar Hidayat
+// FILE 7/9: js-tqm-impl.js
+// Berisi: Editor Lengkap 4 Sub-Tab Implementasi Perbaikan TQM (Bab V–VIII):
+//         - Bab V   : Implementasi Perbaikan (Do)
+//         - Bab VI  : Monitoring Terhadap Implementasi (Checklist + Run/Control Chart + RTL)
+//         - Bab VII : Evaluasi Kegiatan (Intermediate & Initial Goal + Pareto + Dampak)
+//         - Bab VIII: Penetapan Standar Baru (SDCA + Validasi 100% Rencana Berhasil)
 //         serta 4 Fungsi Asisten AI Gemini (Cloudflare Workers)
 // ==========================================================================
 
@@ -34,11 +34,11 @@ function loadImplFormsFromState() {
     var tqm = state.tqm;
     if (!tqm) return;
 
-    // 1. Implementasi
+    // Bab V: Implementasi Perbaikan
     setVal('implOrientLaksana', normalizeOrientation(tqm.orientasi.impl || 'landscape'));
     setVal('implRingkasan', (tqm.implementasi && tqm.implementasi.ringkasan) || '');
 
-    // 2. Monitoring
+    // Bab VI: Monitoring Terhadap Implementasi
     setVal('implOrientMonev', normalizeOrientation(tqm.orientasi.monev || 'landscape'));
     setChk('monevShowChart', tqm.monitoring && tqm.monitoring.showChart !== false);
     setVal('monevChartType', (tqm.monitoring && tqm.monitoring.chartType) || 'control');
@@ -47,7 +47,7 @@ function loadImplFormsFromState() {
     setVal('monevKesimpulan', (tqm.monitoring && tqm.monitoring.kesimpulan) || '');
     setVal('monevRtl', (tqm.monitoring && tqm.monitoring.rtl) || '');
 
-    // 3. Evaluasi
+    // Bab VII: Evaluasi Kegiatan Perbaikan
     setVal('implOrientEval', normalizeOrientation(tqm.orientasi.eval || 'landscape'));
     var ev = tqm.evaluasi || {};
     var eg = ev.initialGoal || {};
@@ -72,7 +72,7 @@ function loadImplFormsFromState() {
     setVal('evalMitigasiNegatif', ev.upayaMitigasi || '');
     updateEvalStatusUi();
 
-    // 4. Standar Baru (SDCA)
+    // Bab VIII: Penetapan Standar Baru (SDCA)
     setVal('implOrientSdca', normalizeOrientation(tqm.orientasi.sdca || 'landscape'));
     setVal('sdcaPernyataan', (tqm.standarBaru && tqm.standarBaru.pernyataan) || '');
 
@@ -84,7 +84,7 @@ function loadImplFormsFromState() {
 }
 
 // ==========================================================================
-// SUB-TAB 1: TAHAP IMPLEMENTASI (DO) — TARIK DARI 5W+2H
+// SUB-TAB 1: BAB V — IMPLEMENTASI PERBAIKAN (DO)
 // ==========================================================================
 
 function push5W2HToImplementasi() {
@@ -94,7 +94,7 @@ function push5W2HToImplementasi() {
         return;
     }
     var derived = buildDerivedImplementasiRows(src);
-    if (!confirm('Tarik ' + derived.length + ' rencana perbaikan 5W+2H ke Tahap 1 Implementasi TQM (Tab 2)? Daftar Implementasi saat ini akan diperbarui.')) {
+    if (!confirm('Tarik ' + derived.length + ' rencana perbaikan 5W+2H ke Bab V Implementasi Perbaikan (Tab 2)? Daftar Implementasi saat ini akan diperbarui.')) {
         return;
     }
 
@@ -103,6 +103,7 @@ function push5W2HToImplementasi() {
     setChk('tqmShowImplSection', true);
 
     renderImplRowsBuilder();
+    updateSdcaCoverageBanner();
     if (typeof setDocMode === 'function') setDocMode('tqm_impl');
     setImplSubtab('impl_laksana');
     triggerPreviewRefresh('impl-bab5');
@@ -117,6 +118,7 @@ function addImplRow() {
         hasilPelaksanaan: '', capaianAngka: 100, capaianSatuan: '%', capaianUraian: ''
     });
     renderImplRowsBuilder();
+    updateSdcaCoverageBanner();
     triggerPreviewRefresh('impl-row-' + idx);
 }
 
@@ -184,13 +186,13 @@ function renderImplRowsBuilder() {
 }
 
 // ==========================================================================
-// SUB-TAB 2: TAHAP MONITORING (CHECKLIST 4 KETEPATAN + RUN/CONTROL CHART + RTL)
+// SUB-TAB 2: BAB VI — MONITORING TERHADAP IMPLEMENTASI (CHECKLIST & GRAFIK)
 // ==========================================================================
 
 function syncMonitoringFromImpl() {
     var src = (state.tqm.implementasi && state.tqm.implementasi.rows) ? state.tqm.implementasi.rows : [];
     if (src.length === 0) {
-        alert('Daftar Tahap 1 Implementasi masih kosong.');
+        alert('Daftar Bab V Implementasi Perbaikan masih kosong.');
         return;
     }
     if (!confirm('Tarik ' + src.length + ' kegiatan Implementasi ke Checklist Monitoring?')) return;
@@ -302,7 +304,7 @@ function renderMonevChartPointsBuilder() {
 }
 
 // ==========================================================================
-// SUB-TAB 3: TAHAP EVALUASI (PARETO INTERMEDIATE + INITIAL GOAL + DAMPAK)
+// SUB-TAB 3: BAB VII — EVALUASI KEGIATAN (PARETO INTERMEDIATE & INITIAL GOAL)
 // ==========================================================================
 
 function syncEvaluasiFromPlanningAndImpl() {
@@ -312,7 +314,7 @@ function syncEvaluasiFromPlanningAndImpl() {
         alert('Rencana 5W+2H di Tab 1 masih kosong.');
         return;
     }
-    if (!confirm('Tarik Intermediate Target (dari 5W+2H), capaian akhir (dari Implementasi), serta Initial Goal ke Tahap 3 Evaluasi?')) return;
+    if (!confirm('Tarik Intermediate Target (dari 5W+2H), capaian akhir (dari Implementasi), serta Initial Goal ke Bab VII Evaluasi Kegiatan?')) return;
 
     state.tqm.evaluasi.intermediate = buildDerivedEvaluasiIntermediate(plan, impl);
     var ig = state.tqm.initialGoal || {};
@@ -363,6 +365,7 @@ function setEvalStatusBerhasil(val) {
     state.tqm.evaluasi.statusBerhasil = ok;
     if (state.tqm.evaluasi.initialGoal) state.tqm.evaluasi.initialGoal.tercapai = ok;
     updateEvalStatusUi();
+    updateSdcaCoverageBanner();
     triggerPreviewRefresh('impl-app-eval');
 }
 
@@ -381,7 +384,7 @@ function renderEvalIntermediateBuilder() {
     if (!el) return;
     var arr = (state.tqm.evaluasi && state.tqm.evaluasi.intermediate) ? state.tqm.evaluasi.intermediate : [];
     if (arr.length === 0) {
-        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada baris evaluasi Intermediate Target. Klik "Tarik Target & Hasil".</div>';
+        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada baris evaluasi Intermediate Target. Klik "Tarik Target &amp; Hasil".</div>';
         return;
     }
 
@@ -413,7 +416,7 @@ function renderEvalIntermediateBuilder() {
 }
 
 // ==========================================================================
-// SUB-TAB 4: TAHAP 4 PENETAPAN STANDAR BARU (SDCA)
+// SUB-TAB 4: BAB VIII — PENETAPAN STANDAR BARU (SDCA)
 // ==========================================================================
 
 function updateSdcaCoverageBanner() {
@@ -444,10 +447,10 @@ function updateSdcaCoverageBanner() {
 function syncSdcaFromSuccessPlans() {
     var implRows = (state.tqm.implementasi && state.tqm.implementasi.rows) ? state.tqm.implementasi.rows : [];
     if (implRows.length === 0) {
-        alert('Daftar Tahap 1 Implementasi masih kosong.');
+        alert('Daftar Bab V Implementasi Perbaikan masih kosong.');
         return;
     }
-    if (!confirm('Tarik seluruh rencana perbaikan yang berhasil ke Tahap 4 Penetapan Standar Baru (SDCA) dengan format penamaan SK & SOP otomatis?')) return;
+    if (!confirm('Tarik seluruh rencana perbaikan yang berhasil ke Bab VIII Penetapan Standar Baru (SDCA) dengan format penamaan SK & SOP otomatis?')) return;
     state.tqm.standarBaru.rows = buildDerivedSdcaRows(implRows, state.tqm.evaluasi);
     renderSdcaRowsBuilder();
     triggerPreviewRefresh('impl-bab8');
@@ -513,7 +516,7 @@ function renderSdcaRowsBuilder() {
 }
 
 // ==========================================================================
-// 4 FUNGSI ASISTEN AI GEMINI UNTUK TAB 2 (IMPLEMENTASI -> SDCA)
+// 4 FUNGSI ASISTEN AI GEMINI UNTUK TAB 2 (BAB V – BAB VIII)
 // ==========================================================================
 
 async function aiGenerateTqmImplementasi() {
@@ -529,7 +532,7 @@ async function aiGenerateTqmImplementasi() {
         tema: state.tqm.perumusan.temaPerbaikan,
         catatanPelaksanaan: narasi,
         rencana5w2h: plan
-    }, 'aiFileImpl', 'AI menyusun laporan Tahap 1 Implementasi Perbaikan (Do)...');
+    }, 'aiFileImpl', 'AI menyusun laporan Bab V Implementasi Perbaikan (Do)...');
 
     if (!data || !Array.isArray(data.items) || data.items.length === 0) return;
     if (data.ringkasanPelaksanaan) {
@@ -553,13 +556,14 @@ async function aiGenerateTqmImplementasi() {
     state.tqm.showImplSection = true;
     setChk('tqmShowImplSection', true);
     renderImplRowsBuilder();
+    updateSdcaCoverageBanner();
     triggerPreviewRefresh('impl-bab5');
 }
 
 async function aiGenerateTqmMonitoring() {
     var implRows = (state.tqm.implementasi && state.tqm.implementasi.rows) ? state.tqm.implementasi.rows : [];
     if (implRows.length === 0) {
-        alert('Tahap 1 Implementasi masih kosong.');
+        alert('Bab V Implementasi Perbaikan masih kosong.');
         return;
     }
     var narasi = (document.getElementById('aiInputMonevNarasi').value || '').trim();
@@ -647,7 +651,7 @@ async function aiGenerateTqmEvaluasi() {
 async function aiGenerateTqmStandarBaru() {
     var implRows = (state.tqm.implementasi && state.tqm.implementasi.rows) ? state.tqm.implementasi.rows : [];
     if (implRows.length === 0) {
-        alert('Daftar Tahap 1 Implementasi masih kosong.');
+        alert('Daftar Bab V Implementasi Perbaikan masih kosong.');
         return;
     }
     var narasi = (document.getElementById('aiInputSdcaNarasi').value || '').trim();
