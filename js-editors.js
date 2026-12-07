@@ -1,9 +1,9 @@
 // ==========================================================================
-// RUK – RPK – Perubahan RPK Puskesmas Builder Pro v2.2 by Anwar Hidayat
-// FILE 2/4: js-editors.js
-// Berisi: Pengelola Form Sidebar 4 Dokumen (Tanpa Nomor Surat), Alur TQM
-//         (>=2 Solusi/Akar Dominan, Reset Tarik 4W+2H -> RUK), Pembaca Excel
-//         RAB/TOR & Cache Lintas Tab, serta 13 Titik Asisten AI Gemini 3.5
+// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.0 by Anwar Hidayat
+// FILE 5/8: js-editors.js
+// Berisi: Editor Analisis TQM (5W+2H, Pie Chart 100%, Initial Goal), RUK,
+//         RPK Tahunan, RPK Bulanan, Perubahan RPK, Multi-Lampiran 5 Dokumen,
+//         Pembaca Excel .xlsx Native, Ikon SVG Tombol, & Mesin AI Gemini 3.5
 // ==========================================================================
 
 var _previewDebounceTimer = null;
@@ -37,22 +37,21 @@ function toggleCardBody(bodyId, headerEl) {
     if (headerEl) headerEl.classList.toggle('is-collapsed', !isHidden);
 }
 
-function setRukSubtab(subtabId) {
-    currentRukSubtab = subtabId;
-    var btns = document.querySelectorAll('#rukSubtabBar .subtab-btn');
+function setTqmSubtab(subtabId) {
+    currentTqmSubtab = subtabId;
+    var btns = document.querySelectorAll('#tqmSubtabBar .subtab-btn');
     for (var i = 0; i < btns.length; i++) {
         btns[i].classList.toggle('active', btns[i].getAttribute('data-subtab') === subtabId);
     }
-    var panes = document.querySelectorAll('.ruk-subtab-pane');
+    var panes = document.querySelectorAll('.tqm-subtab-pane');
     for (var j = 0; j < panes.length; j++) {
         panes[j].style.display = (panes[j].id === 'pane_' + subtabId) ? 'block' : 'none';
     }
     var anchorMap = {
-        ruk_umum: 'ruk-bab1',
-        ruk_masalah: 'ruk-b2a',
-        ruk_akar: 'ruk-b3a',
-        ruk_solusi: 'ruk-b4a',
-        ruk_matriks: 'ruk-b5a'
+        tqm_umum: 'tqm-bab1',
+        tqm_masalah: 'tqm-b2a',
+        tqm_akar: 'tqm-b3a',
+        tqm_plan: 'tqm-b4a'
     };
     if (anchorMap[subtabId] && typeof focusPreviewAnchor === 'function') {
         focusPreviewAnchor(anchorMap[subtabId], true);
@@ -60,7 +59,7 @@ function setRukSubtab(subtabId) {
 }
 
 function resetToMutuPreset() {
-    if (!confirm('Muat ulang Preset Lengkap Masalah Mutu (PMKP / INM)? Seluruh isian RUK, RPK Tahunan, RPK Bulanan, dan Perubahan RPK saat ini akan dikembalikan ke preset.')) {
+    if (!confirm('Muat ulang Preset Lengkap Masalah Mutu (PMKP / INM hingga SDCA)? Seluruh isian Analisis TQM, Implementasi, RUK, RPK Tahunan, RPK Bulanan, dan Perubahan RPK akan dikembalikan ke preset.')) {
         return;
     }
     state = buildMutuPresetPackage();
@@ -73,7 +72,7 @@ function onGlobalYearChange() {
 }
 
 // ==========================================================================
-// UTILITAS FORM & SINKRONISASI STATE -> SIDEBAR
+// UTILITAS FORM & SINKRONISASI STATE -> SIDEBAR (6 TAB)
 // ==========================================================================
 
 function setVal(id, val) {
@@ -87,71 +86,101 @@ function setChk(id, val) {
 }
 
 function loadAllFormsFromState() {
+    var tqm = state.tqm;
     var ruk = state.ruk;
     var rpkt = state.rpkTahunan;
     var rpkb = state.rpkBulanan;
     var prb = state.perubahanRpk;
 
-    // 1. RUK UMUM & BAB I
+    // 1. ANALISIS TQM (DOKUMEN 1: BAB I–IV)
+    setVal('tqmJudul', tqm.judul);
+    setVal('tqmSubjudul', tqm.subjudul);
+    setVal('tqmTanggal', tqm.tanggal);
+    setVal('tqmPenyusun', tqm.penyusun);
+
+    setChk('tqmShowCover', tqm.showCover);
+    setChk('tqmShowKop', tqm.showKop);
+    setChk('tqmShowPengesahan', tqm.showPengesahan);
+    setChk('tqmShowDaftarIsi', tqm.showDaftarIsi);
+    setChk('tqmShowRingkasan', tqm.showRingkasan);
+    setChk('tqmShowImplSection', tqm.showImplSection !== false);
+    setChk('tqmShowTtdAkhir', tqm.showTtdAkhir);
+    setChk('tqmShowTtdDinkes', tqm.showTtdDinkes);
+    setChk('tqmBabNewPage', tqm.babNewPage);
+    setChk('tqmShowFooter', tqm.showFooter);
+
+    var app = tqm.approvals || {};
+    setChk('tqmAppTema', app.tema !== false);
+    setChk('tqmAppAkar', app.akar !== false);
+    setChk('tqmAppPlan', app.planning !== false);
+    setChk('tqmAppEval', app.evaluasi !== false);
+    setChk('tqmAppSdca', app.sdca !== false);
+
+    setVal('tqmLatarBelakang', tqm.pendahuluan.latarBelakang);
+    setVal('tqmTujuan', tqm.pendahuluan.tujuan);
+    setVal('tqmVisiRegulasi', tqm.pendahuluan.visiRegulasi);
+    setVal('tqmProfilSingkat', tqm.pendahuluan.profilSingkat);
+
+    setVal('tqmOrientMasalah', normalizeOrientation(tqm.orientasi.masalah));
+    setVal('tqmUsgMethod', tqm.usg.method || 'usgf');
+    setVal('tqmUsgFormula', tqm.usg.formula || 'sum');
+    setVal('tqmOrientUsg', normalizeOrientation(tqm.orientasi.usg));
+
+    setVal('tqmRumusanMasalah', tqm.perumusan.rumusanMasalah);
+    setVal('tqmTemaPerbaikan', tqm.perumusan.temaPerbaikan);
+    setVal('tqmJudulPerbaikan', tqm.perumusan.judulPerbaikan);
+
+    setVal('tqmAkarMethod', tqm.akar.method || 'fishbone');
+    setVal('tqmOrientAkar', normalizeOrientation(tqm.orientasi.akar));
+    setVal('tqmAkarHead', tqm.akar.head);
+    setVal('tqmTreeDampak', tqm.akar.treeDampak);
+    updateAkarMethodUiLabels();
+
+    setChk('tqmVerifNeedTest', tqm.verifikasi.needTest);
+    setVal('tqmVerifMethod', tqm.verifikasi.method || 'lapangan');
+    setVal('tqmOrientVerif', normalizeOrientation(tqm.orientasi.verifikasi));
+    setVal('tqmKesimpulanAkar', tqm.verifikasi.kesimpulan);
+    var wmRow = document.getElementById('wrapVerifMethodRow');
+    if (wmRow) wmRow.style.display = tqm.verifikasi.needTest ? 'grid' : 'none';
+
+    setVal('tqmOrientSolusi', normalizeOrientation(tqm.orientasi.solusi));
+    setVal('tqmOrient5w2h', normalizeOrientation(tqm.orientasi.plan5w2h));
+
+    var ig = tqm.initialGoal || { smart: {} };
+    setVal('tqmGoalBaseline', ig.baselineNum);
+    setVal('tqmGoalTarget', ig.targetNum);
+    setVal('tqmGoalUnit', ig.unit || '%');
+    setVal('tqmGoalLabel', ig.labelIndikator || '');
+    setVal('tqmSmartS', (ig.smart && ig.smart.s) || '');
+    setVal('tqmSmartM', (ig.smart && ig.smart.m) || '');
+    setVal('tqmSmartA', (ig.smart && ig.smart.a) || '');
+    setVal('tqmSmartR', (ig.smart && ig.smart.r) || '');
+    setVal('tqmSmartT', (ig.smart && ig.smart.t) || '');
+    setVal('tqmSmartNarasi', ig.smartNarasi || '');
+    setVal('tqmPenutup', tqm.penutup || '');
+
+    // 2. IMPLEMENTASI TQM (dikelola oleh js-tqm-impl.js)
+    if (typeof loadImplFormsFromState === 'function') {
+        loadImplFormsFromState();
+    }
+
+    // 3. RUK (DOKUMEN 2)
     setVal('rukJudul', ruk.judul);
     setVal('rukSubjudul', ruk.subjudul);
     setVal('rukTanggal', ruk.tanggal);
     setVal('rukPenyusun', ruk.penyusun);
-
     setChk('rukShowCover', ruk.showCover);
     setChk('rukShowKop', ruk.showKop);
     setChk('rukShowPengesahan', ruk.showPengesahan);
     setChk('rukShowDaftarIsi', ruk.showDaftarIsi);
-    setChk('rukShowRingkasan', ruk.showRingkasan);
     setChk('rukShowTtdAkhir', ruk.showTtdAkhir);
     setChk('rukShowTtdDinkes', ruk.showTtdDinkes);
-    setChk('rukBabNewPage', ruk.babNewPage);
     setChk('rukShowFooter', ruk.showFooter);
+    setVal('rukPengantar', ruk.pengantar || '');
+    setVal('rukOrientMatrix', normalizeOrientation(ruk.orientasi || 'landscape'));
+    setVal('rukPenutup', ruk.penutup || '');
 
-    setVal('rukLatarBelakang', ruk.pendahuluan.latarBelakang);
-    setVal('rukTujuan', ruk.pendahuluan.tujuan);
-    setVal('rukVisiRegulasi', ruk.pendahuluan.visiRegulasi);
-    setVal('rukProfilSingkat', ruk.pendahuluan.profilSingkat);
-
-    // 2. RUK MASALAH & USG
-    setVal('rukOrientMasalah', normalizeOrientation(ruk.orientasi.masalah));
-    setVal('rukUsgMethod', ruk.usg.method || 'usgf');
-    setVal('rukUsgFormula', ruk.usg.formula || 'sum');
-    setVal('rukOrientUsg', normalizeOrientation(ruk.orientasi.usg));
-
-    // 3. RUK SMART, AKAR & VERIFIKASI
-    setVal('rukRumusanMasalah', ruk.perumusan.rumusanMasalah);
-    setVal('rukTemaPerbaikan', ruk.perumusan.temaPerbaikan);
-    setVal('rukJudulPerbaikan', ruk.perumusan.judulPerbaikan);
-    setVal('rukSmartS', ruk.perumusan.smart.s);
-    setVal('rukSmartM', ruk.perumusan.smart.m);
-    setVal('rukSmartA', ruk.perumusan.smart.a);
-    setVal('rukSmartR', ruk.perumusan.smart.r);
-    setVal('rukSmartT', ruk.perumusan.smart.t);
-    setVal('rukSmartNarasi', ruk.perumusan.smartNarasi);
-
-    setVal('rukAkarMethod', ruk.akar.method || 'fishbone');
-    setVal('rukOrientAkar', normalizeOrientation(ruk.orientasi.akar));
-    setVal('rukAkarHead', ruk.akar.head);
-    setVal('rukTreeDampak', ruk.akar.treeDampak);
-    updateAkarMethodUiLabels();
-
-    setChk('rukVerifNeedTest', ruk.verifikasi.needTest);
-    setVal('rukVerifMethod', ruk.verifikasi.method || 'lapangan');
-    setVal('rukOrientVerif', normalizeOrientation(ruk.orientasi.verifikasi));
-    setVal('rukKesimpulanAkar', ruk.verifikasi.kesimpulan);
-    var wmRow = document.getElementById('wrapVerifMethodRow');
-    if (wmRow) wmRow.style.display = ruk.verifikasi.needTest ? 'grid' : 'none';
-
-    // 4. RUK SOLUSI & 4W+2H
-    setVal('rukOrientSolusi', normalizeOrientation(ruk.orientasi.solusi));
-    setVal('rukOrient4w2h', normalizeOrientation(ruk.orientasi.plan4w2h));
-
-    // 5. RUK MATRIKS
-    setVal('rukOrientMatrix', normalizeOrientation(ruk.orientasi.matriks));
-    setVal('rukPenutup', ruk.penutup);
-
-    // 6. RPK TAHUNAN
+    // 4. RPK TAHUNAN (DOKUMEN 3)
     setVal('rpkThnJudul', rpkt.judul);
     setVal('rpkThnSubjudul', rpkt.subjudul);
     setVal('rpkThnTanggal', rpkt.tanggal);
@@ -164,9 +193,10 @@ function loadAllFormsFromState() {
     setChk('rpkThnShowTtdAkhir', rpkt.showTtdAkhir);
     setChk('rpkThnShowTtdDinkes', rpkt.showTtdDinkes);
     setChk('rpkThnShowFooter', rpkt.showFooter);
-    setVal('rpkThnPengantar', rpkt.pengantar);
+    setVal('rpkThnPengantar', rpkt.pengantar || '');
+    setVal('rpkThnPenutup', rpkt.penutup || '');
 
-    // 7. RPK BULANAN (DEFAULT: all_filled)
+    // 5. RPK BULANAN (DOKUMEN 4)
     var selM = parseInt(rpkb.selectedMonth, 10);
     if (isNaN(selM) || selM < 0 || selM > 11) selM = 0;
     rpkb.selectedMonth = selM;
@@ -177,11 +207,14 @@ function loadAllFormsFromState() {
     setVal('rpkBlnOrient', normalizeOrientation(rpkb.orientasi));
     setChk('rpkBlnShowCover', rpkb.showCover);
     setChk('rpkBlnShowKop', rpkb.showKop);
+    setChk('rpkBlnShowPengesahan', rpkb.showPengesahan);
+    setChk('rpkBlnShowDaftarIsi', rpkb.showDaftarIsi);
     setChk('rpkBlnShowTtdAkhir', rpkb.showTtdAkhir);
     setChk('rpkBlnShowFooter', rpkb.showFooter);
     setVal('rpkBlnCatatanLokmin', (rpkb.monthlyNotes && rpkb.monthlyNotes[selM]) || '');
+    setVal('rpkBlnPenutup', rpkb.penutup || '');
 
-    // 8. PERUBAHAN RPK BULANAN
+    // 6. PERUBAHAN RPK BULANAN (DOKUMEN 5)
     var selPM = parseInt(prb.selectedMonth, 10);
     if (isNaN(selPM) || selPM < 0 || selPM > 11) selPM = selM;
     prb.selectedMonth = selPM;
@@ -192,12 +225,16 @@ function loadAllFormsFromState() {
     setVal('perubOrient', normalizeOrientation(prb.orientasi));
     setChk('perubShowCover', prb.showCover);
     setChk('perubShowKop', prb.showKop);
+    setChk('perubShowPengesahan', prb.showPengesahan);
+    setChk('perubShowDaftarIsi', prb.showDaftarIsi);
     setChk('perubShowRekapBiaya', prb.showRekapBiaya);
     setChk('perubShowTtdAkhir', prb.showTtdAkhir);
     setChk('perubShowTtdDinkes', prb.showTtdDinkes);
     setChk('perubShowFooter', prb.showFooter);
-    setVal('perubDasar', prb.dasar);
+    setVal('perubDasar', prb.dasar || '');
+    setVal('perubPenutup', prb.penutup || '');
 
+    // Render seluruh builder dinamis
     renderPotensialBuilder();
     renderIdentifikasiBuilder();
     renderUsgBuilder();
@@ -205,13 +242,14 @@ function loadAllFormsFromState() {
     renderAkarBranchesBuilder();
     renderVerifikasiBuilder();
     renderSolusiBuilder();
-    render4W2HBuilder();
+    render5W2HBuilder();
     renderRukMatrixBuilder();
     renderRpkTahunanBuilder();
     renderRpkBulananBuilder();
     populatePerubahanSourceSelect();
     renderPerubahanBuilder();
 
+    renderDocLampiransBuilder('tqm');
     renderDocLampiransBuilder('ruk');
     renderDocLampiransBuilder('rpkTahunan');
     renderDocLampiransBuilder('rpkBulanan');
@@ -223,6 +261,12 @@ function loadAllFormsFromState() {
 }
 
 function updateFinancialDisplays() {
+    var implTotal = 0;
+    ((state.tqm && state.tqm.implementasi && state.tqm.implementasi.rows) || []).forEach(function (r) {
+        implTotal += (parseFloat(r.realisasiBiaya) || 0);
+    });
+    setVal('implTotalBiayaDisplay', formatRupiah(implTotal));
+
     var rukTotal = 0;
     (state.ruk.matriks || []).forEach(function (r) { rukTotal += computeRowAmount(r); });
     setVal('rukGrandTotalDisplay', formatRupiah(rukTotal));
@@ -250,6 +294,10 @@ function updateFinancialDisplays() {
 }
 
 function updatePipelineStatus() {
+    var planCnt = (state.tqm && state.tqm.plan5w2h) ? state.tqm.plan5w2h.length : 0;
+    var sdcaCnt = (state.tqm && state.tqm.standarBaru && state.tqm.standarBaru.rows) ? state.tqm.standarBaru.rows.length : 0;
+    var evalOk = (state.tqm && state.tqm.evaluasi && state.tqm.evaluasi.statusBerhasil);
+
     var rukRows = state.ruk.matriks || [];
     var rukFinalCnt = rukRows.filter(function (r) { return r.statusFinal === 'Disetujui Final'; }).length;
     var rpktCnt = (state.rpkTahunan.rows || []).length;
@@ -263,55 +311,59 @@ function updatePipelineStatus() {
     var selPM = state.perubahanRpk.selectedMonth || 0;
     var perubCnt = (state.perubahanRpk.monthsData && state.perubahanRpk.monthsData[selPM]) ? state.perubahanRpk.monthsData[selPM].length : 0;
 
-    var s1 = document.getElementById('pipeStatRuk');
-    var s2 = document.getElementById('pipeStatRpkThn');
-    var s3 = document.getElementById('pipeStatRpkBln');
-    var s4 = document.getElementById('pipeStatPerubahan');
-    if (s1) s1.textContent = rukFinalCnt + ' / ' + rukRows.length + ' Keg.';
-    if (s2) s2.textContent = rpktCnt + ' Keg.';
-    if (s3) s3.textContent = filledMonthsCnt + ' Bln Terisi';
-    if (s4) s4.textContent = perubCnt + ' (' + MONTH_SHORT[selPM] + ')';
+    var e0 = document.getElementById('pipeStatAnalisis');
+    var e1 = document.getElementById('pipeStatImpl');
+    var e2 = document.getElementById('pipeStatRuk');
+    var e3 = document.getElementById('pipeStatRpkThn');
+    var e4 = document.getElementById('pipeStatRpkBln');
+    var e5 = document.getElementById('pipeStatPerubahan');
+    if (e0) e0.textContent = planCnt + ' Plan 5W2H';
+    if (e1) e1.textContent = (evalOk ? (sdcaCnt + ' SDCA') : 'Belum Tuntas');
+    if (e2) e2.textContent = rukFinalCnt + ' / ' + rukRows.length + ' Keg.';
+    if (e3) e3.textContent = rpktCnt + ' Keg.';
+    if (e4) e4.textContent = filledMonthsCnt + ' Bln Terisi';
+    if (e5) e5.textContent = perubCnt + ' (' + MONTH_SHORT[selPM] + ')';
 
     var items = document.querySelectorAll('#pipelineStatusBox .pipeline-item');
-    var order = ['ruk', 'rpk_tahunan', 'rpk_bulanan', 'perubahan_rpk'];
+    var order = ['tqm_analisis', 'tqm_impl', 'ruk', 'rpk_tahunan', 'rpk_bulanan', 'perubahan_rpk'];
     for (var idx = 0; idx < items.length; idx++) {
         items[idx].classList.toggle('is-active', order[idx] === currentDocMode);
     }
 }
 
 // ==========================================================================
-// RUK SUB-TAB II: MASALAH POTENSIAL, IDENTIFIKASI & USG/USGF
+// TAB 1 — SUB-TAB II: MASALAH POTENSIAL, IDENTIFIKASI & USG/USGF
 // ==========================================================================
 
 function addMasalahPotensial() {
-    var idx = state.ruk.potensial.length;
-    state.ruk.potensial.push({
+    var idx = state.tqm.potensial.length;
+    state.tqm.potensial.push({
         id: nextUid('mp'), sumber: SUMBER_MASALAH_OPTS[2], klaster: '', uraian: '',
         target: '', capaian: '', gap: '', masukIdentifikasi: true
     });
     renderPotensialBuilder();
-    triggerPreviewRefresh('ruk-pot-' + idx);
+    triggerPreviewRefresh('tqm-pot-' + idx);
 }
 
 function removeMasalahPotensial(idx) {
-    state.ruk.potensial.splice(idx, 1);
+    state.tqm.potensial.splice(idx, 1);
     renderPotensialBuilder();
-    triggerPreviewRefresh('ruk-b2a');
+    triggerPreviewRefresh('tqm-b2a');
 }
 
 function moveMasalahPotensial(idx, delta) {
-    var arr = state.ruk.potensial;
+    var arr = state.tqm.potensial;
     var t = idx + delta;
     if (t < 0 || t >= arr.length) return;
     var tmp = arr[idx]; arr[idx] = arr[t]; arr[t] = tmp;
     renderPotensialBuilder();
-    triggerPreviewRefresh('ruk-pot-' + t);
+    triggerPreviewRefresh('tqm-pot-' + t);
 }
 
 function renderPotensialBuilder() {
-    var el = document.getElementById('rukPotensialContainer');
+    var el = document.getElementById('tqmPotensialContainer');
     if (!el) return;
-    var arr = state.ruk.potensial || [];
+    var arr = state.tqm.potensial || [];
     if (arr.length === 0) {
         el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada daftar masalah potensial. Tambah manual atau gunakan AI di atas.</div>';
         return;
@@ -329,7 +381,7 @@ function renderPotensialBuilder() {
         if (!matched && r.sumber) {
             optsHtml = '<option value="' + escapeHtml(r.sumber) + '" selected>' + escapeHtml(r.sumber) + '</option>' + optsHtml;
         }
-        var anc = 'ruk-pot-' + i;
+        var anc = 'tqm-pot-' + i;
         html += '<div class="builder-item-white">';
         html += '<div class="builder-item-header"><span>Potensial #' + (i + 1) + '</span><div class="builder-actions">';
         if (i > 0) html += '<button type="button" class="btn btn-xs btn-ghost" onclick="moveMasalahPotensial(' + i + ',-1)"><i class="fa-solid fa-arrow-up"></i></button>';
@@ -337,29 +389,29 @@ function renderPotensialBuilder() {
         html += '<button type="button" class="btn btn-xs btn-danger" onclick="removeMasalahPotensial(' + i + ')"><i class="fa-solid fa-trash"></i></button></div></div>';
 
         html += '<div class="form-row" style="margin-bottom:5px;">' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Sumber Data</label><select onchange="state.ruk.potensial[' + i + '].sumber=this.value; triggerPreviewRefresh(\'' + anc + '\')">' + optsHtml + '</select></div>' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Klaster / Unit</label><input type="text" value="' + escapeHtml(r.klaster) + '" oninput="state.ruk.potensial[' + i + '].klaster=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>Sumber Data</label><select onchange="state.tqm.potensial[' + i + '].sumber=this.value; triggerPreviewRefresh(\'' + anc + '\')">' + optsHtml + '</select></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>Klaster / Unit</label><input type="text" value="' + escapeHtml(r.klaster) + '" oninput="state.tqm.potensial[' + i + '].klaster=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
         '</div>';
-        html += '<div class="form-group" style="margin-bottom:5px;"><label>Uraian Masalah Potensial</label><textarea rows="2" oninput="state.ruk.potensial[' + i + '].uraian=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.uraian) + '</textarea></div>';
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>Uraian Masalah Potensial</label><textarea rows="2" oninput="state.tqm.potensial[' + i + '].uraian=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.uraian) + '</textarea></div>';
         html += '<div class="form-row-3" style="margin-bottom:5px;">' +
-            '<div><label style="font-size:0.67rem;font-weight:600;">Target</label><input type="text" value="' + escapeHtml(r.target) + '" oninput="state.ruk.potensial[' + i + '].target=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div><label style="font-size:0.67rem;font-weight:600;">Capaian</label><input type="text" value="' + escapeHtml(r.capaian) + '" oninput="state.ruk.potensial[' + i + '].capaian=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div><label style="font-size:0.67rem;font-weight:600;">Gap</label><input type="text" value="' + escapeHtml(r.gap) + '" oninput="state.ruk.potensial[' + i + '].gap=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div><label style="font-size:0.67rem;font-weight:600;">Target</label><input type="text" value="' + escapeHtml(r.target) + '" oninput="state.tqm.potensial[' + i + '].target=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div><label style="font-size:0.67rem;font-weight:600;">Capaian</label><input type="text" value="' + escapeHtml(r.capaian) + '" oninput="state.tqm.potensial[' + i + '].capaian=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div><label style="font-size:0.67rem;font-weight:600;">Gap</label><input type="text" value="' + escapeHtml(r.gap) + '" oninput="state.tqm.potensial[' + i + '].gap=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
         '</div>';
-        html += '<label class="check-option"><input type="checkbox"' + (r.masukIdentifikasi ? ' checked' : '') + ' onchange="state.ruk.potensial[' + i + '].masukIdentifikasi=this.checked; triggerPreviewRefresh(\'' + anc + '\')"><span>Masuk Tahap Identifikasi &amp; Prioritas USG/USGF</span></label>';
+        html += '<label class="check-option"><input type="checkbox"' + (r.masukIdentifikasi ? ' checked' : '') + ' onchange="state.tqm.potensial[' + i + '].masukIdentifikasi=this.checked; triggerPreviewRefresh(\'' + anc + '\')"><span>Masuk Tahap Identifikasi &amp; Prioritas USG/USGF</span></label>';
         html += '</div>';
     }
     el.innerHTML = html;
 }
 
 function syncIdentifikasiFromPotensial() {
-    var selected = (state.ruk.potensial || []).filter(function (p) { return p.masukIdentifikasi && (p.uraian || '').trim(); });
+    var selected = (state.tqm.potensial || []).filter(function (p) { return p.masukIdentifikasi && (p.uraian || '').trim(); });
     if (selected.length === 0) {
         alert('Tidak ada masalah potensial yang dicentang untuk masuk Identifikasi.');
         return;
     }
     if (!confirm('Tarik ' + selected.length + ' masalah potensial terpilih ke tabel Identifikasi Masalah?')) return;
-    state.ruk.identifikasi = selected.map(function (p) {
+    state.tqm.identifikasi = selected.map(function (p) {
         return {
             id: nextUid('im'), potensialId: p.id, sumber: p.sumber || '', klaster: p.klaster || '',
             masalah: p.uraian || '', target: p.target || '-', capaian: p.capaian || '-', gap: p.gap || '-',
@@ -367,28 +419,28 @@ function syncIdentifikasiFromPotensial() {
         };
     });
     renderIdentifikasiBuilder();
-    triggerPreviewRefresh('ruk-b2b');
+    triggerPreviewRefresh('tqm-b2b');
 }
 
 function addIdentifikasiMasalah() {
-    var idx = state.ruk.identifikasi.length;
-    state.ruk.identifikasi.push({
+    var idx = state.tqm.identifikasi.length;
+    state.tqm.identifikasi.push({
         id: nextUid('im'), potensialId: '', sumber: 'Mutu / INM', klaster: '', masalah: '', target: '', capaian: '', gap: '', dampak: ''
     });
     renderIdentifikasiBuilder();
-    triggerPreviewRefresh('ruk-ident-' + idx);
+    triggerPreviewRefresh('tqm-ident-' + idx);
 }
 
 function removeIdentifikasiMasalah(idx) {
-    state.ruk.identifikasi.splice(idx, 1);
+    state.tqm.identifikasi.splice(idx, 1);
     renderIdentifikasiBuilder();
-    triggerPreviewRefresh('ruk-b2b');
+    triggerPreviewRefresh('tqm-b2b');
 }
 
 function renderIdentifikasiBuilder() {
-    var el = document.getElementById('rukIdentifikasiContainer');
+    var el = document.getElementById('tqmIdentifikasiContainer');
     if (!el) return;
-    var arr = state.ruk.identifikasi || [];
+    var arr = state.tqm.identifikasi || [];
     if (arr.length === 0) {
         el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada identifikasi masalah. Klik "Tarik Potensial".</div>';
         return;
@@ -396,40 +448,40 @@ function renderIdentifikasiBuilder() {
     var html = '';
     for (var i = 0; i < arr.length; i++) {
         var r = arr[i];
-        var anc = 'ruk-ident-' + i;
+        var anc = 'tqm-ident-' + i;
         html += '<div class="builder-item-white">';
         html += '<div class="builder-item-header"><span>Identifikasi #' + (i + 1) + '</span><button type="button" class="btn btn-xs btn-danger" onclick="removeIdentifikasiMasalah(' + i + ')"><i class="fa-solid fa-trash"></i></button></div>';
         html += '<div class="form-row" style="margin-bottom:5px;">' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Sumber</label><input type="text" value="' + escapeHtml(r.sumber) + '" oninput="state.ruk.identifikasi[' + i + '].sumber=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Klaster / Unit</label><input type="text" value="' + escapeHtml(r.klaster) + '" oninput="state.ruk.identifikasi[' + i + '].klaster=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>Sumber</label><input type="text" value="' + escapeHtml(r.sumber) + '" oninput="state.tqm.identifikasi[' + i + '].sumber=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>Klaster / Unit</label><input type="text" value="' + escapeHtml(r.klaster) + '" oninput="state.tqm.identifikasi[' + i + '].klaster=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
         '</div>';
-        html += '<div class="form-group" style="margin-bottom:5px;"><label>Pernyataan Masalah Teridentifikasi</label><textarea rows="2" oninput="state.ruk.identifikasi[' + i + '].masalah=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.masalah) + '</textarea></div>';
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>Pernyataan Masalah Teridentifikasi</label><textarea rows="2" oninput="state.tqm.identifikasi[' + i + '].masalah=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.masalah) + '</textarea></div>';
         html += '<div class="form-row-3" style="margin-bottom:5px;">' +
-            '<div><label style="font-size:0.67rem;font-weight:600;">Target</label><input type="text" value="' + escapeHtml(r.target) + '" oninput="state.ruk.identifikasi[' + i + '].target=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div><label style="font-size:0.67rem;font-weight:600;">Capaian</label><input type="text" value="' + escapeHtml(r.capaian) + '" oninput="state.ruk.identifikasi[' + i + '].capaian=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div><label style="font-size:0.67rem;font-weight:600;">Gap</label><input type="text" value="' + escapeHtml(r.gap) + '" oninput="state.ruk.identifikasi[' + i + '].gap=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div><label style="font-size:0.67rem;font-weight:600;">Target</label><input type="text" value="' + escapeHtml(r.target) + '" oninput="state.tqm.identifikasi[' + i + '].target=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div><label style="font-size:0.67rem;font-weight:600;">Capaian</label><input type="text" value="' + escapeHtml(r.capaian) + '" oninput="state.tqm.identifikasi[' + i + '].capaian=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div><label style="font-size:0.67rem;font-weight:600;">Gap</label><input type="text" value="' + escapeHtml(r.gap) + '" oninput="state.tqm.identifikasi[' + i + '].gap=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
         '</div>';
-        html += '<div class="form-group" style="margin-bottom:0;"><label>Dampak Jika Tidak Ditangani</label><input type="text" value="' + escapeHtml(r.dampak) + '" oninput="state.ruk.identifikasi[' + i + '].dampak=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
+        html += '<div class="form-group" style="margin-bottom:0;"><label>Dampak Jika Tidak Ditangani</label><input type="text" value="' + escapeHtml(r.dampak) + '" oninput="state.tqm.identifikasi[' + i + '].dampak=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
         html += '</div>';
     }
     el.innerHTML = html;
 }
 
 function setUsgMethod(val) {
-    state.ruk.usg.method = (val === 'usg') ? 'usg' : 'usgf';
+    state.tqm.usg.method = (val === 'usg') ? 'usg' : 'usgf';
     renderUsgBuilder();
     updateRank1Banner();
-    triggerPreviewRefresh('ruk-b2c');
+    triggerPreviewRefresh('tqm-b2c');
 }
 
 function syncUsgFromIdentifikasi() {
-    var src = state.ruk.identifikasi || [];
+    var src = state.tqm.identifikasi || [];
     if (src.length === 0) {
         alert('Daftar Identifikasi Masalah masih kosong.');
         return;
     }
     if (!confirm('Tarik ' + src.length + ' masalah dari Identifikasi ke Matriks Prioritas USG/USGF? Setelah ditarik, Anda dapat mengisi skor manual atau klik "AI Hitung USG/F".')) return;
-    state.ruk.usg.rows = src.map(function (im) {
+    state.tqm.usg.rows = src.map(function (im) {
         return {
             id: nextUid('usg'), identId: im.id, klaster: im.klaster || '',
             masalah: (im.masalah || '') + (im.capaian && im.target ? ' (' + im.capaian + ' vs ' + im.target + ')' : ''),
@@ -438,30 +490,30 @@ function syncUsgFromIdentifikasi() {
     });
     renderUsgBuilder();
     updateRank1Banner();
-    triggerPreviewRefresh('ruk-b2c');
+    triggerPreviewRefresh('tqm-b2c');
 }
 
 function addUsgRow() {
-    var idx = state.ruk.usg.rows.length;
-    state.ruk.usg.rows.push({ id: nextUid('usg'), identId: '', klaster: '', masalah: '', u: 4, s: 4, g: 4, f: 4, keterangan: '' });
+    var idx = state.tqm.usg.rows.length;
+    state.tqm.usg.rows.push({ id: nextUid('usg'), identId: '', klaster: '', masalah: '', u: 4, s: 4, g: 4, f: 4, keterangan: '' });
     renderUsgBuilder();
     updateRank1Banner();
-    triggerPreviewRefresh('ruk-usg-' + idx);
+    triggerPreviewRefresh('tqm-usg-' + idx);
 }
 
 function removeUsgRow(idx) {
-    state.ruk.usg.rows.splice(idx, 1);
+    state.tqm.usg.rows.splice(idx, 1);
     renderUsgBuilder();
     updateRank1Banner();
-    triggerPreviewRefresh('ruk-b2c');
+    triggerPreviewRefresh('tqm-b2c');
 }
 
 function updateUsgScoreField(idx, field, val) {
-    var row = state.ruk.usg.rows[idx];
+    var row = state.tqm.usg.rows[idx];
     if (!row) return;
     row[field] = clampScore(val);
-    var meta = getUsgRankedMeta(state.ruk.usg);
-    for (var i = 0; i < state.ruk.usg.rows.length; i++) {
+    var meta = getUsgRankedMeta(state.tqm.usg);
+    for (var i = 0; i < state.tqm.usg.rows.length; i++) {
         var pill = document.getElementById('usgPill_' + i);
         if (pill) {
             var rk = meta.rankByIdx[i];
@@ -470,13 +522,13 @@ function updateUsgScoreField(idx, field, val) {
         }
     }
     updateRank1Banner();
-    triggerPreviewRefresh('ruk-usg-' + idx);
+    triggerPreviewRefresh('tqm-usg-' + idx);
 }
 
 function renderUsgBuilder() {
-    var el = document.getElementById('rukUsgContainer');
+    var el = document.getElementById('tqmUsgContainer');
     if (!el) return;
-    var usg = state.ruk.usg;
+    var usg = state.tqm.usg;
     var rows = usg.rows || [];
     var isUsgf = (usg.method === 'usgf');
     var meta = getUsgRankedMeta(usg);
@@ -491,7 +543,7 @@ function renderUsgBuilder() {
         var r = rows[i];
         var rk = meta.rankByIdx[i];
         var sc = meta.scoreByIdx[i];
-        var anc = 'ruk-usg-' + i;
+        var anc = 'tqm-usg-' + i;
         html += '<div class="builder-item-white">';
         html += '<div class="builder-item-header">' +
             '<span>Masalah #' + (i + 1) + '</span>' +
@@ -499,8 +551,8 @@ function renderUsgBuilder() {
                 '<span id="usgPill_' + i + '" class="score-total-pill' + (rk === 1 ? ' is-top' : '') + '">Skor: ' + sc + ' | Rank #' + rk + '</span>' +
                 '<button type="button" class="btn btn-xs btn-danger" onclick="removeUsgRow(' + i + ')"><i class="fa-solid fa-trash"></i></button>' +
             '</div></div>';
-        html += '<div class="form-group" style="margin-bottom:5px;"><label>Klaster / Unit</label><input type="text" value="' + escapeHtml(r.klaster) + '" oninput="state.ruk.usg.rows[' + i + '].klaster=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
-        html += '<div class="form-group" style="margin-bottom:5px;"><label>Uraian Masalah</label><textarea rows="2" oninput="state.ruk.usg.rows[' + i + '].masalah=this.value; updateRank1Banner(); schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.masalah) + '</textarea></div>';
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>Klaster / Unit</label><input type="text" value="' + escapeHtml(r.klaster) + '" oninput="state.tqm.usg.rows[' + i + '].klaster=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>Uraian Masalah</label><textarea rows="2" oninput="state.tqm.usg.rows[' + i + '].masalah=this.value; updateRank1Banner(); schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.masalah) + '</textarea></div>';
 
         html += '<div class="' + (isUsgf ? 'score-grid-4' : 'form-row-3') + '">' +
             '<div class="score-box"><label>U (1–5)</label><input type="number" min="1" max="5" value="' + clampScore(r.u) + '" oninput="updateUsgScoreField(' + i + ',\'u\',this.value)"></div>' +
@@ -509,51 +561,51 @@ function renderUsgBuilder() {
             (isUsgf ? '<div class="score-box"><label>F (1–5)</label><input type="number" min="1" max="5" value="' + clampScore(r.f) + '" oninput="updateUsgScoreField(' + i + ',\'f\',this.value)"></div>' : '') +
         '</div>';
 
-        html += '<div class="form-group" style="margin-top:5px; margin-bottom:0;"><label>Justifikasi Skoring</label><input type="text" value="' + escapeHtml(r.keterangan) + '" oninput="state.ruk.usg.rows[' + i + '].keterangan=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
+        html += '<div class="form-group" style="margin-top:5px; margin-bottom:0;"><label>Justifikasi Skoring</label><input type="text" value="' + escapeHtml(r.keterangan) + '" oninput="state.tqm.usg.rows[' + i + '].keterangan=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
         html += '</div>';
     }
     el.innerHTML = html;
 }
 
 // ==========================================================================
-// RUK SUB-TAB III: RANK #1 -> SMART -> 1 METODE AKAR (5 WHYS) -> VERIFIKASI
+// TAB 1 — SUB-TAB III: TEMA, 1 METODE AKAR (5 WHYS) & VERIFIKASI PIE CHART
 // ==========================================================================
 
 function updateRank1Banner() {
-    var el = document.getElementById('rukRank1Banner');
+    var el = document.getElementById('tqmRank1Banner');
     if (!el) return;
-    var meta = getUsgRankedMeta(state.ruk.usg);
+    var meta = getUsgRankedMeta(state.tqm.usg);
     if (meta.topIdx < 0) {
         el.innerHTML = '<strong>Peringkat #1 belum tersedia.</strong> Isi Matriks USG/USGF di Sub-Tab II terlebih dahulu.';
         return;
     }
-    var top = state.ruk.usg.rows[meta.topIdx];
-    var mLbl = state.ruk.usg.method === 'usgf' ? 'USGF' : 'USG';
+    var top = state.tqm.usg.rows[meta.topIdx];
+    var mLbl = state.tqm.usg.method === 'usgf' ? 'USGF' : 'USG';
     el.innerHTML = '<strong><i class="fa-solid fa-crown"></i> Peringkat #1 ' + mLbl + ' (Skor ' + meta.scoreByIdx[meta.topIdx] + '):</strong> ' + escapeHtml(top.masalah);
 }
 
 function pullTopUsgToPerumusan() {
-    var meta = getUsgRankedMeta(state.ruk.usg);
+    var meta = getUsgRankedMeta(state.tqm.usg);
     if (meta.topIdx < 0) {
         alert('Matriks USG/USGF masih kosong.');
         return;
     }
-    var top = state.ruk.usg.rows[meta.topIdx];
+    var top = state.tqm.usg.rows[meta.topIdx];
     var yrData = getBaseDataYear();
-    state.ruk.perumusan.usgTopId = top.id;
-    state.ruk.perumusan.rumusanMasalah =
+    state.tqm.perumusan.usgTopId = top.id;
+    state.tqm.perumusan.rumusanMasalah =
         top.masalah + ' pada unit ' + (top.klaster || 'UPTD Puskesmas') + ' Tahun ' + yrData +
-        ' (Peringkat #1 ' + (state.ruk.usg.method === 'usgf' ? 'USGF' : 'USG') + ' dengan skor ' + meta.scoreByIdx[meta.topIdx] + ').';
-    state.ruk.akar.head = top.masalah.slice(0, 80);
+        ' (Peringkat #1 ' + (state.tqm.usg.method === 'usgf' ? 'USGF' : 'USG') + ' dengan skor ' + meta.scoreByIdx[meta.topIdx] + ').';
+    state.tqm.akar.head = top.masalah.slice(0, 80);
 
-    setVal('rukRumusanMasalah', state.ruk.perumusan.rumusanMasalah);
-    setVal('rukAkarHead', state.ruk.akar.head);
+    setVal('tqmRumusanMasalah', state.tqm.perumusan.rumusanMasalah);
+    setVal('tqmAkarHead', state.tqm.akar.head);
     updateRank1Banner();
-    triggerPreviewRefresh('ruk-b3a');
+    triggerPreviewRefresh('tqm-b3a');
 }
 
 function updateAkarMethodUiLabels() {
-    var m = state.ruk.akar.method || 'fishbone';
+    var m = state.tqm.akar.method || 'fishbone';
     var lbl = document.getElementById('lblAkarHead');
     var treeWrap = document.getElementById('wrapTreeDampak');
     if (m === 'fishbone') {
@@ -570,33 +622,33 @@ function updateAkarMethodUiLabels() {
 
 function setAkarMethod(val) {
     if (val !== 'fishbone' && val !== 'tree' && val !== 'rca') val = 'fishbone';
-    state.ruk.akar.method = val;
+    state.tqm.akar.method = val;
     updateAkarMethodUiLabels();
     renderAkarBranchesBuilder();
-    triggerPreviewRefresh('ruk-b3c');
+    triggerPreviewRefresh('tqm-b3b');
 }
 
 function addAkarBranch() {
-    var m = state.ruk.akar.method || 'fishbone';
+    var m = state.tqm.akar.method || 'fishbone';
     var defCat = (m === 'fishbone') ? 'Method' : (m === 'tree' ? 'Penyebab Langsung' : 'Faktor Kontributor');
-    var code = assignAutoBranchCode(state.ruk.akar.branches, m, defCat);
-    var idx = state.ruk.akar.branches.length;
-    state.ruk.akar.branches.push({
+    var code = assignAutoBranchCode(state.tqm.akar.branches, m, defCat);
+    var idx = state.tqm.akar.branches.length;
+    state.tqm.akar.branches.push({
         id: nextUid('br'), kode: code, kategori: defCat, faktor: '',
         w1: '', w2: '', w3: '', w4: '', w5: ''
     });
     renderAkarBranchesBuilder();
-    triggerPreviewRefresh('ruk-akar-' + idx);
+    triggerPreviewRefresh('tqm-akar-' + idx);
 }
 
 function removeAkarBranch(idx) {
-    state.ruk.akar.branches.splice(idx, 1);
+    state.tqm.akar.branches.splice(idx, 1);
     renderAkarBranchesBuilder();
-    triggerPreviewRefresh('ruk-b3c');
+    triggerPreviewRefresh('tqm-b3b');
 }
 
 function updateAkarWhyInput(idx, field, val) {
-    var br = state.ruk.akar.branches[idx];
+    var br = state.tqm.akar.branches[idx];
     if (!br) return;
     br[field] = val;
     var deep = getBranchDeepestWhy(br);
@@ -604,16 +656,16 @@ function updateAkarWhyInput(idx, field, val) {
     if (prevEl) {
         prevEl.innerHTML = '<strong>Duri Terkecil (Why ' + (deep.level || '-') + ' — Diduga Dominan [' + escapeHtml(br.kode) + ']):</strong> ' + escapeHtml(deep.text || 'Belum diisi');
     }
-    schedulePreviewUpdate('ruk-akar-' + idx);
+    schedulePreviewUpdate('tqm-akar-' + idx);
 }
 
 function renderAkarBranchesBuilder() {
-    var el = document.getElementById('rukAkarBranchesContainer');
+    var el = document.getElementById('tqmAkarBranchesContainer');
     if (!el) return;
-    var m = state.ruk.akar.method || 'fishbone';
-    var branches = state.ruk.akar.branches || [];
+    var m = state.tqm.akar.method || 'fishbone';
+    var branches = state.tqm.akar.branches || [];
     if (branches.length === 0) {
-        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada cabang analisis akar penyebab. Klik "+ Tambah Cabang Pendalaman 5 Whys" atau gunakan tombol AI.</div>';
+        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada cabang analisis akar penyebab. Klik "+ Tambah Cabang" atau "AI Gali 5 Whys".</div>';
         return;
     }
 
@@ -621,7 +673,7 @@ function renderAkarBranchesBuilder() {
     for (var i = 0; i < branches.length; i++) {
         var br = branches[i];
         var deep = getBranchDeepestWhy(br);
-        var anc = 'ruk-akar-' + i;
+        var anc = 'tqm-akar-' + i;
 
         html += '<div class="akar-branch-card">';
         html += '<div class="builder-item-header">' +
@@ -633,14 +685,14 @@ function renderAkarBranchesBuilder() {
                 return '<option value="' + c + '"' + (br.kategori === c ? ' selected' : '') + '>' + c + '</option>';
             }).join('');
             html += '<div class="form-row" style="margin-bottom:5px;">' +
-                '<div class="form-group" style="margin-bottom:0;"><label>Kategori 5M+1E (Duri Besar)</label><select onchange="state.ruk.akar.branches[' + i + '].kategori=this.value; triggerPreviewRefresh(\'' + anc + '\')">' + catOpts + '</select></div>' +
-                '<div class="form-group" style="margin-bottom:0;"><label>Kode Duri Terkecil</label><input type="text" value="' + escapeHtml(br.kode) + '" oninput="state.ruk.akar.branches[' + i + '].kode=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+                '<div class="form-group" style="margin-bottom:0;"><label>Kategori 5M+1E (Duri Besar)</label><select onchange="state.tqm.akar.branches[' + i + '].kategori=this.value; triggerPreviewRefresh(\'' + anc + '\')">' + catOpts + '</select></div>' +
+                '<div class="form-group" style="margin-bottom:0;"><label>Kode Duri Terkecil</label><input type="text" value="' + escapeHtml(br.kode) + '" oninput="state.tqm.akar.branches[' + i + '].kode=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
             '</div>';
         } else {
             var lblKat = (m === 'tree') ? 'Penyebab Langsung (Cabang Akar)' : 'Faktor Kontributor (RCA)';
             html += '<div class="form-row" style="margin-bottom:5px;">' +
-                '<div class="form-group" style="margin-bottom:0;"><label>' + lblKat + '</label><input type="text" value="' + escapeHtml(br.faktor || br.kategori || '') + '" oninput="state.ruk.akar.branches[' + i + '].faktor=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-                '<div class="form-group" style="margin-bottom:0;"><label>Kode Akar</label><input type="text" value="' + escapeHtml(br.kode) + '" oninput="state.ruk.akar.branches[' + i + '].kode=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+                '<div class="form-group" style="margin-bottom:0;"><label>' + lblKat + '</label><input type="text" value="' + escapeHtml(br.faktor || br.kategori || '') + '" oninput="state.tqm.akar.branches[' + i + '].faktor=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+                '<div class="form-group" style="margin-bottom:0;"><label>Kode Akar</label><input type="text" value="' + escapeHtml(br.kode) + '" oninput="state.tqm.akar.branches[' + i + '].kode=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
             '</div>';
         }
 
@@ -649,7 +701,7 @@ function renderAkarBranchesBuilder() {
             var isDeepest = (deep.level === w);
             html += '<div class="why-step-row">' +
                 '<div class="why-step-lbl' + (isDeepest ? ' is-deepest' : '') + '">Why ' + w + '</div>' +
-                '<input type="text" value="' + escapeHtml(br[fld] || '') + '" placeholder="Mengapa ke-' + w + (w === 1 ? ' (gejala cabang)...' : (w === 5 ? ' (duri terkecil / akar terdalam)...' : '...')) + '" oninput="updateAkarWhyInput(' + i + ',\'' + fld + '\',this.value)">' +
+                '<input type="text" value="' + escapeHtml(br[fld] || '') + '" placeholder="Mengapa ke-' + w + (w === 1 ? ' (duri besar / pangkal)...' : (w === 5 ? ' (duri terkecil / akar terdalam)...' : '...')) + '" oninput="updateAkarWhyInput(' + i + ',\'' + fld + '\',this.value)">' +
             '</div>';
         }
 
@@ -661,79 +713,120 @@ function renderAkarBranchesBuilder() {
     el.innerHTML = html;
 }
 
-// TAHAP 6: VERIFIKASI AKAR PENYEBAB DIDUGA DOMINAN
+// TAHAP 6: VERIFIKASI AKAR DOMINAN & PROPORSI PIE CHART (100%)
+
+function updatePieProporsiBadge() {
+    var badge = document.getElementById('pieProporsiTotalBadge');
+    if (!badge) return;
+    var pd = getDominanProporsiData(state.tqm.verifikasi.rows);
+    var isExact = Math.abs(pd.rawSum - 100) < 0.2;
+    badge.textContent = 'Total Proporsi Dominan: ' + formatNumberID(pd.rawSum) + '% (' + pd.slices.length + ' Akar)';
+    badge.className = 'status-chip ' + (isExact ? 'is-final' : 'is-draft');
+}
+
+function normalizeDominanProporsi() {
+    var rows = state.tqm.verifikasi.rows || [];
+    var doms = rows.filter(function (r) { return !!r.terbuktiDominan; });
+    if (doms.length === 0) return;
+
+    var rawSum = 0;
+    for (var i = 0; i < doms.length; i++) rawSum += Math.max(0, parseFloat(doms[i].proporsi) || 0);
+
+    var acc = 0;
+    for (var j = 0; j < doms.length; j++) {
+        if (j === doms.length - 1) {
+            doms[j].proporsi = Math.max(0, Math.round((100 - acc) * 10) / 10);
+        } else {
+            var val = rawSum > 0
+                ? Math.round(((Math.max(0, parseFloat(doms[j].proporsi) || 0) / rawSum) * 100) * 10) / 10
+                : Math.round((100 / doms.length) * 10) / 10;
+            doms[j].proporsi = val;
+            acc += val;
+        }
+    }
+    for (var k = 0; k < rows.length; k++) {
+        if (!rows[k].terbuktiDominan) rows[k].proporsi = 0;
+    }
+    renderVerifikasiBuilder();
+    triggerPreviewRefresh('tqm-pie-akar');
+}
 
 function setVerifNeedTest(checked) {
-    state.ruk.verifikasi.needTest = !!checked;
+    state.tqm.verifikasi.needTest = !!checked;
     var wmRow = document.getElementById('wrapVerifMethodRow');
-    if (wmRow) wmRow.style.display = state.ruk.verifikasi.needTest ? 'grid' : 'none';
+    if (wmRow) wmRow.style.display = state.tqm.verifikasi.needTest ? 'grid' : 'none';
     renderVerifikasiBuilder();
-    triggerPreviewRefresh('ruk-b3d');
+    triggerPreviewRefresh('tqm-b3c');
 }
 
 function setVerifMethod(val) {
     var m = (val === 'korelasi') ? 'korelasi' : 'lapangan';
-    state.ruk.verifikasi.method = m;
+    state.tqm.verifikasi.method = m;
     var opts = VERIF_KESIMPULAN_OPTS[m];
-    var rows = state.ruk.verifikasi.rows || [];
+    var rows = state.tqm.verifikasi.rows || [];
     for (var i = 0; i < rows.length; i++) {
         rows[i].kesimpulan = rows[i].terbuktiDominan ? opts[0] : opts[1];
     }
     renderVerifikasiBuilder();
-    triggerPreviewRefresh('ruk-b3d');
+    triggerPreviewRefresh('tqm-b3c');
 }
 
 function syncVerifikasiFromAkar() {
-    var branches = state.ruk.akar.branches || [];
+    var branches = state.tqm.akar.branches || [];
     if (branches.length === 0) {
         alert('Belum ada cabang analisis akar penyebab di Tahap 5.');
         return;
     }
-    var m = state.ruk.verifikasi.method || 'lapangan';
+    var m = state.tqm.verifikasi.method || 'lapangan';
     var defPos = VERIF_KESIMPULAN_OPTS[m][0];
 
     var existingByBranch = {};
-    (state.ruk.verifikasi.rows || []).forEach(function (vr) {
+    (state.tqm.verifikasi.rows || []).forEach(function (vr) {
         if (vr.branchId) existingByBranch[vr.branchId] = vr;
     });
 
-    state.ruk.verifikasi.rows = branches.map(function (br) {
+    var defWeight = Math.round((100 / branches.length) * 10) / 10;
+    state.tqm.verifikasi.rows = branches.map(function (br) {
         var deep = getBranchDeepestWhy(br);
         var prev = existingByBranch[br.id];
         return {
             id: prev ? prev.id : nextUid('vf'),
             branchId: br.id,
             kode: br.kode || '',
-            kategori: (state.ruk.akar.method === 'fishbone') ? (br.kategori || 'Method') : (br.faktor || br.kategori || '-'),
+            kategori: (state.tqm.akar.method === 'fishbone') ? (br.kategori || 'Method') : (br.faktor || br.kategori || '-'),
             penyebabDiduga: deep.text || '(Belum diisi di Tahap 5)',
             kesimpulan: prev ? prev.kesimpulan : defPos,
             faktaGap: prev ? prev.faktaGap : '',
-            terbuktiDominan: prev ? !!prev.terbuktiDominan : true
+            terbuktiDominan: prev ? !!prev.terbuktiDominan : true,
+            proporsi: prev ? (parseFloat(prev.proporsi) || 0) : defWeight
         };
     });
 
-    renderVerifikasiBuilder();
+    normalizeDominanProporsi();
     renderSolusiCoverageBox();
-    triggerPreviewRefresh('ruk-b3d');
+    triggerPreviewRefresh('tqm-b3c');
 }
 
 function onVerifKesimpulanChange(idx, val) {
-    var r = state.ruk.verifikasi.rows[idx];
+    var r = state.tqm.verifikasi.rows[idx];
     if (!r) return;
     r.kesimpulan = val;
     r.terbuktiDominan = (val === 'Terbukti di Lapangan' || val === 'Ada Korelasi');
+    if (!r.terbuktiDominan) r.proporsi = 0;
+    else if (!r.proporsi) r.proporsi = 20;
     renderVerifikasiBuilder();
     renderSolusiCoverageBox();
-    triggerPreviewRefresh('ruk-verif-' + idx);
+    triggerPreviewRefresh('tqm-verif-' + idx);
 }
 
 function renderVerifikasiBuilder() {
-    var el = document.getElementById('rukVerifikasiContainer');
+    updatePieProporsiBadge();
+    var el = document.getElementById('tqmVerifikasiContainer');
     if (!el) return;
-    var vf = state.ruk.verifikasi;
+    var vf = state.tqm.verifikasi;
     var rows = vf.rows || [];
     if (rows.length === 0) {
-        el.innerHTML = '<div class="help-text" style="font-style:italic;">Klik "Tarik Duri Terkecil" untuk menarik otomatis ujung terdalam 5 Whys dari Tahap 5.</div>';
+        el.innerHTML = '<div class="help-text" style="font-style:italic;">Klik "Tarik Duri Terkecil" untuk menarik ujung terdalam 5 Whys dari Tahap 5.</div>';
         return;
     }
 
@@ -743,9 +836,9 @@ function renderVerifikasiBuilder() {
 
     for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
-        var anc = 'ruk-verif-' + i;
+        var anc = 'tqm-verif-' + i;
         var chipCls = r.terbuktiDominan ? 'is-final' : 'is-tunda';
-        var chipTxt = r.terbuktiDominan ? 'Terpilih Dominan' : 'Tidak Dominan';
+        var chipTxt = r.terbuktiDominan ? 'Terbukti Dominan' : 'Tidak Dominan';
 
         html += '<div class="builder-item-white">';
         html += '<div class="builder-item-header">' +
@@ -753,18 +846,23 @@ function renderVerifikasiBuilder() {
             '<span class="status-chip ' + chipCls + '">' + chipTxt + '</span></div>';
 
         html += '<div class="form-group" style="margin-bottom:5px;"><label>Penyebab Diduga Dominan (Duri Terkecil)</label>' +
-            '<textarea rows="2" oninput="state.ruk.verifikasi.rows[' + i + '].penyebabDiduga=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.penyebabDiduga) + '</textarea></div>';
+            '<textarea rows="2" oninput="state.tqm.verifikasi.rows[' + i + '].penyebabDiduga=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.penyebabDiduga) + '</textarea></div>';
 
         if (vf.needTest) {
             var optHtml = opts.map(function (o) {
                 return '<option value="' + o + '"' + (r.kesimpulan === o ? ' selected' : '') + '>' + o + '</option>';
             }).join('');
-            html += '<div class="form-group" style="margin-bottom:5px;"><label>Kesimpulan ' + (m === 'korelasi' ? 'Uji Korelasi' : 'Uji Fakta Lapangan') + '</label>' +
-                '<select onchange="onVerifKesimpulanChange(' + i + ',this.value)">' + optHtml + '</select></div>';
+            html += '<div class="form-row" style="margin-bottom:5px;">' +
+                '<div class="form-group" style="margin-bottom:0;"><label>Kesimpulan ' + (m === 'korelasi' ? 'Uji Korelasi' : 'Uji Fakta Lapangan') + '</label><select onchange="onVerifKesimpulanChange(' + i + ',this.value)">' + optHtml + '</select></div>' +
+                '<div class="form-group" style="margin-bottom:0;"><label>Proporsi Pie Chart (%)</label><input type="number" min="0" max="100" step="0.5" ' + (!r.terbuktiDominan ? 'disabled ' : '') + 'value="' + (r.terbuktiDominan ? (r.proporsi || 0) : 0) + '" oninput="state.tqm.verifikasi.rows[' + i + '].proporsi=parseFloat(this.value)||0; updatePieProporsiBadge(); schedulePreviewUpdate(\'tqm-pie-akar\')"></div>' +
+            '</div>';
             html += '<div class="form-group" style="margin-bottom:0;"><label>Fakta Kejadian di Lapangan / Besaran Gap &amp; Kondisinya</label>' +
-                '<textarea rows="2" placeholder="Ringkasan fakta lapangan, gap angka/persentase, atau kondisi nyatanya..." oninput="state.ruk.verifikasi.rows[' + i + '].faktaGap=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.faktaGap) + '</textarea></div>';
+                '<textarea rows="2" placeholder="Ringkasan fakta lapangan, gap angka/persentase, atau kondisi nyatanya..." oninput="state.tqm.verifikasi.rows[' + i + '].faktaGap=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.faktaGap) + '</textarea></div>';
         } else {
-            html += '<label class="check-option"><input type="checkbox"' + (r.terbuktiDominan ? ' checked' : '') + ' onchange="state.ruk.verifikasi.rows[' + i + '].terbuktiDominan=this.checked; renderVerifikasiBuilder(); renderSolusiCoverageBox(); triggerPreviewRefresh(\'' + anc + '\')"><span><strong>Tetapkan sebagai Akar Penyebab Dominan</strong> (Tanpa Uji Tambahan)</span></label>';
+            html += '<div class="form-row" style="align-items:center;">' +
+                '<label class="check-option"><input type="checkbox"' + (r.terbuktiDominan ? ' checked' : '') + ' onchange="state.tqm.verifikasi.rows[' + i + '].terbuktiDominan=this.checked; if(!this.checked)state.tqm.verifikasi.rows[' + i + '].proporsi=0; renderVerifikasiBuilder(); renderSolusiCoverageBox(); triggerPreviewRefresh(\'' + anc + '\')"><span><strong>Tetapkan Dominan</strong></span></label>' +
+                '<div class="form-group" style="margin-bottom:0;"><label>Proporsi Pie (%)</label><input type="number" min="0" max="100" step="0.5" ' + (!r.terbuktiDominan ? 'disabled ' : '') + 'value="' + (r.terbuktiDominan ? (r.proporsi || 0) : 0) + '" oninput="state.tqm.verifikasi.rows[' + i + '].proporsi=parseFloat(this.value)||0; updatePieProporsiBadge(); schedulePreviewUpdate(\'tqm-pie-akar\')"></div>' +
+            '</div>';
         }
         html += '</div>';
     }
@@ -772,19 +870,19 @@ function renderVerifikasiBuilder() {
 }
 
 // ==========================================================================
-// RUK SUB-TAB IV: SOLUSI (>=2 PER AKAR DOMINAN) & RENCANA 4W + 2H
+// TAB 1 — SUB-TAB IV: SOLUSI (>=2/AKAR), 5W+2H (INTERMEDIATE TARGET) & GOAL
 // ==========================================================================
 
 function renderSolusiCoverageBox() {
-    var el = document.getElementById('rukSolusiCoverageBox');
+    var el = document.getElementById('tqmSolusiCoverageBox');
     if (!el) return;
-    var cov = getSolusiCoverageSummary(state.ruk.verifikasi.rows, state.ruk.solusi);
+    var cov = getSolusiCoverageSummary(state.tqm.verifikasi.rows, state.tqm.solusi);
     if (cov.length === 0) {
         el.innerHTML = '';
         return;
     }
     var html = '<div class="rank1-info-banner" style="background:#f8fafc; border-color:#cbd5e1; border-left-color:#2563eb; color:#0f172a; margin-bottom:7px;">' +
-        '<div style="font-weight:700; margin-bottom:4px;">Status Cakupan Alternatif Solusi per Akar Dominan (Wajib &ge; 2 Alt. &amp; &ge; 1 Terpilih):</div>';
+        '<div style="font-weight:700; margin-bottom:4px;">Status Cakupan Solusi per Akar Dominan (Wajib &ge; 2 Alt. &amp; &ge; 1 Terpilih):</div>';
     for (var i = 0; i < cov.length; i++) {
         var c = cov[i];
         var cls = c.ok ? 'is-final' : (c.selectedCount === 0 ? 'is-tunda' : 'is-draft');
@@ -792,7 +890,7 @@ function renderSolusiCoverageBox() {
             ? (c.altCount + ' Alt, ' + c.selectedCount + ' Terpilih')
             : (c.altCount + ' Alt, ' + c.selectedCount + ' Terpilih (Lengkapi)');
         html += '<div style="display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:3px; flex-wrap:wrap;">' +
-            '<span><span class="status-chip is-code">' + escapeHtml(c.kode) + '</span> ' + escapeHtml(c.penyebab.slice(0, 46)) + (c.penyebab.length > 46 ? '..' : '') + '</span>' +
+            '<span><span class="status-chip is-code">' + escapeHtml(c.kode) + '</span> ' + escapeHtml(c.penyebab.slice(0, 44)) + (c.penyebab.length > 44 ? '..' : '') + '</span>' +
             '<span style="display:inline-flex; gap:4px; align-items:center;">' +
                 '<span class="status-chip ' + cls + '">' + stText + '</span>' +
                 '<button type="button" class="btn btn-xs btn-outline" style="padding:1px 5px;" onclick="addSolusiForAkar(\'' + escapeHtml(c.verifId) + '\')">+ Alt</button>' +
@@ -803,25 +901,24 @@ function renderSolusiCoverageBox() {
 }
 
 function addSolusiForAkar(verifId) {
-    var vf = (state.ruk.verifikasi.rows || []).find(function (v) { return v.id === verifId; });
+    var vf = (state.tqm.verifikasi.rows || []).find(function (v) { return v.id === verifId; });
     if (!vf) return;
-    var idx = state.ruk.solusi.length;
-    state.ruk.solusi.push({
+    var idx = state.tqm.solusi.length;
+    state.tqm.solusi.push({
         id: nextUid('sol'), verifId: vf.id, kodeAkar: vf.kode || '', akarRef: vf.penyebabDiduga || '',
         alternatif: '', c: 4, a: 4, r: 4, l: 4, terpilih: false, alasan: ''
     });
     renderSolusiBuilder();
-    triggerPreviewRefresh('ruk-sol-' + idx);
+    triggerPreviewRefresh('tqm-sol-' + idx);
 }
 
 function syncSolusiFromDominan() {
-    var doms = (state.ruk.verifikasi.rows || []).filter(function (r) { return r.terbuktiDominan; });
+    var doms = (state.tqm.verifikasi.rows || []).filter(function (r) { return r.terbuktiDominan; });
     if (doms.length === 0) {
-        alert('Belum ada Akar Penyebab yang berstatus "Terpilih Dominan" di Tahap 6.');
+        alert('Belum ada Akar Penyebab Terbukti Dominan di Tahap 6.');
         return;
     }
-    if (!confirm('Tarik ' + doms.length + ' Akar Penyebab Terbukti Dominan dan siapkan masing-masing 2 slot alternatif solusi pembanding (1 Terpilih + 1 Pembanding)?\n\nAnda dapat mengisinya manual atau langsung klik "AI Solusi".')) return;
-
+    if (!confirm('Tarik ' + doms.length + ' Akar Penyebab Terbukti Dominan menjadi masing-masing 2 slot alternatif solusi (1 Terpilih + 1 Pembanding)?')) return;
     var out = [];
     for (var i = 0; i < doms.length; i++) {
         var d = doms[i];
@@ -833,36 +930,36 @@ function syncSolusiFromDominan() {
         out.push({
             id: nextUid('sol'), verifId: d.id, kodeAkar: d.kode || '', akarRef: d.penyebabDiduga || '',
             alternatif: 'Alternatif 2 (Pembanding) untuk mengatasi [' + (d.kode || '') + ']: ',
-            c: 3, a: 3, r: 3, l: 4, terpilih: false, alasan: 'Alternatif pembanding (memerlukan sumber daya/waktu lebih besar)'
+            c: 3, a: 3, r: 3, l: 4, terpilih: false, alasan: 'Alternatif pembanding'
         });
     }
-    state.ruk.solusi = out;
+    state.tqm.solusi = out;
     renderSolusiBuilder();
-    triggerPreviewRefresh('ruk-b4a');
+    triggerPreviewRefresh('tqm-b4a');
 }
 
 function addSolusiRow() {
-    var idx = state.ruk.solusi.length;
-    state.ruk.solusi.push({
+    var idx = state.tqm.solusi.length;
+    state.tqm.solusi.push({
         id: nextUid('sol'), verifId: '', kodeAkar: '', akarRef: '', alternatif: '',
         c: 4, a: 4, r: 4, l: 4, terpilih: false, alasan: ''
     });
     renderSolusiBuilder();
-    triggerPreviewRefresh('ruk-sol-' + idx);
+    triggerPreviewRefresh('tqm-sol-' + idx);
 }
 
 function removeSolusiRow(idx) {
-    state.ruk.solusi.splice(idx, 1);
+    state.tqm.solusi.splice(idx, 1);
     renderSolusiBuilder();
-    triggerPreviewRefresh('ruk-b4a');
+    triggerPreviewRefresh('tqm-b4a');
 }
 
 function updateCarlField(idx, field, val) {
-    var row = state.ruk.solusi[idx];
+    var row = state.tqm.solusi[idx];
     if (!row) return;
     row[field] = clampScore(val);
-    var meta = getCarlRankedMeta(state.ruk.solusi);
-    for (var i = 0; i < state.ruk.solusi.length; i++) {
+    var meta = getCarlRankedMeta(state.tqm.solusi);
+    for (var i = 0; i < state.tqm.solusi.length; i++) {
         var pill = document.getElementById('carlPill_' + i);
         if (pill) {
             var rk = meta.rankByIdx[i];
@@ -870,16 +967,16 @@ function updateCarlField(idx, field, val) {
             pill.classList.toggle('is-top', rk === 1);
         }
     }
-    triggerPreviewRefresh('ruk-sol-' + idx);
+    triggerPreviewRefresh('tqm-sol-' + idx);
 }
 
 function renderSolusiBuilder() {
     renderSolusiCoverageBox();
-    var el = document.getElementById('rukSolusiContainer');
+    var el = document.getElementById('tqmSolusiContainer');
     if (!el) return;
-    var arr = state.ruk.solusi || [];
+    var arr = state.tqm.solusi || [];
     if (arr.length === 0) {
-        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada alternatif solusi. Klik "Tarik Akar Dominan" atau "AI Solusi".</div>';
+        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada alternatif solusi. Klik "Tarik Dominan" atau "AI Solusi".</div>';
         return;
     }
     var meta = getCarlRankedMeta(arr);
@@ -888,7 +985,7 @@ function renderSolusiBuilder() {
         var r = arr[i];
         var rk = meta.rankByIdx[i];
         var sc = meta.scoreByIdx[i];
-        var anc = 'ruk-sol-' + i;
+        var anc = 'tqm-sol-' + i;
         html += '<div class="builder-item-white" style="' + (r.terpilih ? 'border-left:3px solid #10b981;' : '') + '">';
         html += '<div class="builder-item-header">' +
             '<span>Alt. #' + (i + 1) + (r.kodeAkar ? ' <span class="status-chip is-code">' + escapeHtml(r.kodeAkar) + '</span>' : '') +
@@ -898,136 +995,173 @@ function renderSolusiBuilder() {
                 '<button type="button" class="btn btn-xs btn-danger" onclick="removeSolusiRow(' + i + ')"><i class="fa-solid fa-trash"></i></button>' +
             '</div></div>';
         html += '<div class="form-row" style="margin-bottom:5px;">' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Kode Akar</label><input type="text" value="' + escapeHtml(r.kodeAkar) + '" oninput="state.ruk.solusi[' + i + '].kodeAkar=this.value; renderSolusiCoverageBox(); schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Akar Terbukti Dominan Acuan</label><input type="text" value="' + escapeHtml(r.akarRef) + '" oninput="state.ruk.solusi[' + i + '].akarRef=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>Kode Akar</label><input type="text" value="' + escapeHtml(r.kodeAkar) + '" oninput="state.tqm.solusi[' + i + '].kodeAkar=this.value; renderSolusiCoverageBox(); schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>Akar Dominan Acuan</label><input type="text" value="' + escapeHtml(r.akarRef) + '" oninput="state.tqm.solusi[' + i + '].akarRef=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
         '</div>';
-        html += '<div class="form-group" style="margin-bottom:5px;"><label>Uraian Alternatif Solusi</label><textarea rows="2" oninput="state.ruk.solusi[' + i + '].alternatif=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.alternatif) + '</textarea></div>';
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>Uraian Alternatif Solusi</label><textarea rows="2" oninput="state.tqm.solusi[' + i + '].alternatif=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.alternatif) + '</textarea></div>';
         html += '<div class="score-grid-4">' +
             '<div class="score-box"><label>C (1–5)</label><input type="number" min="1" max="5" value="' + clampScore(r.c) + '" oninput="updateCarlField(' + i + ',\'c\',this.value)"></div>' +
             '<div class="score-box"><label>A (1–5)</label><input type="number" min="1" max="5" value="' + clampScore(r.a) + '" oninput="updateCarlField(' + i + ',\'a\',this.value)"></div>' +
             '<div class="score-box"><label>R (1–5)</label><input type="number" min="1" max="5" value="' + clampScore(r.r) + '" oninput="updateCarlField(' + i + ',\'r\',this.value)"></div>' +
             '<div class="score-box"><label>L (1–5)</label><input type="number" min="1" max="5" value="' + clampScore(r.l) + '" oninput="updateCarlField(' + i + ',\'l\',this.value)"></div>' +
         '</div>';
-        html += '<div class="form-group" style="margin-top:5px; margin-bottom:5px;"><label>Alasan Penetapan / Pertimbangan</label><input type="text" value="' + escapeHtml(r.alasan) + '" oninput="state.ruk.solusi[' + i + '].alasan=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
-        html += '<label class="check-option"><input type="checkbox"' + (r.terpilih ? ' checked' : '') + ' onchange="state.ruk.solusi[' + i + '].terpilih=this.checked; renderSolusiBuilder(); triggerPreviewRefresh(\'' + anc + '\')"><span><strong>Tetapkan sebagai Solusi Terpilih</strong> (Naik ke Rencana 4W+2H)</span></label>';
+        html += '<div class="form-group" style="margin-top:5px; margin-bottom:5px;"><label>Alasan Penetapan / Pertimbangan</label><input type="text" value="' + escapeHtml(r.alasan) + '" oninput="state.tqm.solusi[' + i + '].alasan=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
+        html += '<label class="check-option"><input type="checkbox"' + (r.terpilih ? ' checked' : '') + ' onchange="state.tqm.solusi[' + i + '].terpilih=this.checked; renderSolusiBuilder(); triggerPreviewRefresh(\'' + anc + '\')"><span><strong>Tetapkan sebagai Solusi Terpilih</strong> (Naik ke Rencana 5W+2H)</span></label>';
         html += '</div>';
     }
     el.innerHTML = html;
 }
 
-// TAHAP 8: RENCANA PERBAIKAN 4W + 2H
+// TAHAP 8: RENCANA PERBAIKAN 5W + 2H (WHAT = Duri Terkecil, WHY = Duri Terbesar, HOW MUCH + INTERMEDIATE TARGET)
 
-function sync4W2HFromSolusi() {
-    var chosen = (state.ruk.solusi || []).filter(function (s) { return s.terpilih && (s.alternatif || '').trim(); });
+function sync5W2HFromSolusi() {
+    var chosen = (state.tqm.solusi || []).filter(function (s) { return s.terpilih && (s.alternatif || '').trim(); });
     if (chosen.length === 0) {
         alert('Belum ada solusi yang dicentang "Tetapkan sebagai Solusi Terpilih".');
         return;
     }
-    // Peringatan lembut jika ada akar dominan yang belum punya solusi terpilih
-    var cov = getSolusiCoverageSummary(state.ruk.verifikasi.rows, state.ruk.solusi);
+    var cov = getSolusiCoverageSummary(state.tqm.verifikasi.rows, state.tqm.solusi);
     var uncovered = cov.filter(function (c) { return c.selectedCount === 0; });
     if (uncovered.length > 0) {
         var codes = uncovered.map(function (u) { return u.kode; }).join(', ');
-        if (!confirm('Perhatian: Akar penyebab dominan [' + codes + '] belum memiliki Solusi Terpilih.\nTetap lanjut menarik ' + chosen.length + ' solusi yang terpilih ke 4W+2H?')) return;
+        if (!confirm('Perhatian: Akar dominan [' + codes + '] belum memiliki Solusi Terpilih.\nTetap lanjut menarik ' + chosen.length + ' solusi terpilih ke 5W+2H?')) return;
     } else {
-        if (!confirm('Buat draf ' + chosen.length + ' baris rencana perbaikan 4W+2H dari seluruh Solusi Terpilih?')) return;
+        if (!confirm('Buat draf ' + chosen.length + ' baris rencana perbaikan 5W+2H dari Solusi Terpilih?\n(What = perbaikan duri terkecil; Why = duri terbesar 5M+1E/Why 1).')) return;
     }
 
     var yr = getPlanningYear();
-    state.ruk.plan4w2h = chosen.map(function (s) {
+    var vfMap = {};
+    (state.tqm.verifikasi.rows || []).forEach(function (v) { if (v.id) vfMap[v.id] = v; });
+
+    state.tqm.plan5w2h = chosen.map(function (s) {
+        var vf = vfMap[s.verifId];
+        var br = findBranchByKodeOrId(state.tqm.akar.branches, vf ? vf.branchId : '', s.kodeAkar);
+        var duriBesar = br ? getBranchBigBoneSummary(br, state.tqm.akar.method) : (s.akarRef || '');
         var isNon = /non[-\s]?anggaran|swadaya/i.test(s.alternatif);
         var isInt = /terintegrasi|lokmin/i.test(s.alternatif);
         var kat = isInt ? 'Terintegrasi' : (isNon ? 'Non-Anggaran' : 'Beranggaran');
+
         return {
-            id: nextUid('p4'), solusiId: s.id, kodeAkar: s.kodeAkar || '',
-            akarRef: s.akarRef || '', solusiRef: s.alternatif || '',
-            what: s.alternatif || '', who: 'Ketua Tim Mutu / PJ Terkait',
-            when: 'Januari–Desember ' + yr, where: 'UPTD Puskesmas Jambesari',
-            how: 'Pelaksanaan terstruktur sesuai SOP dan evaluasi berkala siklus PDSA',
-            howMuch: kat === 'Beranggaran' ? 'Rp 0 (Lengkapi di kolom estimasi biaya / Matriks RUK)' : ('Rp 0 (' + kat + ')'),
+            id: nextUid('p5'),
+            solusiId: s.id,
+            kodeAkar: s.kodeAkar || '',
+            akarRef: s.akarRef || '',
+            duriBesarRef: duriBesar,
+            solusiRef: s.alternatif || '',
+            what: s.alternatif || '',
+            why: duriBesar || ('Mengatasi pangkal masalah terkait [' + (s.kodeAkar || '-') + ']'),
+            who: 'Ketua Tim Mutu / PJ Terkait',
+            when: 'Januari–Juni ' + yr,
+            where: 'UPTD Puskesmas Jambesari',
+            how: 'Pelaksanaan terstruktur sesuai langkah SOP dan pemantauan rutin PDCA',
+            howMuch: kat === 'Beranggaran' ? 'Rp 0 (Lengkapi estimasi biaya)' : ('Rp 0 (' + kat + ')'),
+            intermediateTarget: 'Kondisi terkait "' + (s.akarRef || s.alternatif).slice(0, 65) + '" teratasi 100%',
+            interSebelum: 40,
+            interTarget: 100,
+            interSatuan: '%',
             estimasiBiaya: 0,
             sumberDana: kat === 'Beranggaran' ? 'BLUD' : kat,
-            kategori: kat
+            kategori: kat,
+            jalurEksekusi: kat === 'Beranggaran' ? 'Keduanya (Implementasi & RUK)' : 'Implementasi TQM Segera'
         };
     });
-    render4W2HBuilder();
-    triggerPreviewRefresh('ruk-b4b');
+    render5W2HBuilder();
+    triggerPreviewRefresh('tqm-b4b');
 }
 
-function add4W2HRow() {
-    var idx = state.ruk.plan4w2h.length;
-    state.ruk.plan4w2h.push({
-        id: nextUid('p4'), solusiId: '', kodeAkar: '', akarRef: '', solusiRef: '',
-        what: '', who: '', when: '', where: '', how: '', howMuch: '',
-        estimasiBiaya: 0, sumberDana: 'BLUD', kategori: 'Beranggaran'
+function add5W2HRow() {
+    var idx = state.tqm.plan5w2h.length;
+    state.tqm.plan5w2h.push({
+        id: nextUid('p5'), solusiId: '', kodeAkar: '', akarRef: '', duriBesarRef: '', solusiRef: '',
+        what: '', why: '', who: '', when: '', where: '', how: '', howMuch: '',
+        intermediateTarget: '', interSebelum: 0, interTarget: 100, interSatuan: '%',
+        estimasiBiaya: 0, sumberDana: 'BLUD', kategori: 'Beranggaran', jalurEksekusi: 'Implementasi TQM Segera'
     });
-    render4W2HBuilder();
-    triggerPreviewRefresh('ruk-4w2h-' + idx);
+    render5W2HBuilder();
+    triggerPreviewRefresh('tqm-5w2h-' + idx);
 }
 
-function remove4W2HRow(idx) {
-    state.ruk.plan4w2h.splice(idx, 1);
-    render4W2HBuilder();
-    triggerPreviewRefresh('ruk-b4b');
+function remove5W2HRow(idx) {
+    state.tqm.plan5w2h.splice(idx, 1);
+    render5W2HBuilder();
+    triggerPreviewRefresh('tqm-b4b');
 }
 
-function render4W2HBuilder() {
-    var el = document.getElementById('ruk4W2HContainer');
+function render5W2HBuilder() {
+    var el = document.getElementById('tqm5W2HContainer');
     if (!el) return;
-    var arr = state.ruk.plan4w2h || [];
+    var arr = state.tqm.plan5w2h || [];
     if (arr.length === 0) {
-        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada rencana perbaikan 4W+2H. Klik "Tarik Solusi" atau "AI 4W+2H".</div>';
+        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada rencana perbaikan 5W+2H. Klik "Tarik Solusi" atau "AI 5W+2H".</div>';
         return;
     }
     var html = '';
     for (var i = 0; i < arr.length; i++) {
         var r = arr[i];
-        var anc = 'ruk-4w2h-' + i;
+        var anc = 'tqm-5w2h-' + i;
         var katOpts = KATEGORI_RUK_OPTS.map(function (k) {
             return '<option value="' + k + '"' + (r.kategori === k ? ' selected' : '') + '>' + k + '</option>';
         }).join('');
+        var jalOpts = JALUR_EKSEKUSI_OPTS.map(function (j) {
+            return '<option value="' + j + '"' + ((r.jalurEksekusi || 'Implementasi TQM Segera') === j ? ' selected' : '') + '>' + j + '</option>';
+        }).join('');
+
         html += '<div class="builder-item-white">';
-        html += '<div class="builder-item-header"><span>4W+2H #' + (i + 1) + (r.kodeAkar ? ' <span class="status-chip is-code">' + escapeHtml(r.kodeAkar) + '</span>' : '') + '</span>' +
-            '<button type="button" class="btn btn-xs btn-danger" onclick="remove4W2HRow(' + i + ')"><i class="fa-solid fa-trash"></i></button></div>';
+        html += '<div class="builder-item-header"><span>5W+2H #' + (i + 1) + (r.kodeAkar ? ' <span class="status-chip is-code">' + escapeHtml(r.kodeAkar) + '</span>' : '') + '</span>' +
+            '<button type="button" class="btn btn-xs btn-danger" onclick="remove5W2HRow(' + i + ')"><i class="fa-solid fa-trash"></i></button></div>';
+
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>1. WHAT (Tindakan Perbaikan pada Duri Terkecil)</label><textarea rows="2" oninput="state.tqm.plan5w2h[' + i + '].what=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.what) + '</textarea></div>';
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>2. WHY (Mengacu Duri Paling Besar / Kategori 5M+1E &amp; Why 1)</label><textarea rows="2" oninput="state.tqm.plan5w2h[' + i + '].why=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.why) + '</textarea></div>';
+        html += '<div class="form-row" style="margin-bottom:5px;">' +
+            '<div class="form-group" style="margin-bottom:0;"><label>3. WHO (PJ &amp; Pelaksana)</label><input type="text" value="' + escapeHtml(r.who) + '" oninput="state.tqm.plan5w2h[' + i + '].who=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>4. WHEN (Waktu &amp; Frekuensi)</label><input type="text" value="' + escapeHtml(r.when) + '" oninput="state.tqm.plan5w2h[' + i + '].when=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+        '</div>';
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>5. WHERE (Lokasi Pelaksanaan)</label><input type="text" value="' + escapeHtml(r.where) + '" oninput="state.tqm.plan5w2h[' + i + '].where=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
+        html += '<div class="form-group" style="margin-bottom:5px;"><label>6. HOW (Metode / Langkah Operasional)</label><textarea rows="2" oninput="state.tqm.plan5w2h[' + i + '].how=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.how) + '</textarea></div>';
 
         html += '<div class="form-row" style="margin-bottom:5px;">' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Akar Dominan Acuan (Why)</label><input type="text" value="' + escapeHtml(r.akarRef) + '" oninput="state.ruk.plan4w2h[' + i + '].akarRef=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Solusi Terpilih Acuan</label><input type="text" value="' + escapeHtml(r.solusiRef) + '" oninput="state.ruk.plan4w2h[' + i + '].solusiRef=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>7a. HOW MUCH — Uraian Biaya</label><input type="text" value="' + escapeHtml(r.howMuch) + '" oninput="state.tqm.plan5w2h[' + i + '].howMuch=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-group" style="margin-bottom:0;"><label>Estimasi Angka Biaya (Rp)</label><input type="number" min="0" step="500" value="' + (r.estimasiBiaya || 0) + '" oninput="state.tqm.plan5w2h[' + i + '].estimasiBiaya=parseFloat(this.value)||0; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
         '</div>';
-        html += '<div class="form-group" style="margin-bottom:5px;"><label>1. What (Apa Kegiatan Perbaikannya)</label><textarea rows="2" oninput="state.ruk.plan4w2h[' + i + '].what=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.what) + '</textarea></div>';
-        html += '<div class="form-row" style="margin-bottom:5px;">' +
-            '<div class="form-group" style="margin-bottom:0;"><label>2. Who (PJ &amp; Pelaksana)</label><input type="text" value="' + escapeHtml(r.who) + '" oninput="state.ruk.plan4w2h[' + i + '].who=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div class="form-group" style="margin-bottom:0;"><label>3. When (Waktu &amp; Frekuensi)</label><input type="text" value="' + escapeHtml(r.when) + '" oninput="state.ruk.plan4w2h[' + i + '].when=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+
+        // Intermediate Target (Bagian dari How Much — Seberapa Besar Perbaikan Akar Penyebab)
+        html += '<div class="inter-target-box">' +
+            '<div class="form-group" style="margin-bottom:4px;"><label style="color:#065f46;">7b. HOW MUCH — Intermediate Target (Seberapa Besar Perbaikan Akar Penyebab)</label>' +
+            '<input type="text" value="' + escapeHtml(r.intermediateTarget || '') + '" placeholder="Mis. Media visual 5 Momen di 14 ruang layanan terpasang 100%" oninput="state.tqm.plan5w2h[' + i + '].intermediateTarget=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div class="form-row-3">' +
+                '<div><label style="font-size:0.65rem;font-weight:600;color:#065f46;">Baseline Akar</label><input type="number" step="any" value="' + (r.interSebelum || 0) + '" oninput="state.tqm.plan5w2h[' + i + '].interSebelum=parseFloat(this.value)||0; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+                '<div><label style="font-size:0.65rem;font-weight:600;color:#065f46;">Target Akar</label><input type="number" step="any" value="' + (r.interTarget || 100) + '" oninput="state.tqm.plan5w2h[' + i + '].interTarget=parseFloat(this.value)||0; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+                '<div><label style="font-size:0.65rem;font-weight:600;color:#065f46;">Satuan</label><input type="text" value="' + escapeHtml(r.interSatuan || '%') + '" oninput="state.tqm.plan5w2h[' + i + '].interSatuan=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '</div>' +
         '</div>';
-        html += '<div class="form-group" style="margin-bottom:5px;"><label>4. Where (Lokasi Pelaksanaan)</label><input type="text" value="' + escapeHtml(r.where) + '" oninput="state.ruk.plan4w2h[' + i + '].where=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>';
-        html += '<div class="form-group" style="margin-bottom:5px;"><label>5. How (Metode / Langkah Pelaksanaan)</label><textarea rows="2" oninput="state.ruk.plan4w2h[' + i + '].how=this.value; schedulePreviewUpdate(\'' + anc + '\')">' + escapeHtml(r.how) + '</textarea></div>';
-        html += '<div class="form-row" style="margin-bottom:5px;">' +
-            '<div class="form-group" style="margin-bottom:0;"><label>6. How Much (Uraian Biaya)</label><input type="text" value="' + escapeHtml(r.howMuch) + '" oninput="state.ruk.plan4w2h[' + i + '].howMuch=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Kategori RUK</label><select onchange="state.ruk.plan4w2h[' + i + '].kategori=this.value; triggerPreviewRefresh(\'' + anc + '\')">' + katOpts + '</select></div>' +
-        '</div>';
-        html += '<div class="form-row" style="margin-bottom:0;">' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Estimasi Angka Biaya (Rp)</label><input type="number" min="0" step="500" value="' + (r.estimasiBiaya || 0) + '" oninput="state.ruk.plan4w2h[' + i + '].estimasiBiaya=parseFloat(this.value)||0; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
-            '<div class="form-group" style="margin-bottom:0;"><label>Sumber Dana / Integrasi</label><input type="text" value="' + escapeHtml(r.sumberDana) + '" oninput="state.ruk.plan4w2h[' + i + '].sumberDana=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+
+        html += '<div class="form-row-3" style="margin-bottom:0;">' +
+            '<div><label style="font-size:0.66rem;font-weight:600;">Kategori Biaya</label><select onchange="state.tqm.plan5w2h[' + i + '].kategori=this.value; triggerPreviewRefresh(\'' + anc + '\')">' + katOpts + '</select></div>' +
+            '<div><label style="font-size:0.66rem;font-weight:600;">Sumber Dana</label><input type="text" value="' + escapeHtml(r.sumberDana || '') + '" oninput="state.tqm.plan5w2h[' + i + '].sumberDana=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+            '<div><label style="font-size:0.66rem;font-weight:600;">Jalur Eksekusi</label><select onchange="state.tqm.plan5w2h[' + i + '].jalurEksekusi=this.value; triggerPreviewRefresh(\'' + anc + '\')">' + jalOpts + '</select></div>' +
         '</div>';
         html += '</div>';
     }
     el.innerHTML = html;
 }
 
-// PERBAIKAN: MERESET MATRIKS RUK AGAR BENAR-BENAR MENGIKUTI RENCANA 4W+2H DARI SOLUSI TERPILIH
-function push4W2HToRukMatrix() {
-    var src = state.ruk.plan4w2h || [];
-    if (src.length === 0) {
-        alert('Tabel Rencana 4W+2H masih kosong. Tarik Solusi Terpilih terlebih dahulu.');
+// TARIK 5W+2H -> RESET MATRIKS RUK (TAB 3)
+function push5W2HToRukMatrix() {
+    var allPlan = state.tqm.plan5w2h || [];
+    if (allPlan.length === 0) {
+        alert('Tabel Rencana 5W+2H di Tab 1 masih kosong.');
         return;
     }
-    if (!confirm('Matriks RUK akan DIRESET dan diisi ulang dengan ' + src.length + ' kegiatan sesuai Rencana 4W+2H (Solusi Terpilih) saat ini.\n(Kegiatan tambahan lain seperti RAB/TOR BOK dapat ditambahkan setelahnya di Tahap V). Lanjutkan?')) {
+    var src = allPlan.filter(function (p) { return p.jalurEksekusi !== 'Implementasi TQM Segera'; });
+    if (src.length === 0) src = allPlan;
+
+    if (!confirm('Matriks RUK (Tab 3) akan DIRESET dan diisi ulang dengan ' + src.length + ' kegiatan dari Rencana 5W+2H saat ini.\n(Kegiatan tambahan lain seperti RAB/TOR BOK dapat ditambahkan setelahnya di Tab 3). Lanjutkan?')) {
         return;
     }
 
     var yr = getPlanningYear();
     var klasterDef = (document.getElementById('cfgKlasterUtama') && document.getElementById('cfgKlasterUtama').value) || 'Program Perbaikan TQM';
-    var smartDef = (state.ruk.perumusan && state.ruk.perumusan.smartNarasi) ? state.ruk.perumusan.smartNarasi : 'Tercapainya target Initial Goal SMART';
+    var smartDef = (state.tqm.initialGoal && state.tqm.initialGoal.smartNarasi) ? state.tqm.initialGoal.smartNarasi : 'Tercapainya target Initial Goal SMART';
 
     state.ruk.matriks = src.map(function (p) {
         var isNon = (p.kategori && p.kategori !== 'Beranggaran');
@@ -1035,53 +1169,51 @@ function push4W2HToRukMatrix() {
         return {
             id: nextUid('ruk'),
             planId: p.id,
-            asalKegiatan: 'Hasil TQM (4W+2H)',
+            asalKegiatan: 'Hasil TQM (5W+2H)',
             upaya: klasterDef,
             kegiatan: p.what || p.solusiRef || '',
-            tujuan: 'Menyelesaikan akar penyebab [' + (p.kodeAkar || 'Dominan') + ']: ' + (p.akarRef || ''),
+            tujuan: (p.why || 'Menyelesaikan akar penyebab [' + (p.kodeAkar || 'Dominan') + ']'),
             sasaran: 'Seluruh unit/sasaran sesuai Target SMART',
-            targetSasaran: '100% Sasaran Terjangkau',
+            targetSasaran: p.intermediateTarget || '100% Sasaran Terjangkau',
             pj: p.who || 'PJ Terkait',
             kebutuhanSD: p.how || '',
             mitra: 'Lintas Klaster / Lintas Sektor Terkait',
             waktu: p.when || ('Jan–Des ' + yr),
             lokasi: p.where || 'UPTD Puskesmas Jambesari',
             months: [true,true,true,true,true,true,true,true,true,true,true,true],
-            volume: 1,
-            satuan: 'Paket',
-            frekuensi: isNon ? 12 : 1,
-            satuanFrek: isNon ? 'Bulan' : 'Tahun',
+            volume: 1, satuan: 'Paket', frekuensi: isNon ? 12 : 1, satuanFrek: isNon ? 'Bulan' : 'Tahun',
             hargaSatuan: est,
             sumberDana: isNon ? (p.sumberDana || p.kategori) : (p.sumberDana || 'BLUD'),
             kategoriAnggaran: p.kategori || 'Beranggaran',
             statusFinal: 'Disetujui Final',
-            indikatorKinerja: smartDef
+            indikatorKinerja: p.intermediateTarget || smartDef
         };
     });
 
-    // Ikut sinkronkan Lampiran 1 RUK agar langsung mengikuti hasil terbaru
     syncLampiranRukFromAnalysis(true);
-
     renderRukMatrixBuilder();
-    setRukSubtab('ruk_matriks');
-    triggerPreviewRefresh('ruk-b5a');
+    if (typeof setDocMode === 'function') setDocMode('ruk');
+    triggerPreviewRefresh('ruk-matriks');
 }
 
 // ==========================================================================
-// RUK SUB-TAB V: MATRIKS RUK, SINKRON LAMPIRAN & INTEGRASI KE RPK TAHUNAN
+// TAB 3: EDITOR RUK MANDIRI, SINKRON LAMPIRAN & INTEGRASI KE RPK TAHUNAN
 // ==========================================================================
 
+function syncLampiranTqmFromAnalysis(silent) {
+    var synced = buildSyncedLampiranTqm(state.tqm, getPlanningYear(), getBaseDataYear());
+    if (!state.tqm.lampirans || state.tqm.lampirans.length === 0) state.tqm.lampirans = [synced];
+    else state.tqm.lampirans[0] = synced;
+    renderDocLampiransBuilder('tqm');
+    if (!silent) triggerPreviewRefresh('tqm-lamp-0');
+}
+
 function syncLampiranRukFromAnalysis(silent) {
-    var synced = buildSyncedLampiranRuk(state.ruk, getPlanningYear(), getBaseDataYear());
-    if (!state.ruk.lampirans || state.ruk.lampirans.length === 0) {
-        state.ruk.lampirans = [synced];
-    } else {
-        state.ruk.lampirans[0] = synced;
-    }
+    var synced = buildSyncedLampiranRuk(state.ruk, state.tqm, getPlanningYear(), getBaseDataYear());
+    if (!state.ruk.lampirans || state.ruk.lampirans.length === 0) state.ruk.lampirans = [synced];
+    else state.ruk.lampirans[0] = synced;
     renderDocLampiransBuilder('ruk');
-    if (!silent) {
-        triggerPreviewRefresh('ruk-lamp-0');
-    }
+    if (!silent) triggerPreviewRefresh('ruk-lamp-0');
 }
 
 function addRukMatrixRow() {
@@ -1101,7 +1233,7 @@ function addRukMatrixRow() {
 function removeRukMatrixRow(idx) {
     state.ruk.matriks.splice(idx, 1);
     renderRukMatrixBuilder();
-    triggerPreviewRefresh('ruk-b5a');
+    triggerPreviewRefresh('ruk-matriks');
 }
 
 function moveRukMatrixRow(idx, delta) {
@@ -1116,11 +1248,8 @@ function moveRukMatrixRow(idx, delta) {
 function updateRukMatrixCalcField(idx, field, val) {
     var r = state.ruk.matriks[idx];
     if (!r) return;
-    if (field === 'volume' || field === 'frekuensi' || field === 'hargaSatuan') {
-        r[field] = parseFloat(val) || 0;
-    } else {
-        r[field] = val;
-    }
+    if (field === 'volume' || field === 'frekuensi' || field === 'hargaSatuan') r[field] = parseFloat(val) || 0;
+    else r[field] = val;
     var subEl = document.getElementById('rukMatSub_' + idx);
     if (subEl) {
         subEl.textContent = r.kategoriAnggaran === 'Beranggaran'
@@ -1159,7 +1288,7 @@ function renderRukMatrixBuilder() {
             r.months = [true,true,true,true,true,true,true,true,true,true,true,true];
         }
         var chipCls = r.statusFinal === 'Disetujui Final' ? 'is-final' : (r.statusFinal === 'Ditunda' ? 'is-tunda' : 'is-draft');
-        var asalLbl = r.asalKegiatan || (r.planId ? 'Hasil TQM (4W+2H)' : 'Tambahan');
+        var asalLbl = r.asalKegiatan || (r.planId ? 'Hasil TQM (5W+2H)' : 'Tambahan (RAB/TOR / Lainnya)');
         var katOpts = KATEGORI_RUK_OPTS.map(function (k) {
             return '<option value="' + k + '"' + (r.kategoriAnggaran === k ? ' selected' : '') + '>' + k + '</option>';
         }).join('');
@@ -1259,7 +1388,7 @@ function breakdownRpkTahunanToBulanan() {
     renderRpkBulananBuilder();
     populatePerubahanSourceSelect();
     if (typeof setDocMode === 'function') setDocMode('rpk_bulanan');
-    triggerPreviewRefresh('rpkb-matriks');
+    triggerPreviewRefresh('rpkb-month-' + mIdx);
 }
 
 function breakdownAllMonthsFromRpkTahunan(goToTab) {
@@ -1291,7 +1420,7 @@ function openPerubahanForActiveMonth() {
 }
 
 // ==========================================================================
-// BUILDER PANEL 2: RPK TAHUNAN
+// TAB 4: EDITOR RPK TAHUNAN
 // ==========================================================================
 
 function addRpkTahunanRow() {
@@ -1325,11 +1454,8 @@ function moveRpkTahunanRow(idx, delta) {
 function updateRpkThnCalcField(idx, field, val) {
     var r = state.rpkTahunan.rows[idx];
     if (!r) return;
-    if (field === 'volume' || field === 'frekuensi' || field === 'hargaSatuan') {
-        r[field] = parseFloat(val) || 0;
-    } else {
-        r[field] = val;
-    }
+    if (field === 'volume' || field === 'frekuensi' || field === 'hargaSatuan') r[field] = parseFloat(val) || 0;
+    else r[field] = val;
     r.volumeKegiatan = formatNumberID(r.volume) + ' ' + (r.satuan || 'Paket') + ' × ' + formatNumberID(r.frekuensi) + ' ' + (r.satuanFrek || 'Kali');
     var subEl = document.getElementById('rpkThnSub_' + idx);
     if (subEl) {
@@ -1417,7 +1543,7 @@ function renderRpkTahunanBuilder() {
 }
 
 // ==========================================================================
-// BUILDER PANEL 3: RPK BULANAN
+// TAB 5: EDITOR RPK BULANAN
 // ==========================================================================
 
 function onRpkBulanChange(val) {
@@ -1477,7 +1603,7 @@ function renderRpkBulananBuilder() {
     if (!el) return;
     var arr = (state.rpkBulanan.monthsData && state.rpkBulanan.monthsData[mIdx]) ? state.rpkBulanan.monthsData[mIdx] : [];
     if (arr.length === 0) {
-        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada kegiatan terjadwal pada Bulan ' + MONTH_FULL[mIdx] + '. Klik "Breakdown", "AI Bulan Aktif", atau "+ Tambah".</div>';
+        el.innerHTML = '<div class="help-text" style="font-style:italic;">Belum ada kegiatan terjadwal pada Bulan ' + MONTH_FULL[mIdx] + '.</div>';
         return;
     }
 
@@ -1511,7 +1637,7 @@ function renderRpkBulananBuilder() {
 }
 
 // ==========================================================================
-// BUILDER PANEL 4: PERUBAHAN RPK BULANAN (AUDIT TRAIL SEMULA VS MENJADI)
+// TAB 6: EDITOR PERUBAHAN RPK BULANAN (AUDIT TRAIL SEMULA VS MENJADI)
 // ==========================================================================
 
 function onPerubahanMonthChange(val) {
@@ -1633,7 +1759,7 @@ function renderPerubahanBuilder() {
                 '<div><label style="font-size:0.67rem;font-weight:600;">Lokasi Menjadi</label><input type="text" value="' + escapeHtml(r.menjadiLokasi) + '" oninput="state.perubahanRpk.monthsData[' + mIdx + '][' + i + '].menjadiLokasi=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
             '</div>' +
             '<div class="form-row">' +
-                '<div><label style="font-size:0.67rem;font-weight:600;">Volume / Sasaran Menjadi</label><input type="text" value="' + escapeHtml(r.menjadiVolume) + '" oninput="state.perubahanRpk.monthsData[' + mIdx + '][' + i + '].menjadiVolume=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
+                '<div><label style="font-size:0.67rem;font-weight:600;">Volume Menjadi</label><input type="text" value="' + escapeHtml(r.menjadiVolume) + '" oninput="state.perubahanRpk.monthsData[' + mIdx + '][' + i + '].menjadiVolume=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
                 '<div><label style="font-size:0.67rem;font-weight:600;">Biaya Menjadi (Rp)</label><input type="number" min="0" step="500" value="' + (r.menjadiBiaya || 0) + '" oninput="state.perubahanRpk.monthsData[' + mIdx + '][' + i + '].menjadiBiaya=parseFloat(this.value)||0; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
             '</div>' +
         '</div>';
@@ -1647,10 +1773,11 @@ function renderPerubahanBuilder() {
 }
 
 // ==========================================================================
-// BUILDER MULTI-LAMPIRAN & TABEL DINAMIS (4 DOKUMEN)
+// BUILDER MULTI-LAMPIRAN & TABEL DINAMIS (5 DOKUMEN OUTPUT)
 // ==========================================================================
 
 function getLampContainerId(docKey) {
+    if (docKey === 'tqm') return 'tqmLampiransContainer';
     if (docKey === 'ruk') return 'rukLampiransContainer';
     if (docKey === 'rpkTahunan') return 'rpkTahunanLampiransContainer';
     if (docKey === 'rpkBulanan') return 'rpkBulananLampiransContainer';
@@ -1659,6 +1786,7 @@ function getLampContainerId(docKey) {
 }
 
 function getLampAnchorPrefix(docKey) {
+    if (docKey === 'tqm') return 'tqm-lamp';
     if (docKey === 'ruk') return 'ruk-lamp';
     if (docKey === 'rpkTahunan') return 'rpkt-lamp';
     if (docKey === 'rpkBulanan') return 'rpkb-lamp';
@@ -1806,24 +1934,22 @@ function renderDocLampiransBuilder(docKey) {
 }
 
 // ==========================================================================
-// INTEGRASI ASISTEN AI GEMINI 3.5 VIA CLOUDFLARE WORKERS (13 TITIK)
+// MESIN AI GEMINI 3.5 VIA CLOUDFLARE WORKERS + PEMBACA EXCEL .XLSX NATIVE
 // ==========================================================================
 
 var AI_STORAGE_URL_KEY = 'pusk_tqm_worker_url_v2';
 var AI_STORAGE_TOKEN_KEY = 'pusk_tqm_worker_token_v2';
 var DEFAULT_WORKER_URL = 'https://puskesmas-tqm-ai.sip-puskesmas-jambesari.workers.dev';
 var DEFAULT_WORKER_TOKEN = 'Jambesari2027!';
-var MAX_AI_FILE_BYTES = 4 * 1024 * 1024; // 4 MB tegas per file
+var MAX_AI_FILE_BYTES = 4 * 1024 * 1024; // 4 MB tegas
 var _aiToastTimer = null;
 
-// Pembersih URL agar tidak pernah rusak jika sempat tersimpan format markdown [url](url)
 function sanitizeWorkerUrl(raw) {
     var s = String(raw || '').trim();
     if (!s) return '';
     var mdMatch = s.match(/\((https?:\/\/[^)\s]+)\)/i);
     if (mdMatch && mdMatch[1]) s = mdMatch[1];
-    s = s.replace(/^\[|\]$/g, '').trim();
-    return s;
+    return s.replace(/^\[|\]$/g, '').trim();
 }
 
 function showAiToast(message, mode, autoHideMs) {
@@ -1911,7 +2037,7 @@ async function testAiWorkerConnection() {
         }
     } catch (err) {
         updateAiStatusChip(false, 'Gagal');
-        if (msg) msg.textContent = 'Gagal terhubung: ' + err.message + '. Pastikan URL benar & ALLOWED_ORIGINS mengizinkan domain ini.';
+        if (msg) msg.textContent = 'Gagal terhubung: ' + err.message;
         showAiToast('Gagal terhubung ke Cloudflare Worker.', 'error', 4200);
     }
 }
@@ -1928,17 +2054,13 @@ function updateRefCacheLabels() {
     var txt = cnt > 0
         ? ('Sertakan ' + cnt + ' file RAB/TOR tersimpan (' + names.slice(0, 60) + (names.length > 60 ? '..' : '') + ')')
         : 'Sertakan file RAB/TOR yang sudah diunggah sebelumnya (Belum ada file tersimpan)';
-    for (var i = 0; i < labels.length; i++) {
-        labels[i].textContent = txt;
-    }
+    for (var i = 0; i < labels.length; i++) labels[i].textContent = txt;
 }
 
-// Pembaca Excel .xlsx murni Vanilla JS (Zero-CDN, anti error "pustaka belum termuat")
+// Pembaca Excel .xlsx murni Vanilla JS (Zero-CDN)
 function colLettersToIndex(letters) {
     var col = 0;
-    for (var i = 0; i < letters.length; i++) {
-        col = col * 26 + (letters.charCodeAt(i) - 64);
-    }
+    for (var i = 0; i < letters.length; i++) col = col * 26 + (letters.charCodeAt(i) - 64);
     return Math.max(0, col - 1);
 }
 
@@ -1954,18 +2076,12 @@ async function parseXlsxNative(arrayBuffer) {
     var bytes = new Uint8Array(arrayBuffer);
     var dv = new DataView(arrayBuffer);
 
-    // Cari End of Central Directory (EOCD: 0x06054b50)
     var eocdOffset = -1;
     var minOff = Math.max(0, bytes.length - 65557);
     for (var p = bytes.length - 22; p >= minOff; p--) {
-        if (dv.getUint32(p, true) === 0x06054b50) {
-            eocdOffset = p;
-            break;
-        }
+        if (dv.getUint32(p, true) === 0x06054b50) { eocdOffset = p; break; }
     }
-    if (eocdOffset < 0) {
-        throw new Error('Format file bukan arsip .xlsx yang valid.');
-    }
+    if (eocdOffset < 0) throw new Error('Format file bukan arsip .xlsx yang valid.');
 
     var totalEntries = dv.getUint16(eocdOffset + 10, true);
     var cdOffset = dv.getUint32(eocdOffset + 16, true);
@@ -2000,8 +2116,6 @@ async function parseXlsxNative(arrayBuffer) {
     }
 
     var xmlParser = new DOMParser();
-
-    // 1. Baca Shared Strings (teks sel Excel)
     var sharedStrings = [];
     if (entries['xl/sharedStrings.xml']) {
         var ssXml = await readEntryText('xl/sharedStrings.xml');
@@ -2015,24 +2129,18 @@ async function parseXlsxNative(arrayBuffer) {
         }
     }
 
-    // 2. Baca nama-nama sheet dari xl/workbook.xml (opsional)
     var sheetNames = [];
     if (entries['xl/workbook.xml']) {
         var wbXml = await readEntryText('xl/workbook.xml');
         var wbDoc = xmlParser.parseFromString(wbXml, 'application/xml');
         var sNodes = wbDoc.getElementsByTagName('sheet');
-        for (var sn = 0; sn < sNodes.length; sn++) {
-            sheetNames.push(sNodes[sn].getAttribute('name') || ('Sheet' + (sn + 1)));
-        }
+        for (var sn = 0; sn < sNodes.length; sn++) sheetNames.push(sNodes[sn].getAttribute('name') || ('Sheet' + (sn + 1)));
     }
 
-    // 3. Kumpulkan seluruh worksheet xl/worksheets/sheet*.xml
     var sheetKeys = Object.keys(entries).filter(function (k) {
         return /^xl\/worksheets\/sheet\d+\.xml$/i.test(k);
     }).sort(function (a, b) {
-        var na = parseInt(a.replace(/\D+/g, ''), 10) || 0;
-        var nb = parseInt(b.replace(/\D+/g, ''), 10) || 0;
-        return na - nb;
+        return (parseInt(a.replace(/\D+/g, ''), 10) || 0) - (parseInt(b.replace(/\D+/g, ''), 10) || 0);
     });
 
     function csvCell(v) {
@@ -2072,24 +2180,16 @@ async function parseXlsxNative(arrayBuffer) {
                 }
                 rowArr[colIdx] = val;
             }
-            var hasVal = rowArr.some(function (x) { return x && String(x).trim() !== ''; });
-            if (hasVal) {
-                for (var fi = 0; fi < rowArr.length; fi++) {
-                    if (rowArr[fi] === undefined) rowArr[fi] = '';
-                }
+            if (rowArr.some(function (x) { return x && String(x).trim() !== ''; })) {
+                for (var fi = 0; fi < rowArr.length; fi++) if (rowArr[fi] === undefined) rowArr[fi] = '';
                 csvLines.push(rowArr.map(csvCell).join(','));
             }
         }
-
         if (csvLines.length > 0) {
-            var title = sheetNames[sk] || ('Sheet' + (sk + 1));
-            chunks.push('[SHEET: ' + title + ']\n' + csvLines.join('\n'));
+            chunks.push('[SHEET: ' + (sheetNames[sk] || ('Sheet' + (sk + 1))) + ']\n' + csvLines.join('\n'));
         }
     }
-
-    if (chunks.length === 0) {
-        throw new Error('Tidak ditemukan data tabel pada file Excel .xlsx.');
-    }
+    if (chunks.length === 0) throw new Error('Tidak ditemukan data tabel pada file Excel .xlsx.');
     return chunks.join('\n\n');
 }
 
@@ -2108,7 +2208,6 @@ function readSingleFileForAi(file) {
 
         reader.onload = async function (ev) {
             if (isExcel) {
-                // 1) Jika pustaka SheetJS CDN berhasil termuat, gunakan untuk .xlsx maupun .xls
                 if (typeof XLSX !== 'undefined') {
                     try {
                         var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
@@ -2116,30 +2215,24 @@ function readSingleFileForAi(file) {
                         for (var s = 0; s < wb.SheetNames.length; s++) {
                             var sName = wb.SheetNames[s];
                             var csvText = XLSX.utils.sheet_to_csv(wb.Sheets[sName], { blankrows: false });
-                            if (csvText && csvText.trim()) {
-                                chunks.push('[SHEET: ' + sName + ']\n' + csvText);
-                            }
+                            if (csvText && csvText.trim()) chunks.push('[SHEET: ' + sName + ']\n' + csvText);
                         }
                         resolve({ name: file.name, mimeType: 'text/plain', textContent: chunks.join('\n\n') });
                         return;
                     } catch (ex) {
-                        if (!isXlsx) {
-                            reject(new Error('Gagal membaca file Excel "' + file.name + '": ' + ex.message));
-                            return;
-                        }
+                        if (!isXlsx) { reject(new Error('Gagal membaca file Excel: ' + ex.message)); return; }
                     }
                 }
-                // 2) Fallback Native Vanilla JS untuk .xlsx (100% bebas CDN)
                 if (isXlsx) {
                     try {
                         var nativeText = await parseXlsxNative(ev.target.result);
                         resolve({ name: file.name, mimeType: 'text/plain', textContent: nativeText });
                     } catch (errNative) {
-                        reject(new Error('Gagal membaca file .xlsx "' + file.name + '": ' + errNative.message));
+                        reject(new Error('Gagal membaca .xlsx "' + file.name + '": ' + errNative.message));
                     }
                     return;
                 }
-                reject(new Error('Format lama .xls membutuhkan pustaka CDN. Silakan simpan ulang (Save As) file Excel Anda menjadi format .xlsx atau .csv lalu unggah kembali.'));
+                reject(new Error('Format lama .xls membutuhkan simpan ulang menjadi .xlsx atau .csv.'));
             } else if (isText) {
                 resolve({ name: file.name, mimeType: 'text/plain', textContent: String(ev.target.result || '') });
             } else {
@@ -2172,15 +2265,10 @@ async function validateAiFileInput(inputId, infoId, cacheAsRef) {
         return false;
     }
 
-    var rejected = [];
-    var labels = [];
+    var rejected = [], labels = [];
     for (var i = 0; i < files.length; i++) {
-        var f = files[i];
-        if (f.size > MAX_AI_FILE_BYTES) {
-            rejected.push(f.name + ' (' + formatFileSizeID(f.size) + ')');
-        } else {
-            labels.push(f.name + ' (' + formatFileSizeID(f.size) + ')');
-        }
+        if (files[i].size > MAX_AI_FILE_BYTES) rejected.push(files[i].name + ' (' + formatFileSizeID(files[i].size) + ')');
+        else labels.push(files[i].name + ' (' + formatFileSizeID(files[i].size) + ')');
     }
 
     if (rejected.length > 0) {
@@ -2195,7 +2283,6 @@ async function validateAiFileInput(inputId, infoId, cacheAsRef) {
         infoEl.className = 'file-info-text is-valid';
     }
 
-    // Jika ini file RAB/TOR BOK, simpan otomatis ke cache sesi agar bisa dipakai ulang di RPK Tahunan/Bulanan/Lampiran
     if (cacheAsRef) {
         try {
             var parsed = await Promise.all(files.map(readSingleFileForAi));
@@ -2229,18 +2316,14 @@ async function collectFilesForAi(fileInputId, reuseRefCheckboxId) {
     if (fileInputId) {
         var inp = document.getElementById(fileInputId);
         var files = (inp && inp.files) ? Array.from(inp.files).slice(0, 3) : [];
-        if (files.length > 0) {
-            var parsed = await Promise.all(files.map(readSingleFileForAi));
-            list = list.concat(parsed);
-        }
+        if (files.length > 0) list = list.concat(await Promise.all(files.map(readSingleFileForAi)));
     }
     if (reuseRefCheckboxId) {
         var chk = document.getElementById(reuseRefCheckboxId);
         if (chk && chk.checked && sharedAiRefFiles.length > 0) {
             for (var i = 0; i < sharedAiRefFiles.length; i++) {
                 var rf = sharedAiRefFiles[i];
-                var dup = list.some(function (x) { return x.name === rf.name; });
-                if (!dup) list.push(rf);
+                if (!list.some(function (x) { return x.name === rf.name; })) list.push(rf);
             }
         }
     }
@@ -2263,9 +2346,7 @@ async function callAiWorker(task, payload, fileInputId, loadingMsg, reuseRefChec
             body: JSON.stringify({ task: task, payload: payload, files: files })
         });
         var json = await resp.json();
-        if (!resp.ok || !json.ok) {
-            throw new Error((json && json.error) || ('HTTP ' + resp.status));
-        }
+        if (!resp.ok || !json.ok) throw new Error((json && json.error) || ('HTTP ' + resp.status));
         showAiToast('AI Gemini (' + (json.model || '3.5-flash-lite') + ') selesai memproses!', 'success', 2800);
         return json.data;
     } catch (err) {
@@ -2275,20 +2356,21 @@ async function callAiWorker(task, payload, fileInputId, loadingMsg, reuseRefChec
     }
 }
 
-// 0. AI: Generate BAB I Pendahuluan (Validasi found:false -> tidak ubah isian default)
+// --- FUNGSI AI UNTUK TAB 1 (ANALISIS TQM) & TAB 3–6 (RUK–RPK–PERUBAHAN) ---
+
 async function aiGenerateBab1Pendahuluan() {
     var narasi = (document.getElementById('aiInputBab1Narasi').value || '').trim();
     var fileInp = document.getElementById('aiFileBab1');
     var hasFile = fileInp && fileInp.files && fileInp.files.length > 0;
     if (!narasi && !hasFile) {
-        alert('Isi narasi singkat atau unggah dokumen pendukung (maks 4 MB) terlebih dahulu untuk menyusun BAB I Pendahuluan.');
+        alert('Isi narasi singkat atau unggah dokumen pendukung (maks 4 MB) terlebih dahulu.');
         return;
     }
     var data = await callAiWorker('pendahuluan_bab1', {
         pemda: document.getElementById('cfgPemda').value,
         puskesmas: document.getElementById('cfgPuskesmas').value,
         klasterUtama: document.getElementById('cfgKlasterUtama').value,
-        judulRuk: state.ruk.judul,
+        judulDokumen: state.tqm.judul,
         tahunData: getBaseDataYear(),
         tahunPerencanaan: getPlanningYear(),
         narasi: narasi
@@ -2296,38 +2378,36 @@ async function aiGenerateBab1Pendahuluan() {
 
     if (!data) return;
     if (data.found === false) {
-        var fb = data.feedback || 'Informasi yang dicari untuk menyusun BAB I Pendahuluan tidak ditemukan pada dokumen atau narasi yang diberikan.';
+        var fb = data.feedback || 'Informasi untuk menyusun BAB I tidak ditemukan pada dokumen atau narasi yang diberikan.';
         showAiToast('Info tidak ditemukan pada dokumen — isian BAB I tidak diubah.', 'error', 4800);
         alert('Informasi Tidak Ditemukan oleh AI:\n\n' + fb + '\n\nIsian BAB I saat ini tetap dipertahankan tanpa perubahan.');
         return;
     }
 
-    if ((data.latarBelakang || '').trim()) state.ruk.pendahuluan.latarBelakang = data.latarBelakang;
-    if ((data.tujuan || '').trim()) state.ruk.pendahuluan.tujuan = data.tujuan;
-    if ((data.visiRegulasi || '').trim()) state.ruk.pendahuluan.visiRegulasi = data.visiRegulasi;
-    if ((data.profilSingkat || '').trim()) state.ruk.pendahuluan.profilSingkat = data.profilSingkat;
+    if ((data.latarBelakang || '').trim()) state.tqm.pendahuluan.latarBelakang = data.latarBelakang;
+    if ((data.tujuan || '').trim()) state.tqm.pendahuluan.tujuan = data.tujuan;
+    if ((data.visiRegulasi || '').trim()) state.tqm.pendahuluan.visiRegulasi = data.visiRegulasi;
+    if ((data.profilSingkat || '').trim()) state.tqm.pendahuluan.profilSingkat = data.profilSingkat;
 
-    setVal('rukLatarBelakang', state.ruk.pendahuluan.latarBelakang);
-    setVal('rukTujuan', state.ruk.pendahuluan.tujuan);
-    setVal('rukVisiRegulasi', state.ruk.pendahuluan.visiRegulasi);
-    setVal('rukProfilSingkat', state.ruk.pendahuluan.profilSingkat);
-    triggerPreviewRefresh('ruk-bab1');
+    setVal('tqmLatarBelakang', state.tqm.pendahuluan.latarBelakang);
+    setVal('tqmTujuan', state.tqm.pendahuluan.tujuan);
+    setVal('tqmVisiRegulasi', state.tqm.pendahuluan.visiRegulasi);
+    setVal('tqmProfilSingkat', state.tqm.pendahuluan.profilSingkat);
+    triggerPreviewRefresh('tqm-bab1');
 }
 
-// 1. AI: Ekstrak Daftar Masalah Potensial dari Narasi & Upload Dokumen
 async function aiExtractMasalahPotensial() {
     var narasi = (document.getElementById('aiInputMasalahNarasi').value || '').trim();
     var fileInp = document.getElementById('aiFileMasalah');
     var hasFile = fileInp && fileInp.files && fileInp.files.length > 0;
     if (!narasi && !hasFile) {
-        alert('Isi narasi temuan masalah atau unggah minimal satu dokumen (maks 4 MB) terlebih dahulu.');
+        alert('Isi narasi temuan masalah atau unggah dokumen (maks 4 MB) terlebih dahulu.');
         return;
     }
     var data = await callAiWorker('masalah_potensial', {
         puskesmas: document.getElementById('cfgPuskesmas').value,
-        tahunData: getBaseDataYear(),
-        narasi: narasi
-    }, 'aiFileMasalah', 'AI membaca narasi & dokumen untuk mengekstrak Masalah Potensial...');
+        tahunData: getBaseDataYear(), narasi: narasi
+    }, 'aiFileMasalah', 'AI mengekstrak Masalah Potensial dari narasi & dokumen...');
 
     if (!data) return;
     if (data.found === false || !Array.isArray(data.items) || data.items.length === 0) {
@@ -2335,8 +2415,8 @@ async function aiExtractMasalahPotensial() {
         return;
     }
 
-    var replace = state.ruk.potensial.length > 0
-        ? confirm('Ditemukan ' + data.items.length + ' masalah potensial dari AI.\nKlik OK untuk MENGGANTI daftar saat ini, atau Cancel untuk MENAMBAHKAN di bawahnya.')
+    var replace = state.tqm.potensial.length > 0
+        ? confirm('Ditemukan ' + data.items.length + ' masalah potensial.\nKlik OK untuk MENGGANTI daftar saat ini, atau Cancel untuk MENAMBAHKAN.')
         : true;
     var mapped = data.items.map(function (it) {
         return {
@@ -2345,25 +2425,21 @@ async function aiExtractMasalahPotensial() {
             gap: it.gap || '-', masukIdentifikasi: it.masukIdentifikasi !== false
         };
     });
-    state.ruk.potensial = replace ? mapped : state.ruk.potensial.concat(mapped);
+    state.tqm.potensial = replace ? mapped : state.tqm.potensial.concat(mapped);
     renderPotensialBuilder();
-    triggerPreviewRefresh('ruk-b2a');
+    triggerPreviewRefresh('tqm-b2a');
 }
 
-// 2. AI: Susun Identifikasi & Saran Skoring USG/USGF
 async function aiGenerateIdentifikasiAndUsg() {
-    var selected = (state.ruk.potensial || []).filter(function (p) { return p.masukIdentifikasi && (p.uraian || '').trim(); });
-    if (selected.length === 0) {
-        alert('Belum ada Masalah Potensial yang dicentang masuk identifikasi.');
-        return;
-    }
+    var selected = (state.tqm.potensial || []).filter(function (p) { return p.masukIdentifikasi && (p.uraian || '').trim(); });
+    if (selected.length === 0) { alert('Belum ada Masalah Potensial yang dicentang masuk identifikasi.'); return; }
     var data = await callAiWorker('identifikasi_usg', {
-        usgMethod: state.ruk.usg.method, tahunData: getBaseDataYear(), potensialTerpilih: selected
-    }, null, 'AI menyusun Identifikasi Masalah & skoring ' + state.ruk.usg.method.toUpperCase() + '...');
+        usgMethod: state.tqm.usg.method, tahunData: getBaseDataYear(), potensialTerpilih: selected
+    }, null, 'AI menyusun Identifikasi Masalah & skoring ' + state.tqm.usg.method.toUpperCase() + '...');
 
     if (!data) return;
     if (Array.isArray(data.identifikasi) && data.identifikasi.length > 0) {
-        state.ruk.identifikasi = data.identifikasi.map(function (im) {
+        state.tqm.identifikasi = data.identifikasi.map(function (im) {
             return {
                 id: nextUid('im'), potensialId: '', sumber: im.sumber || '', klaster: im.klaster || '',
                 masalah: im.masalah || '', target: im.target || '-', capaian: im.capaian || '-',
@@ -2372,7 +2448,7 @@ async function aiGenerateIdentifikasiAndUsg() {
         });
     }
     if (Array.isArray(data.usg) && data.usg.length > 0) {
-        state.ruk.usg.rows = data.usg.map(function (u) {
+        state.tqm.usg.rows = data.usg.map(function (u) {
             return {
                 id: nextUid('usg'), identId: '', klaster: u.klaster || '', masalah: u.masalah || '',
                 u: clampScore(u.u), s: clampScore(u.s), g: clampScore(u.g), f: clampScore(u.f),
@@ -2383,23 +2459,16 @@ async function aiGenerateIdentifikasiAndUsg() {
     renderIdentifikasiBuilder();
     renderUsgBuilder();
     updateRank1Banner();
-    triggerPreviewRefresh('ruk-b2c');
+    triggerPreviewRefresh('tqm-b2c');
 }
 
-// 2B. AI KHUSUS HITUNG SKOR USG / USGF (SETELAH TARIK KE USG/F)
 async function aiScoreUsgOnly() {
-    var rows = state.ruk.usg.rows || [];
-    if (rows.length === 0) {
-        alert('Matriks USG/USGF masih kosong. Klik "Tarik ke USG/F" terlebih dahulu.');
-        return;
-    }
+    var rows = state.tqm.usg.rows || [];
+    if (rows.length === 0) { alert('Matriks USG/USGF masih kosong. Klik "Tarik USG/F" terlebih dahulu.'); return; }
     var data = await callAiWorker('usg_score', {
-        usgMethod: state.ruk.usg.method,
-        formula: state.ruk.usg.formula,
-        rows: rows.map(function (r, idx) {
-            return { index: idx, klaster: r.klaster, masalah: r.masalah, dampakSebelumnya: r.keterangan };
-        })
-    }, null, 'AI menghitung skor prioritas ' + state.ruk.usg.method.toUpperCase() + ' untuk ' + rows.length + ' masalah...');
+        usgMethod: state.tqm.usg.method, formula: state.tqm.usg.formula,
+        rows: rows.map(function (r, idx) { return { index: idx, klaster: r.klaster, masalah: r.masalah, dampakSebelumnya: r.keterangan }; })
+    }, null, 'AI menghitung skor prioritas ' + state.tqm.usg.method.toUpperCase() + '...');
 
     if (!data || !Array.isArray(data.rows)) return;
     for (var i = 0; i < data.rows.length; i++) {
@@ -2414,57 +2483,55 @@ async function aiScoreUsgOnly() {
     }
     renderUsgBuilder();
     updateRank1Banner();
-    triggerPreviewRefresh('ruk-b2c');
+    triggerPreviewRefresh('tqm-b2c');
 }
 
-// 3. AI: Susun Perumusan Masalah, SMART Goal, Tema & Judul dari Peringkat #1
 async function aiGeneratePerumusanSmart() {
-    var meta = getUsgRankedMeta(state.ruk.usg);
-    if (meta.topIdx < 0) {
-        alert('Matriks USG/USGF masih kosong.');
-        return;
-    }
-    var top = state.ruk.usg.rows[meta.topIdx];
+    var meta = getUsgRankedMeta(state.tqm.usg);
+    if (meta.topIdx < 0) { alert('Matriks USG/USGF masih kosong.'); return; }
+    var top = state.tqm.usg.rows[meta.topIdx];
     var data = await callAiWorker('perumusan_smart', {
         puskesmas: document.getElementById('cfgPuskesmas').value,
-        tahunData: getBaseDataYear(),
-        tahunPerencanaan: getPlanningYear(),
-        masalahPrioritas1: top
-    }, null, 'AI menyusun Rumusan 4W+1H, Target SMART, Tema & Judul Perbaikan...');
+        tahunData: getBaseDataYear(), tahunPerencanaan: getPlanningYear(), masalahPrioritas1: top
+    }, null, 'AI menyusun Rumusan 4W+1H, Tema, Judul & Initial Goal SMART...');
 
     if (!data) return;
-    state.ruk.perumusan.usgTopId = top.id;
-    state.ruk.perumusan.rumusanMasalah = data.rumusanMasalah || state.ruk.perumusan.rumusanMasalah;
-    state.ruk.perumusan.temaPerbaikan = data.temaPerbaikan || state.ruk.perumusan.temaPerbaikan;
-    state.ruk.perumusan.judulPerbaikan = data.judulPerbaikan || state.ruk.perumusan.judulPerbaikan;
+    state.tqm.perumusan.usgTopId = top.id;
+    state.tqm.perumusan.rumusanMasalah = data.rumusanMasalah || state.tqm.perumusan.rumusanMasalah;
+    state.tqm.perumusan.temaPerbaikan = data.temaPerbaikan || state.tqm.perumusan.temaPerbaikan;
+    state.tqm.perumusan.judulPerbaikan = data.judulPerbaikan || state.tqm.perumusan.judulPerbaikan;
+    state.tqm.akar.head = top.masalah.slice(0, 80);
+
     if (data.smart) {
-        state.ruk.perumusan.smart = {
+        state.tqm.initialGoal.smart = {
             s: data.smart.s || '', m: data.smart.m || '', a: data.smart.a || '',
             r: data.smart.r || '', t: data.smart.t || ''
         };
     }
-    state.ruk.perumusan.smartNarasi = data.smartNarasi || state.ruk.perumusan.smartNarasi;
-    state.ruk.akar.head = top.masalah.slice(0, 80);
+    if (data.smartNarasi) state.tqm.initialGoal.smartNarasi = data.smartNarasi;
+    if (data.baselineNum !== undefined) state.tqm.initialGoal.baselineNum = parseFloat(data.baselineNum) || 0;
+    if (data.targetNum !== undefined) state.tqm.initialGoal.targetNum = parseFloat(data.targetNum) || 0;
+    if (data.unit) state.tqm.initialGoal.unit = data.unit;
+    state.tqm.initialGoal.labelIndikator = top.masalah.slice(0, 60);
 
     loadAllFormsFromState();
-    triggerPreviewRefresh('ruk-b3a');
+    triggerPreviewRefresh('tqm-b3a');
 }
 
-// 4. AI: Gali Akar Penyebab + 5 Whys Menyatu
 async function aiGenerateAkarPenyebab() {
-    var m = state.ruk.akar.method || 'fishbone';
+    var m = state.tqm.akar.method || 'fishbone';
     var data = await callAiWorker('akar_penyebab', {
         method: m,
-        rumusanMasalah: state.ruk.perumusan.rumusanMasalah,
-        targetSmart: state.ruk.perumusan.smartNarasi,
-        tema: state.ruk.perumusan.temaPerbaikan
+        rumusanMasalah: state.tqm.perumusan.rumusanMasalah,
+        targetSmart: state.tqm.initialGoal.smartNarasi,
+        tema: state.tqm.perumusan.temaPerbaikan
     }, null, 'AI menggali pendalaman 5 Whys hingga duri terkecil (' + m.toUpperCase() + ')...');
 
     if (!data || !Array.isArray(data.branches) || data.branches.length === 0) return;
 
     if (m === 'fishbone') {
-        if (data.head) state.ruk.akar.head = data.head;
-        state.ruk.akar.branches = data.branches.map(function (b, idx) {
+        if (data.head) state.tqm.akar.head = data.head;
+        state.tqm.akar.branches = data.branches.map(function (b, idx) {
             var cat = FISHBONE_CATS.indexOf(b.kategori) >= 0 ? b.kategori : 'Method';
             return {
                 id: nextUid('br'), kode: b.kode || ((FISHBONE_CODE_PREFIX[cat] || 'FB') + (idx + 1)),
@@ -2473,9 +2540,9 @@ async function aiGenerateAkarPenyebab() {
             };
         });
     } else if (m === 'tree') {
-        if (data.inti) state.ruk.akar.head = data.inti;
-        if (Array.isArray(data.dampak)) state.ruk.akar.treeDampak = data.dampak.join('\n');
-        state.ruk.akar.branches = data.branches.map(function (b, idx) {
+        if (data.inti) state.tqm.akar.head = data.inti;
+        if (Array.isArray(data.dampak)) state.tqm.akar.treeDampak = data.dampak.join('\n');
+        state.tqm.akar.branches = data.branches.map(function (b, idx) {
             return {
                 id: nextUid('br'), kode: b.kode || ('PM' + (idx + 1)), kategori: 'Pohon Masalah',
                 faktor: b.penyebabLangsung || b.w1 || '',
@@ -2483,8 +2550,8 @@ async function aiGenerateAkarPenyebab() {
             };
         });
     } else {
-        if (data.kejadianInti) state.ruk.akar.head = data.kejadianInti;
-        state.ruk.akar.branches = data.branches.map(function (b, idx) {
+        if (data.kejadianInti) state.tqm.akar.head = data.kejadianInti;
+        state.tqm.akar.branches = data.branches.map(function (b, idx) {
             return {
                 id: nextUid('br'), kode: b.kode || ('RC' + (idx + 1)), kategori: 'RCA',
                 faktor: b.faktorKontributor || b.w1 || '',
@@ -2493,26 +2560,25 @@ async function aiGenerateAkarPenyebab() {
         });
     }
 
-    setVal('rukAkarHead', state.ruk.akar.head);
-    setVal('rukTreeDampak', state.ruk.akar.treeDampak);
+    setVal('tqmAkarHead', state.tqm.akar.head);
+    setVal('tqmTreeDampak', state.tqm.akar.treeDampak);
     renderAkarBranchesBuilder();
-    triggerPreviewRefresh('ruk-b3c');
+    triggerPreviewRefresh('tqm-b3b');
 }
 
-// 5. AI: Bantu Susun Draf Verifikasi Akar Penyebab
 async function aiGenerateVerifikasiAkar() {
-    if ((state.ruk.verifikasi.rows || []).length === 0) syncVerifikasiFromAkar();
-    var rows = state.ruk.verifikasi.rows || [];
+    if ((state.tqm.verifikasi.rows || []).length === 0) syncVerifikasiFromAkar();
+    var rows = state.tqm.verifikasi.rows || [];
     if (rows.length === 0) return;
 
-    var verifMethod = state.ruk.verifikasi.method || 'lapangan';
+    var verifMethod = state.tqm.verifikasi.method || 'lapangan';
     var data = await callAiWorker('verifikasi_akar', {
         verifMethod: verifMethod,
-        rumusanMasalah: state.ruk.perumusan.rumusanMasalah,
+        rumusanMasalah: state.tqm.perumusan.rumusanMasalah,
         penyebabDidugaDominan: rows.map(function (r) {
             return { kode: r.kode, kategori: r.kategori, penyebabDiduga: r.penyebabDiduga };
         })
-    }, null, 'AI menyusun draf verifikasi penyebab diduga dominan...');
+    }, null, 'AI menyusun verifikasi penyebab dominan & proporsi Pie Chart 100%...');
 
     if (!data) return;
     if (Array.isArray(data.rows)) {
@@ -2525,38 +2591,35 @@ async function aiGenerateVerifikasiAkar() {
                 rows[i].terbuktiDominan = mObj.terbuktiDominan !== false;
                 rows[i].kesimpulan = mObj.kesimpulan || (rows[i].terbuktiDominan ? opts[0] : opts[1]);
                 rows[i].faktaGap = mObj.faktaGap || rows[i].faktaGap;
+                rows[i].proporsi = rows[i].terbuktiDominan ? (parseFloat(mObj.proporsi) || 25) : 0;
             }
         }
     }
     if (data.ringkasanDominan) {
-        state.ruk.verifikasi.kesimpulan = data.ringkasanDominan;
-        setVal('rukKesimpulanAkar', data.ringkasanDominan);
+        state.tqm.verifikasi.kesimpulan = data.ringkasanDominan;
+        setVal('tqmKesimpulanAkar', data.ringkasanDominan);
     }
-    renderVerifikasiBuilder();
+    normalizeDominanProporsi();
     renderSolusiCoverageBox();
-    triggerPreviewRefresh('ruk-b3d');
+    triggerPreviewRefresh('tqm-b3c');
 }
 
-// 6. AI: Susun >= 2 Alternatif Solusi & Skor CARL untuk SETIAP Akar Dominan
 async function aiGenerateSolusiCarl() {
-    var doms = (state.ruk.verifikasi.rows || []).filter(function (r) { return r.terbuktiDominan; });
-    if (doms.length === 0) {
-        alert('Belum ada Akar Penyebab Terbukti Dominan di Tahap 6.');
-        return;
-    }
+    var doms = (state.tqm.verifikasi.rows || []).filter(function (r) { return r.terbuktiDominan; });
+    if (doms.length === 0) { alert('Belum ada Akar Penyebab Terbukti Dominan di Tahap 6.'); return; }
     var data = await callAiWorker('solusi_carl', {
-        rumusanMasalah: state.ruk.perumusan.rumusanMasalah,
-        targetSmart: state.ruk.perumusan.smartNarasi,
+        rumusanMasalah: state.tqm.perumusan.rumusanMasalah,
+        targetSmart: state.tqm.initialGoal.smartNarasi,
         akarTerbuktiDominan: doms.map(function (d) {
             return { kode: d.kode, kategori: d.kategori, penyebab: d.penyebabDiduga, faktaGap: d.faktaGap };
         })
-    }, null, 'AI menyusun minimal 2 alternatif solusi (CARL) per akar penyebab dominan...');
+    }, null, 'AI menyusun minimal 2 alternatif solusi (CARL) per akar dominan...');
 
     if (!data || !Array.isArray(data.items) || data.items.length === 0) return;
     var domByCode = {};
     doms.forEach(function (d) { domByCode[String(d.kode || '').toUpperCase()] = d; });
 
-    state.ruk.solusi = data.items.map(function (it) {
+    state.tqm.solusi = data.items.map(function (it) {
         var matchedDom = domByCode[String(it.kodeAkar || '').toUpperCase()];
         return {
             id: nextUid('sol'),
@@ -2565,57 +2628,63 @@ async function aiGenerateSolusiCarl() {
             akarRef: it.akarRef || (matchedDom ? matchedDom.penyebabDiduga : ''),
             alternatif: it.alternatif || '',
             c: clampScore(it.c), a: clampScore(it.a), r: clampScore(it.r), l: clampScore(it.l),
-            terpilih: !!it.terpilih,
-            alasan: it.alasan || ''
+            terpilih: !!it.terpilih, alasan: it.alasan || ''
         };
     });
     renderSolusiBuilder();
-    triggerPreviewRefresh('ruk-b4a');
+    triggerPreviewRefresh('tqm-b4a');
 }
 
-// 7. AI: Jabarkan Solusi Terpilih menjadi Rencana Perbaikan 4W + 2H
-async function aiGenerateRencana4W2H() {
-    var chosen = (state.ruk.solusi || []).filter(function (s) { return s.terpilih && (s.alternatif || '').trim(); });
-    if (chosen.length === 0) {
-        alert('Belum ada Solusi Terpilih di Tahap 7.');
-        return;
-    }
-    var data = await callAiWorker('rencana_4w2h', {
+async function aiGenerateRencana5W2H() {
+    var chosen = (state.tqm.solusi || []).filter(function (s) { return s.terpilih && (s.alternatif || '').trim(); });
+    if (chosen.length === 0) { alert('Belum ada Solusi Terpilih di Tahap 7.'); return; }
+    var vfMap = {};
+    (state.tqm.verifikasi.rows || []).forEach(function (v) { if (v.id) vfMap[v.id] = v; });
+
+    var data = await callAiWorker('rencana_5w2h', {
         puskesmas: document.getElementById('cfgPuskesmas').value,
         tahunPerencanaan: getPlanningYear(),
         solusiTerpilih: chosen.map(function (s) {
-            return { kodeAkar: s.kodeAkar, akarRef: s.akarRef, solusi: s.alternatif };
+            var vf = vfMap[s.verifId];
+            var br = findBranchByKodeOrId(state.tqm.akar.branches, vf ? vf.branchId : '', s.kodeAkar);
+            return {
+                kodeAkar: s.kodeAkar,
+                duriTerkecil: s.akarRef,
+                duriTerbesar: br ? getBranchBigBoneSummary(br, state.tqm.akar.method) : '',
+                solusi: s.alternatif
+            };
         })
-    }, null, 'AI menjabarkan ' + chosen.length + ' Solusi Terpilih ke format 4W + 2H...');
+    }, null, 'AI menjabarkan Solusi Terpilih menjadi 5W+2H & Intermediate Target...');
 
     if (!data || !Array.isArray(data.items) || data.items.length === 0) return;
-    state.ruk.plan4w2h = data.items.map(function (it) {
+    state.tqm.plan5w2h = data.items.map(function (it) {
         return {
-            id: nextUid('p4'), solusiId: '', kodeAkar: it.kodeAkar || '',
-            akarRef: it.akarRef || '', solusiRef: it.solusiRef || '',
-            what: it.what || '', who: it.who || '', when: it.when || '',
+            id: nextUid('p5'), solusiId: '', kodeAkar: it.kodeAkar || '',
+            akarRef: it.akarRef || '', duriBesarRef: it.duriBesarRef || '', solusiRef: it.solusiRef || '',
+            what: it.what || '', why: it.why || '', who: it.who || '', when: it.when || '',
             where: it.where || '', how: it.how || '', howMuch: it.howMuch || '',
+            intermediateTarget: it.intermediateTarget || '',
+            interSebelum: parseFloat(it.interSebelum) || 0,
+            interTarget: parseFloat(it.interTarget) || 100,
+            interSatuan: it.interSatuan || '%',
             estimasiBiaya: parseFloat(it.estimasiBiaya) || 0,
             sumberDana: it.sumberDana || 'BLUD',
-            kategori: KATEGORI_RUK_OPTS.indexOf(it.kategori) >= 0 ? it.kategori : 'Beranggaran'
+            kategori: KATEGORI_RUK_OPTS.indexOf(it.kategori) >= 0 ? it.kategori : 'Beranggaran',
+            jalurEksekusi: JALUR_EKSEKUSI_OPTS.indexOf(it.jalurEksekusi) >= 0 ? it.jalurEksekusi : 'Implementasi TQM Segera'
         };
     });
-    render4W2HBuilder();
-    triggerPreviewRefresh('ruk-b4b');
+    render5W2HBuilder();
+    triggerPreviewRefresh('tqm-b4b');
 }
 
-// 8A. AI: Lengkapi Kolom Matriks RUK Saat Ini
 async function aiCompleteRukMatrix() {
     var rows = state.ruk.matriks || [];
-    if (rows.length === 0) {
-        alert('Matriks RUK masih kosong. Tarik dari 4W+2H atau tambah usulan terlebih dahulu.');
-        return;
-    }
+    if (rows.length === 0) { alert('Matriks RUK masih kosong.'); return; }
     var narasi = (document.getElementById('aiInputRukExtraNarasi').value || '').trim();
     var data = await callAiWorker('ruk_complete_matrix', {
         puskesmas: document.getElementById('cfgPuskesmas').value,
         tahunPerencanaan: getPlanningYear(),
-        targetSmart: state.ruk.perumusan.smartNarasi,
+        targetSmart: state.tqm.initialGoal.smartNarasi,
         catatanUser: narasi,
         matriksSaatIni: rows.map(function (r, idx) {
             return {
@@ -2625,7 +2694,7 @@ async function aiCompleteRukMatrix() {
                 satuanFrek: r.satuanFrek, hargaSatuan: r.hargaSatuan
             };
         })
-    }, 'aiFileRukExtra', 'AI melengkapi rincian sasaran, sumber daya, jadwal & RAB Matriks RUK...');
+    }, 'aiFileRukExtra', 'AI melengkapi rincian Matriks RUK...');
 
     if (!data || !Array.isArray(data.rows)) return;
     for (var i = 0; i < data.rows.length; i++) {
@@ -2659,27 +2728,25 @@ async function aiCompleteRukMatrix() {
 
     syncLampiranRukFromAnalysis(true);
     renderRukMatrixBuilder();
-    triggerPreviewRefresh('ruk-b5a');
+    triggerPreviewRefresh('ruk-matriks');
 }
 
-// 8B. AI: Tambah Kegiatan Lain ke Matriks RUK dari Narasi & Upload File (Excel RAB/TOR BOK, PDF, dll)
 async function aiAddExtraRukActivities() {
     var narasi = (document.getElementById('aiInputRukExtraNarasi').value || '').trim();
     var fileInp = document.getElementById('aiFileRukExtra');
     var hasFile = fileInp && fileInp.files && fileInp.files.length > 0;
     if (!narasi && !hasFile) {
-        alert('Isi narasi kegiatan tambahan atau unggah file RAB/TOR BOK (Excel/PDF/CSV/Gambar, maks 4 MB) terlebih dahulu.');
+        alert('Isi narasi kegiatan tambahan atau unggah file RAB/TOR BOK (maks 4 MB) terlebih dahulu.');
         return;
     }
     var data = await callAiWorker('ruk_extra_activities', {
         puskesmas: document.getElementById('cfgPuskesmas').value,
-        tahunPerencanaan: getPlanningYear(),
-        narasiTambahan: narasi
+        tahunPerencanaan: getPlanningYear(), narasiTambahan: narasi
     }, 'aiFileRukExtra', 'AI mengekstrak kegiatan tambahan dari narasi & file RAB/TOR...');
 
     if (!data) return;
     if (data.found === false || !Array.isArray(data.rows) || data.rows.length === 0) {
-        alert('Tidak ditemukan kegiatan tambahan pada narasi/file:\n' + (data.feedback || 'Periksa kembali isi dokumen RAB/TOR yang diunggah.'));
+        alert('Tidak ditemukan kegiatan tambahan pada narasi/file:\n' + (data.feedback || 'Periksa kembali dokumen yang diunggah.'));
         return;
     }
 
@@ -2691,24 +2758,15 @@ async function aiAddExtraRukActivities() {
             : [true,true,true,true,true,true,true,true,true,true,true,true];
         state.ruk.matriks.push({
             id: nextUid('ruk'), planId: '',
-            asalKegiatan: 'Tambahan (RAB/ Lainnya)',
+            asalKegiatan: 'Tambahan (RAB/TOR / Lainnya)',
             upaya: it.upaya || 'Kegiatan Tambahan / BOK',
-            kegiatan: it.kegiatan || '',
-            tujuan: it.tujuan || '',
-            sasaran: it.sasaran || '',
-            targetSasaran: it.targetSasaran || '',
-            pj: it.pj || '',
-            kebutuhanSD: it.kebutuhanSD || '',
-            mitra: it.mitra || '',
-            waktu: formatMonthsSummary(mArr) + ' ' + yr,
-            lokasi: it.lokasi || 'UPTD Puskesmas & Wilayah Kerja',
-            months: mArr,
-            volume: parseFloat(it.volume) || 1,
-            satuan: it.satuan || 'Paket',
-            frekuensi: parseFloat(it.frekuensi) || 1,
-            satuanFrek: it.satuanFrek || 'Kali',
-            hargaSatuan: parseFloat(it.hargaSatuan) || 0,
-            sumberDana: it.sumberDana || 'BOK',
+            kegiatan: it.kegiatan || '', tujuan: it.tujuan || '', sasaran: it.sasaran || '',
+            targetSasaran: it.targetSasaran || '', pj: it.pj || '', kebutuhanSD: it.kebutuhanSD || '',
+            mitra: it.mitra || '', waktu: formatMonthsSummary(mArr) + ' ' + yr,
+            lokasi: it.lokasi || 'UPTD Puskesmas & Wilayah Kerja', months: mArr,
+            volume: parseFloat(it.volume) || 1, satuan: it.satuan || 'Paket',
+            frekuensi: parseFloat(it.frekuensi) || 1, satuanFrek: it.satuanFrek || 'Kali',
+            hargaSatuan: parseFloat(it.hargaSatuan) || 0, sumberDana: it.sumberDana || 'BOK',
             kategoriAnggaran: KATEGORI_RUK_OPTS.indexOf(it.kategoriAnggaran) >= 0 ? it.kategoriAnggaran : 'Beranggaran',
             statusFinal: STATUS_RUK_OPTS.indexOf(it.statusFinal) >= 0 ? it.statusFinal : 'Disetujui Final',
             indikatorKinerja: it.indikatorKinerja || ''
@@ -2717,23 +2775,21 @@ async function aiAddExtraRukActivities() {
 
     syncLampiranRukFromAnalysis(true);
     renderRukMatrixBuilder();
-    triggerPreviewRefresh('ruk-b5a');
+    triggerPreviewRefresh('ruk-matriks');
 }
 
-// 9. AI: Susun Lampiran RUK Mengacu Hasil Analisis Lengkap & File Upload
 async function aiGenerateLampiranRuk() {
     var narasi = (document.getElementById('aiInputLampRukNarasi').value || '').trim();
-    var meta = getUsgRankedMeta(state.ruk.usg);
-    var topProblem = meta.topIdx >= 0 ? state.ruk.usg.rows[meta.topIdx].masalah : '';
-    var doms = (state.ruk.verifikasi.rows || []).filter(function (v) { return v.terbuktiDominan; });
+    var meta = getUsgRankedMeta(state.tqm.usg);
+    var topProblem = meta.topIdx >= 0 ? state.tqm.usg.rows[meta.topIdx].masalah : '';
+    var doms = (state.tqm.verifikasi.rows || []).filter(function (v) { return v.terbuktiDominan; });
 
     var data = await callAiWorker('lampiran_ruk_ai', {
         puskesmas: document.getElementById('cfgPuskesmas').value,
-        tahunData: getBaseDataYear(),
-        tahunPerencanaan: getPlanningYear(),
+        tahunData: getBaseDataYear(), tahunPerencanaan: getPlanningYear(),
         masalahPrioritas1: topProblem,
-        tema: state.ruk.perumusan.temaPerbaikan,
-        targetSmart: state.ruk.perumusan.smartNarasi,
+        tema: state.tqm.perumusan.temaPerbaikan,
+        targetSmart: state.tqm.initialGoal.smartNarasi,
         akarTerbuktiDominan: doms.map(function (d) { return d.kode + ': ' + d.penyebabDiduga; }),
         kegiatanRukFinal: (state.ruk.matriks || []).map(function (m) {
             return { kegiatan: m.kegiatan, sasaran: m.targetSasaran, pj: m.pj, indikator: m.indikatorKinerja, biaya: computeRowAmount(m), sumber: m.sumberDana };
@@ -2744,9 +2800,7 @@ async function aiGenerateLampiranRuk() {
     if (!data || !Array.isArray(data.lampirans) || data.lampirans.length === 0) return;
     state.ruk.lampirans = data.lampirans.map(function (lp) {
         return {
-            judul: lp.judul || 'LAMPIRAN RUK',
-            intro: lp.intro || '',
-            outro: lp.outro || '',
+            judul: lp.judul || 'LAMPIRAN RUK', intro: lp.intro || '', outro: lp.outro || '',
             orientation: normalizeOrientation(lp.orientation || 'landscape'),
             tables: Array.isArray(lp.tables) ? lp.tables : []
         };
@@ -2755,7 +2809,6 @@ async function aiGenerateLampiranRuk() {
     triggerPreviewRefresh('ruk-lamp-0');
 }
 
-// 10. AI: Susun & Optimalkan RPK Tahunan (Memanfaatkan RUK Final + RAB/TOR Sebelumnya + Feedback)
 async function aiGenerateRpkTahunan() {
     var finals = (state.ruk.matriks || []).filter(function (r) { return r.statusFinal === 'Disetujui Final'; });
     if (finals.length === 0 && (state.rpkTahunan.rows || []).length === 0) {
@@ -2765,8 +2818,7 @@ async function aiGenerateRpkTahunan() {
     var narasi = (document.getElementById('aiInputRpkThnNarasi').value || '').trim();
     var data = await callAiWorker('rpk_tahunan_ai', {
         puskesmas: document.getElementById('cfgPuskesmas').value,
-        tahunPerencanaan: getPlanningYear(),
-        feedbackUser: narasi,
+        tahunPerencanaan: getPlanningYear(), feedbackUser: narasi,
         kegiatanRukFinal: finals.map(function (r) {
             return {
                 upaya: r.upaya, kegiatan: r.kegiatan, tujuan: r.tujuan, sasaran: r.sasaran,
@@ -2798,15 +2850,11 @@ async function aiGenerateRpkTahunan() {
                 ? (formatNumberID(vol) + ' ' + (r.satuan || 'Paket') + ' × ' + formatNumberID(frek) + ' ' + (r.satuanFrek || 'Kali'))
                 : (formatNumberID(frek) + ' ' + (r.satuanFrek || 'Kali') + ' (' + kat + ')'),
             lokasi: r.lokasi || 'UPTD Puskesmas Jambesari',
-            jadwalText: formatMonthsSummary(mArr),
-            months: mArr,
-            volume: vol, satuan: r.satuan || 'Paket',
-            frekuensi: frek, satuanFrek: r.satuanFrek || 'Kali',
-            hargaSatuan: parseFloat(r.hargaSatuan) || 0,
-            paguRuk: parseFloat(r.paguRuk) || 0,
+            jadwalText: formatMonthsSummary(mArr), months: mArr,
+            volume: vol, satuan: r.satuan || 'Paket', frekuensi: frek, satuanFrek: r.satuanFrek || 'Kali',
+            hargaSatuan: parseFloat(r.hargaSatuan) || 0, paguRuk: parseFloat(r.paguRuk) || 0,
             sumberDana: r.sumberDana || (kat === 'Beranggaran' ? 'BLUD' : kat),
-            kategoriAnggaran: kat,
-            output: r.output || ''
+            kategoriAnggaran: kat, output: r.output || ''
         };
     });
 
@@ -2814,13 +2862,9 @@ async function aiGenerateRpkTahunan() {
     triggerPreviewRefresh('rpkt-matriks');
 }
 
-// 11. AI: Breakdown RPK Bulanan (Single Month atau All Months, Memanfaatkan RAB/TOR & Feedback)
 async function aiBreakdownRpkBulanan(scope) {
     var rpktRows = state.rpkTahunan.rows || [];
-    if (rpktRows.length === 0) {
-        alert('Matriks RPK Tahunan masih kosong. Tarik dari RUK Final terlebih dahulu.');
-        return;
-    }
+    if (rpktRows.length === 0) { alert('Matriks RPK Tahunan masih kosong.'); return; }
     var mIdx = state.rpkBulanan.selectedMonth || 0;
     var narasi = (document.getElementById('aiInputRpkBlnNarasi').value || '').trim();
     var isAll = (scope === 'all_months');
@@ -2829,9 +2873,7 @@ async function aiBreakdownRpkBulanan(scope) {
         puskesmas: document.getElementById('cfgPuskesmas').value,
         tahunPerencanaan: getPlanningYear(),
         scope: isAll ? 'all_months' : 'single_month',
-        monthIndex: mIdx,
-        monthName: MONTH_FULL[mIdx],
-        feedbackUser: narasi,
+        monthIndex: mIdx, monthName: MONTH_FULL[mIdx], feedbackUser: narasi,
         rpkTahunan: rpktRows.map(function (r) {
             return {
                 upaya: r.upaya, kegiatan: r.kegiatan, tujuan: r.tujuan, sasaran: r.sasaran,
@@ -2840,7 +2882,7 @@ async function aiBreakdownRpkBulanan(scope) {
                 sumberDana: r.sumberDana, kategoriAnggaran: r.kategoriAnggaran, output: r.output
             };
         })
-    }, 'aiFileRpkBln', 'AI melakukan breakdown RPK Bulanan (' + (isAll ? 'Semua Bulan Terjadwal' : MONTH_FULL[mIdx]) + ')...', 'chkRpkBlnReuseRef');
+    }, 'aiFileRpkBln', 'AI melakukan breakdown RPK Bulanan (' + (isAll ? 'Semua Bulan' : MONTH_FULL[mIdx]) + ')...', 'chkRpkBlnReuseRef');
 
     if (!data || !Array.isArray(data.months)) return;
     if (isAll) {
@@ -2862,8 +2904,7 @@ async function aiBreakdownRpkBulanan(scope) {
                 tanggalPelaksanaan: r.tanggalPelaksanaan || ('Minggu ke-2 ' + MONTH_FULL[targetM] + ' ' + getPlanningYear()),
                 lokasi: r.lokasi || 'UPTD Puskesmas Jambesari',
                 biayaBulan: parseFloat(r.biayaBulan) || 0,
-                sumberDana: r.sumberDana || 'BLUD',
-                output: r.output || ''
+                sumberDana: r.sumberDana || 'BLUD', output: r.output || ''
             };
         });
     }
@@ -2874,7 +2915,6 @@ async function aiBreakdownRpkBulanan(scope) {
     triggerPreviewRefresh('rpkb-month-' + mIdx);
 }
 
-// 12. AI: Bantu Susun Draf Perubahan RPK Bulanan
 async function aiDraftPerubahanRpk() {
     var narasi = (document.getElementById('aiInputPerubahanNarasi').value || '').trim();
     var fileInp = document.getElementById('aiFilePerubahan');
@@ -2894,8 +2934,7 @@ async function aiDraftPerubahanRpk() {
     }
 
     var data = await callAiWorker('perubahan_rpk', {
-        bulan: MONTH_FULL[mIdx],
-        tahun: getPlanningYear(),
+        bulan: MONTH_FULL[mIdx], tahun: getPlanningYear(),
         kegiatanSemula: found || { keterangan: 'Kegiatan baru insidentil (belum ada di RPK Bulanan awal)' },
         kejadianNarasi: narasi
     }, 'aiFilePerubahan', 'AI menyusun draf Perubahan RPK Bulanan (Semula vs Menjadi)...');
@@ -2904,9 +2943,7 @@ async function aiDraftPerubahanRpk() {
     if (!state.perubahanRpk.monthsData[mIdx]) state.perubahanRpk.monthsData[mIdx] = [];
     var newIdx = state.perubahanRpk.monthsData[mIdx].length;
     state.perubahanRpk.monthsData[mIdx].push({
-        id: nextUid('prb'),
-        sourceRpkId: found ? found.id : '',
-        isIncidental: !found,
+        id: nextUid('prb'), sourceRpkId: found ? found.id : '', isIncidental: !found,
         upaya: found ? found.upaya : 'Kegiatan Insidentil / Respon Lapangan',
         kegiatan: found ? found.kegiatan : (narasi.slice(0, 90) || 'Kegiatan Penyesuaian Lapangan'),
         jenisPerubahan: JENIS_PERUBAHAN_OPTS.indexOf(data.jenisPerubahan) >= 0 ? data.jenisPerubahan : 'Pergeseran Jadwal',
@@ -2947,9 +2984,7 @@ async function aiDraftPerubahanRpk() {
                 if (el.classList.contains(keys[k])) {
                     var wrap = document.createElement('span');
                     wrap.innerHTML = SVG_MAP[keys[k]];
-                    if (el.parentNode && wrap.firstChild) {
-                        el.parentNode.replaceChild(wrap.firstChild, el);
-                    }
+                    if (el.parentNode && wrap.firstChild) el.parentNode.replaceChild(wrap.firstChild, el);
                     break;
                 }
             }
@@ -2960,15 +2995,10 @@ async function aiDraftPerubahanRpk() {
         var sidebar = document.querySelector('.sidebar');
         if (!sidebar) return;
         upgradeIcons(sidebar);
-        var obs = new MutationObserver(function () {
-            upgradeIcons(sidebar);
-        });
+        var obs = new MutationObserver(function () { upgradeIcons(sidebar); });
         obs.observe(sidebar, { childList: true, subtree: true });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', startObserver);
-    } else {
-        startObserver();
-    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver);
+    else startObserver();
 })();
