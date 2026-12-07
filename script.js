@@ -1,8 +1,8 @@
 // ==========================================================================
-// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.0 by Anwar Hidayat
-// FILE 8/8: script.js
+// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.1 by Anwar Hidayat
+// FILE 9/9: script.js
 // Berisi: Inisialisasi Aplikasi, Switcher 6 Tab & Kontrol Zoom/Cetak,
-//         serta Simpan & Upload 1 CSV Terpadu v3.0 (Kompatibel v2.x)
+//         serta Simpan & Upload 1 CSV Terpadu v3.1 (Kompatibel v2.x & v3.0)
 // ==========================================================================
 
 // Bungkus updatePreview agar setiap render ulang juga menyelaraskan ringkasan
@@ -243,14 +243,16 @@ function printDocument() {
 }
 
 // ==========================================================================
-// SIMPAN & UPLOAD 1 CSV TERPADU v3.0 (5 DOKUMEN OUTPUT / 6 TAB EDITOR)
+// SIMPAN & UPLOAD 1 CSV TERPADU v3.1 (5 DOKUMEN OUTPUT / 6 TAB EDITOR)
 // ==========================================================================
 
 var IDENTITY_FIELD_IDS = [
     'cfgPemda', 'cfgDinas', 'cfgPuskesmas', 'cfgAlamat1', 'cfgAlamat2',
     'cfgKota', 'cfgKlasterUtama', 'cfgTahunAnggaran', 'cfgTahunData',
-    'cfgKaPuskesmas', 'cfgNipKa', 'cfgPjJabatan', 'cfgPjNama', 'cfgPjNip',
-    'cfgKeuJabatan', 'cfgKeuNama', 'cfgKeuNip', 'cfgKaDinkes', 'cfgNipKaDinkes'
+    'cfgPimpinanJabatan', 'cfgKaPuskesmas', 'cfgNipKa',
+    'cfgPjJabatan', 'cfgPjNama', 'cfgPjNip',
+    'cfgKeuJabatan', 'cfgKeuNama', 'cfgKeuNip',
+    'cfgKaDinkes', 'cfgNipKaDinkes'
 ];
 
 function csvEscape(val) {
@@ -319,9 +321,9 @@ function saveToCSV() {
     var lines = [];
     lines.push(csvRow(['TIPE', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12']));
 
-    // 1. META GLOBAL & IDENTITAS INSTANSI
+    // 1. META GLOBAL & IDENTITAS INSTANSI (TERMASUK JABATAN PIMPINAN DINAMIS)
     var metaPairs = [
-        ['app', 'TQM_RUK_RPK_PERUBAHAN_BuilderPro_v3.0'],
+        ['app', 'TQM_RUK_RPK_PERUBAHAN_BuilderPro_v3.1'],
         ['docMode', currentDocMode],
         ['paperSize', currentPaperSize],
         ['fontFamily', currentFontFamily],
@@ -338,7 +340,7 @@ function saveToCSV() {
         lines.push(csvRow(['META', metaPairs[m][0], metaPairs[m][1]]));
     }
 
-    // 2. DOKUMEN 1: ANALISIS MASALAH & IMPLEMENTASI PERBAIKAN TQM (PDCA-SDCA)
+    // 2. DOKUMEN 1: ANALISIS MASALAH & IMPLEMENTASI PERBAIKAN TQM (PDCA-SDCA v3.1)
     var tqm = state.tqm;
     var app = tqm.approvals || {};
     var ig = tqm.initialGoal || { smart: {} };
@@ -346,30 +348,47 @@ function saveToCSV() {
     var ev = tqm.evaluasi || { initialGoal: {} };
     var eig = ev.initialGoal || {};
     var sdca = tqm.standarBaru || {};
+    var pq = tqm.pqcdsme || {};
+    var tl = tqm.timeline || {};
+    var ngt = tqm.ngt || {};
+    var proto = tqm.prototype || {};
+    var mtg = tqm.teamMeetings || {};
 
     var tqmMeta = [
         ['judul', tqm.judul], ['subjudul', tqm.subjudul],
         ['tanggal', tqm.tanggal], ['penyusun', tqm.penyusun],
+        ['executionMode', tqm.executionMode === 'tim' ? 'tim' : 'individu'],
+        ['team_namaTim', (tqm.team && tqm.team.namaTim) || ''],
         ['showCover', tqm.showCover ? '1' : '0'], ['showKop', tqm.showKop ? '1' : '0'],
         ['showPengesahan', tqm.showPengesahan ? '1' : '0'], ['showDaftarIsi', tqm.showDaftarIsi ? '1' : '0'],
         ['showRingkasan', tqm.showRingkasan ? '1' : '0'], ['showImplSection', tqm.showImplSection !== false ? '1' : '0'],
         ['showTtdAkhir', tqm.showTtdAkhir ? '1' : '0'], ['showTtdDinkes', tqm.showTtdDinkes ? '1' : '0'],
-        ['babNewPage', tqm.babNewPage ? '1' : '0'], ['showFooter', tqm.showFooter ? '1' : '0'],
+        ['babNewPage', tqm.babNewPage !== false ? '1' : '0'], ['showFooter', tqm.showFooter ? '1' : '0'],
         ['app_tema', app.tema !== false ? '1' : '0'], ['app_akar', app.akar !== false ? '1' : '0'],
         ['app_planning', app.planning !== false ? '1' : '0'], ['app_evaluasi', app.evaluasi !== false ? '1' : '0'],
         ['app_sdca', app.sdca !== false ? '1' : '0'],
         ['orient_masalah', tqm.orientasi.masalah], ['orient_usg', tqm.orientasi.usg],
-        ['orient_akar', tqm.orientasi.akar], ['orient_verifikasi', tqm.orientasi.verifikasi],
-        ['orient_solusi', tqm.orientasi.solusi], ['orient_plan5w2h', tqm.orientasi.plan5w2h],
-        ['orient_impl', tqm.orientasi.impl], ['orient_monev', tqm.orientasi.monev],
-        ['orient_eval', tqm.orientasi.eval], ['orient_sdca', tqm.orientasi.sdca],
+        ['orient_timeline', tqm.orientasi.timeline || 'landscape'],
+        ['orient_akar', tqm.orientasi.akar], ['orient_ngt', tqm.orientasi.ngt || 'landscape'],
+        ['orient_verifikasi', tqm.orientasi.verifikasi], ['orient_solusi', tqm.orientasi.solusi],
+        ['orient_plan5w2h', tqm.orientasi.plan5w2h], ['orient_impl', tqm.orientasi.impl],
+        ['orient_monev', tqm.orientasi.monev], ['orient_eval', tqm.orientasi.eval],
+        ['orient_sdca', tqm.orientasi.sdca], ['orient_prototype', tqm.orientasi.prototype || 'landscape'],
+        ['orient_meetings', tqm.orientasi.meetings || 'landscape'],
         ['latarBelakang', tqm.pendahuluan.latarBelakang], ['tujuan', tqm.pendahuluan.tujuan],
         ['visiRegulasi', tqm.pendahuluan.visiRegulasi], ['profilSingkat', tqm.pendahuluan.profilSingkat],
         ['usg_method', tqm.usg.method], ['usg_formula', tqm.usg.formula],
         ['usgTopId', tqm.perumusan.usgTopId || ''], ['rumusanMasalah', tqm.perumusan.rumusanMasalah],
         ['temaPerbaikan', tqm.perumusan.temaPerbaikan], ['judulPerbaikan', tqm.perumusan.judulPerbaikan],
+        ['pq_show', pq.show !== false ? '1' : '0'], ['pq_ringkasan', pq.ringkasan || ''],
+        ['tl_showPlan', tl.showPlan !== false ? '1' : '0'],
+        ['tl_showRealisasi', tl.showRealisasi !== false ? '1' : '0'],
+        ['tl_periodLabels', Array.isArray(tl.periodLabels) ? tl.periodLabels.join('||') : 'Jan||Feb||Mar||Apr||Mei||Jun'],
+        ['tl_ringkasanRealisasi', tl.ringkasanRealisasi || ''],
         ['akar_method', tqm.akar.method || 'fishbone'], ['akar_head', tqm.akar.head || ''],
         ['akar_treeDampak', tqm.akar.treeDampak || ''],
+        ['ngt_enabled', ngt.enabled ? '1' : '0'], ['ngt_pickMode', ngt.pickMode || 'half_n'],
+        ['ngt_customCount', String(ngt.customCount || 3)], ['ngt_catatan', ngt.catatan || ''],
         ['verif_needTest', tqm.verifikasi.needTest ? '1' : '0'],
         ['verif_method', tqm.verifikasi.method || 'lapangan'],
         ['verif_kesimpulan', tqm.verifikasi.kesimpulan || ''],
@@ -392,10 +411,48 @@ function saveToCSV() {
         ['eval_peluangPengembangan', ev.peluangPengembangan || ''], ['eval_dampakNegatif', ev.dampakNegatif || ''],
         ['eval_upayaMitigasi', ev.upayaMitigasi || ''],
         ['sdca_pernyataan', sdca.pernyataan || ''],
+        ['proto_show', proto.show !== false ? '1' : '0'], ['proto_judul', proto.judul || ''],
+        ['proto_inputKondisi', Array.isArray(proto.inputKondisi) ? proto.inputKondisi.join('\n') : ''],
+        ['proto_outputMutu', Array.isArray(proto.outputMutu) ? proto.outputMutu.join('\n') : ''],
+        ['proto_outcomeDampak', Array.isArray(proto.outcomeDampak) ? proto.outcomeDampak.join('\n') : ''],
+        ['proto_narasi', proto.narasi || ''],
+        ['mtg_show', mtg.show !== false ? '1' : '0'], ['mtg_catatan', mtg.catatan || ''],
         ['penutup', tqm.penutup || '']
     ];
     for (var tm0 = 0; tm0 < tqmMeta.length; tm0++) lines.push(csvRow(['TQM_META', tqmMeta[tm0][0], tqmMeta[tm0][1]]));
 
+    // Data Tim, PQCDSME, Time Line, NGT, Prototype & Pertemuan Tim (v3.1)
+    ((tqm.team && tqm.team.members) || []).forEach(function (mb) {
+        lines.push(csvRow(['TQM_TEAM_MEM', mb.id || nextUid('tm'), mb.nama || '', mb.jabatan || '', mb.ikutVoting !== false ? '1' : '0']));
+    });
+    ((tqm.pqcdsme && tqm.pqcdsme.items) || []).forEach(function (it) {
+        lines.push(csvRow(['TQM_PQCDSME', it.kode || '', it.relevansi || '', it.kondisiSaatIni || '', it.targetKontribusi || '']));
+    });
+    ((tqm.timeline && tqm.timeline.rows) || []).forEach(function (r) {
+        lines.push(csvRow([
+            'TQM_TIMELINE', r.bab || '', r.tahapan || '', r.pj || '',
+            encodeBoolMask(r.planSlots), encodeBoolMask(r.actualSlots),
+            r.status || 'Tepat Waktu', r.catatan || '', r.catatanRealisasi || ''
+        ]));
+    });
+    ((tqm.ngt && tqm.ngt.rows) || []).forEach(function (r) {
+        lines.push(csvRow([
+            'TQM_NGT_ROW', r.id || nextUid('ngt'), r.branchId || '', r.kode || '',
+            r.kategori || '', r.penyebab || '', JSON.stringify(r.scores || {})
+        ]));
+    });
+    ((tqm.prototype && tqm.prototype.langkahInovasi) || []).forEach(function (st) {
+        lines.push(csvRow(['TQM_PROTO_STEP', st.judul || '', st.uraian || '']));
+    });
+    ((tqm.teamMeetings && tqm.teamMeetings.rows) || []).forEach(function (r) {
+        lines.push(csvRow([
+            'TQM_MEETING', r.id || nextUid('mtg'), r.pertemuanKe || '', r.tahapan || '',
+            r.jadwalRencana || '', r.realisasiTanggal || '', r.tempat || '',
+            r.pesertaHadir || '', r.agenda || '', r.kesimpulanHasil || ''
+        ]));
+    });
+
+    // Data Analisis & Implementasi TQM Inti
     (tqm.potensial || []).forEach(function (r) {
         lines.push(csvRow(['TQM_POT', r.id, r.sumber, r.klaster, r.uraian, r.target, r.capaian, r.gap, r.masukIdentifikasi ? '1' : '0']));
     });
@@ -602,6 +659,7 @@ function uploadFromCSV(event) {
             }
 
             var meta = {}, tqmM = {}, rukM = {}, rpktM = {}, rpkbM = {}, perubM = {};
+            var teamMembers = [], pqItems = [], tlRows = [], ngtRows = [], protoSteps = [], mtgRows = [];
             var pot = [], ident = [], usgRows = [], akarBranches = [], verifRows = [], solRows = [], p5Rows = [];
             var implRows = [], monevChk = [], monevPts = [], evalInt = [], sdcaRows = [];
             var rukMat = [], rpktRows = [];
@@ -641,7 +699,56 @@ function uploadFromCSV(event) {
                 else if (tipe === 'RPKB_META' && c[1]) { rpkbM[c[1]] = c[2] !== undefined ? c[2] : ''; valid = true; }
                 else if (tipe === 'PERUB_META' && c[1]) { perubM[c[1]] = c[2] !== undefined ? c[2] : ''; valid = true; }
 
-                // Mendukung tag v3.0 (TQM_*) sekaligus kompatibilitas mundur CSV v2.x (RUK_*)
+                // Baris khusus v3.1 (Tim, PQCDSME, Time Line, NGT, Prototype, Pertemuan Tim)
+                else if (tipe === 'TQM_TEAM_MEM') {
+                    teamMembers.push({
+                        id: c[1] || nextUid('tm'), nama: c[2] || '', jabatan: c[3] || 'Anggota',
+                        ikutVoting: c[4] !== '0'
+                    });
+                    valid = true;
+                }
+                else if (tipe === 'TQM_PQCDSME') {
+                    pqItems.push({
+                        kode: (c[1] || '').trim().toUpperCase(),
+                        relevansi: c[2] || 'Terkait Langsung',
+                        kondisiSaatIni: c[3] || '',
+                        targetKontribusi: c[4] || ''
+                    });
+                    valid = true;
+                }
+                else if (tipe === 'TQM_TIMELINE') {
+                    tlRows.push({
+                        bab: c[1] || '', tahapan: c[2] || '', pj: c[3] || '',
+                        planSlots: decodeBoolMask(c[4] || ''),
+                        actualSlots: decodeBoolMask(c[5] || c[4] || ''),
+                        status: c[6] || 'Tepat Waktu',
+                        catatan: c[7] || '', catatanRealisasi: c[8] || ''
+                    });
+                    valid = true;
+                }
+                else if (tipe === 'TQM_NGT_ROW') {
+                    var parsedScores = {};
+                    try { parsedScores = JSON.parse(c[6] || '{}') || {}; } catch (exScore) { parsedScores = {}; }
+                    ngtRows.push({
+                        id: c[1] || nextUid('ngt'), branchId: c[2] || '', kode: c[3] || '',
+                        kategori: c[4] || '', penyebab: c[5] || '', scores: parsedScores
+                    });
+                    valid = true;
+                }
+                else if (tipe === 'TQM_PROTO_STEP') {
+                    protoSteps.push({ judul: c[1] || '', uraian: c[2] || '' });
+                    valid = true;
+                }
+                else if (tipe === 'TQM_MEETING') {
+                    mtgRows.push({
+                        id: c[1] || nextUid('mtg'), pertemuanKe: c[2] || '', tahapan: c[3] || '',
+                        jadwalRencana: c[4] || '', realisasiTanggal: c[5] || '', tempat: c[6] || '',
+                        pesertaHadir: c[7] || '', agenda: c[8] || '', kesimpulanHasil: c[9] || ''
+                    });
+                    valid = true;
+                }
+
+                // Mendukung tag v3.x (TQM_*) sekaligus kompatibilitas mundur CSV v2.x (RUK_*)
                 else if (tipe === 'TQM_POT' || tipe === 'RUK_POT') {
                     pot.push({ id: c[1] || nextUid('mp'), sumber: c[2] || '', klaster: c[3] || '', uraian: c[4] || '', target: c[5] || '', capaian: c[6] || '', gap: c[7] || '', masukIdentifikasi: c[8] !== '0' });
                     valid = true;
@@ -681,7 +788,6 @@ function uploadFromCSV(event) {
                     valid = true;
                 }
                 else if (tipe === 'RUK_4W2H') {
-                    // Migrasi otomatis CSV v2.x (4W+2H -> 5W+2H)
                     p5Rows.push({
                         id: c[1] || nextUid('p5'), solusiId: c[2] || '', kodeAkar: c[3] || '', akarRef: c[4] || '', duriBesarRef: '', solusiRef: c[5] || '',
                         what: c[6] || '', why: c[4] || '', who: c[7] || '', when: c[8] || '', where: c[9] || '', how: c[10] || '', howMuch: c[11] || '',
@@ -815,10 +921,11 @@ function uploadFromCSV(event) {
                 return;
             }
 
-            // Pulihkan Identitas Instansi
+            // Pulihkan Identitas Instansi (termasuk Jabatan Pimpinan Dinamis; default 'Kepala Puskesmas' untuk CSV lama)
             for (var ii = 0; ii < IDENTITY_FIELD_IDS.length; ii++) {
                 var idf = IDENTITY_FIELD_IDS[ii];
                 if (meta[idf] !== undefined) setVal(idf, meta[idf]);
+                else if (idf === 'cfgPimpinanJabatan') setVal(idf, 'Kepala Puskesmas');
             }
 
             // Pulihkan Pengaturan Tampilan
@@ -848,19 +955,37 @@ function uploadFromCSV(event) {
                 });
             }
 
+            function splitLinesNonEmpty(str) {
+                return String(str || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+            }
+
             // Fallback metadata TQM bila file berasal dari CSV v2.x
             var srcT = Object.keys(tqmM).length > 0 ? tqmM : rukM;
             var hambArr = (tqmM.eval_hambatanKategori || '').split('||').map(function (s) { return s.trim(); }).filter(Boolean);
+            var tlPeriods = (tqmM.tl_periodLabels || '').split('||').map(function (s) { return s.trim(); }).filter(Boolean);
+            if (tlPeriods.length === 0) tlPeriods = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'];
+
+            // Normalisasi panjang slot timeline terhadap jumlah periode
+            for (var tli = 0; tli < tlRows.length; tli++) {
+                tlRows[tli].planSlots = normalizeBoolSlots(tlRows[tli].planSlots, tlPeriods.length);
+                tlRows[tli].actualSlots = normalizeBoolSlots(tlRows[tli].actualSlots, tlPeriods.length);
+            }
 
             state = {
                 tqm: {
                     judul: srcT.judul || '', subjudul: srcT.subjudul || '',
                     tanggal: srcT.tanggal || getTodayISO(), penyusun: srcT.penyusun || '',
+                    executionMode: tqmM.executionMode === 'tim' ? 'tim' : 'individu',
+                    team: {
+                        namaTim: tqmM.team_namaTim || 'Tim Perbaikan Mutu',
+                        members: teamMembers
+                    },
                     showCover: srcT.showCover !== '0', showKop: srcT.showKop !== '0',
                     showPengesahan: srcT.showPengesahan !== '0', showDaftarIsi: srcT.showDaftarIsi !== '0',
                     showRingkasan: srcT.showRingkasan !== '0', showImplSection: tqmM.showImplSection !== '0',
                     showTtdAkhir: srcT.showTtdAkhir !== '0', showTtdDinkes: srcT.showTtdDinkes === '1',
-                    babNewPage: srcT.babNewPage === '1', showFooter: srcT.showFooter !== '0',
+                    babNewPage: srcT.babNewPage !== undefined ? (srcT.babNewPage !== '0') : true,
+                    showFooter: srcT.showFooter !== '0',
                     approvals: {
                         tema: tqmM.app_tema !== '0', akar: tqmM.app_akar !== '0',
                         planning: tqmM.app_planning !== '0', evaluasi: tqmM.app_evaluasi !== '0', sdca: tqmM.app_sdca !== '0'
@@ -868,14 +993,18 @@ function uploadFromCSV(event) {
                     orientasi: {
                         masalah: normalizeOrientation(srcT.orient_masalah || 'landscape'),
                         usg: normalizeOrientation(srcT.orient_usg || 'landscape'),
+                        timeline: normalizeOrientation(tqmM.orient_timeline || 'landscape'),
                         akar: normalizeOrientation(srcT.orient_akar || 'landscape'),
+                        ngt: normalizeOrientation(tqmM.orient_ngt || 'landscape'),
                         verifikasi: normalizeOrientation(srcT.orient_verifikasi || 'landscape'),
                         solusi: normalizeOrientation(srcT.orient_solusi || 'landscape'),
                         plan5w2h: normalizeOrientation(tqmM.orient_plan5w2h || srcT.orient_plan4w2h || 'landscape'),
                         impl: normalizeOrientation(tqmM.orient_impl || 'landscape'),
                         monev: normalizeOrientation(tqmM.orient_monev || 'landscape'),
                         eval: normalizeOrientation(tqmM.orient_eval || 'landscape'),
-                        sdca: normalizeOrientation(tqmM.orient_sdca || 'landscape')
+                        sdca: normalizeOrientation(tqmM.orient_sdca || 'landscape'),
+                        prototype: normalizeOrientation(tqmM.orient_prototype || 'landscape'),
+                        meetings: normalizeOrientation(tqmM.orient_meetings || 'landscape')
                     },
                     pendahuluan: {
                         latarBelakang: srcT.latarBelakang || '', tujuan: srcT.tujuan || '',
@@ -888,9 +1017,28 @@ function uploadFromCSV(event) {
                         usgTopId: srcT.usgTopId || '', rumusanMasalah: srcT.rumusanMasalah || '',
                         temaPerbaikan: srcT.temaPerbaikan || '', judulPerbaikan: srcT.judulPerbaikan || ''
                     },
+                    pqcdsme: {
+                        show: tqmM.pq_show !== undefined ? (tqmM.pq_show !== '0') : true,
+                        ringkasan: tqmM.pq_ringkasan || '',
+                        items: pqItems
+                    },
+                    timeline: {
+                        showPlan: tqmM.tl_showPlan !== undefined ? (tqmM.tl_showPlan !== '0') : true,
+                        showRealisasi: tqmM.tl_showRealisasi !== undefined ? (tqmM.tl_showRealisasi !== '0') : true,
+                        periodLabels: tlPeriods,
+                        ringkasanRealisasi: tqmM.tl_ringkasanRealisasi || '',
+                        rows: tlRows
+                    },
                     akar: {
                         method: (srcT.akar_method === 'tree' || srcT.akar_method === 'rca') ? srcT.akar_method : 'fishbone',
                         head: srcT.akar_head || '', treeDampak: srcT.akar_treeDampak || '', branches: akarBranches
+                    },
+                    ngt: {
+                        enabled: tqmM.ngt_enabled === '1',
+                        pickMode: tqmM.ngt_pickMode === 'custom' ? 'custom' : 'half_n',
+                        customCount: parseInt(tqmM.ngt_customCount, 10) || 3,
+                        rows: ngtRows,
+                        catatan: tqmM.ngt_catatan || ''
                     },
                     verifikasi: {
                         needTest: srcT.verif_needTest !== '0',
@@ -939,6 +1087,20 @@ function uploadFromCSV(event) {
                         upayaMitigasi: tqmM.eval_upayaMitigasi || ''
                     },
                     standarBaru: { pernyataan: tqmM.sdca_pernyataan || '', rows: sdcaRows },
+                    prototype: {
+                        show: tqmM.proto_show !== undefined ? (tqmM.proto_show !== '0') : true,
+                        judul: tqmM.proto_judul || 'DIAGRAM PROTOTYPE IMPROVEMENT — ALUR INOVASI & DAMPAK',
+                        inputKondisi: splitLinesNonEmpty(tqmM.proto_inputKondisi),
+                        langkahInovasi: protoSteps,
+                        outputMutu: splitLinesNonEmpty(tqmM.proto_outputMutu),
+                        outcomeDampak: splitLinesNonEmpty(tqmM.proto_outcomeDampak),
+                        narasi: tqmM.proto_narasi || ''
+                    },
+                    teamMeetings: {
+                        show: tqmM.mtg_show !== undefined ? (tqmM.mtg_show !== '0') : true,
+                        catatan: tqmM.mtg_catatan || '',
+                        rows: mtgRows
+                    },
                     penutup: srcT.penutup || '',
                     lampirans: extractLamps('tqm')
                 },
