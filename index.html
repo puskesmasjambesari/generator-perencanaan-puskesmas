@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.0 by Anwar Hidayat</title>
+    <title>TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.1 by Anwar Hidayat</title>
     <link rel="icon" type="image/x-icon" href="generator.ico">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=3.0">
+    <link rel="stylesheet" href="style.css?v=3.1">
     <style id="dynamicPagePrintStyle">
         @page { size: 210mm 297mm; margin: 0; }
         @page portrait-page { size: 210mm 297mm; margin: 0; }
@@ -29,8 +29,8 @@
         <div class="brand">
             <i class="fa-solid fa-diagram-next"></i>
             <div>
-                <span class="brand-title">TQM – RUK – RPK Builder Pro v3.0 by Anwar Hidayat</span>
-                <span class="brand-sub">Siklus PDCA–SDCA &amp; Perencanaan Puskesmas: Analisis TQM &rarr; Implementasi TQM &rarr; RUK &rarr; RPK Tahunan &rarr; RPK Bulanan &rarr; Perubahan RPK</span>
+                <span class="brand-title">TQM – RUK – RPK Builder Pro v3.1 by Anwar Hidayat</span>
+                <span class="brand-sub">Siklus PDCA–SDCA &amp; Perencanaan: Analisis TQM &rarr; Implementasi TQM &rarr; RUK &rarr; RPK Tahunan &rarr; RPK Bulanan &rarr; Perubahan RPK</span>
             </div>
         </div>
 
@@ -125,7 +125,7 @@
                         </button>
                     </div>
                     <small class="help-text" style="margin-bottom:7px;">
-                        Satu berkas CSV menyimpan utuh <strong>Dokumen TQM (Analisis + Implementasi SDCA)</strong>, <strong>RUK</strong>, <strong>RPK Tahunan</strong>, <strong>RPK Bulanan</strong>, dan <strong>Perubahan RPK</strong>.
+                        Satu berkas CSV menyimpan utuh <strong>Dokumen TQM (Analisis + Implementasi SDCA + Time Line + Prototype + Tim/NGT)</strong>, <strong>RUK</strong>, <strong>RPK Tahunan</strong>, <strong>RPK Bulanan</strong>, dan <strong>Perubahan RPK</strong>.
                     </small>
 
                     <!-- STATUS RINGKAS PIPELINE 6 TAHAP (GRID 3x2) -->
@@ -200,22 +200,22 @@
             </div>
 
             <!-- ========================================================== -->
-            <!-- KARTU 3: IDENTITAS INSTANSI & PEJABAT PENGESAH             -->
+            <!-- KARTU 3: IDENTITAS INSTANSI & PEJABAT PENGESAH DINAMIS     -->
             <!-- ========================================================== -->
             <div class="card">
                 <div class="card-header collapsible-header is-collapsed" onclick="toggleCardBody('cardIdentityBody', this)">
-                    <span><i class="fa-solid fa-building-columns"></i> Identitas Instansi, Tahun &amp; Pejabat Pengesah</span>
+                    <span><i class="fa-solid fa-building-columns"></i> Identitas Instansi, Jabatan Pimpinan &amp; Pengesah</span>
                     <i class="fa-solid fa-chevron-down toggle-icon"></i>
                 </div>
                 <div class="card-body" id="cardIdentityBody" style="display:none;">
                     <div class="form-group">
-                        <label>Logo Daerah (Opsional Unggah Kustom)</label>
+                        <label>Logo Daerah / Instansi (Opsional Unggah Kustom)</label>
                         <input type="file" id="inpLogoFile" accept="image/*" onchange="handleLogoUpload(event)">
                         <small class="help-text">Default memakai <code>Lambang_Bondowoso.jpg</code> di repositori.</small>
                     </div>
-                    <div class="form-group"><label>Pemerintah Daerah</label><input type="text" id="cfgPemda" value="PEMERINTAH KABUPATEN BONDOWOSO" oninput="schedulePreviewUpdate('anchor-kop')"></div>
-                    <div class="form-group"><label>Dinas Kesehatan</label><input type="text" id="cfgDinas" value="DINAS KESEHATAN" oninput="schedulePreviewUpdate('anchor-kop')"></div>
-                    <div class="form-group"><label>Nama Puskesmas / Unit Kerja</label><input type="text" id="cfgPuskesmas" value="UPTD PUSKESMAS JAMBESARI" oninput="schedulePreviewUpdate('anchor-kop')"></div>
+                    <div class="form-group"><label>Pemerintah Daerah / Induk Organisasi</label><input type="text" id="cfgPemda" value="PEMERINTAH KABUPATEN BONDOWOSO" oninput="schedulePreviewUpdate('anchor-kop')"></div>
+                    <div class="form-group"><label>Dinas / Unit Pembina</label><input type="text" id="cfgDinas" value="DINAS KESEHATAN" oninput="schedulePreviewUpdate('anchor-kop')"></div>
+                    <div class="form-group"><label>Nama Instansi / Puskesmas / RS</label><input type="text" id="cfgPuskesmas" value="UPTD PUSKESMAS JAMBESARI" oninput="schedulePreviewUpdate('anchor-kop')"></div>
                     <div class="form-group"><label>Alamat Kop Surat (Baris 1)</label><input type="text" id="cfgAlamat1" value="Jl. Raya Jambesari, Kec. Jambesari Darussholah, Kabupaten Bondowoso 68263" oninput="schedulePreviewUpdate('anchor-kop')"></div>
                     <div class="form-group"><label>Kontak Kop Surat (Baris 2 — Opsional)</label><input type="text" id="cfgAlamat2" value="Email: puskesmasjambesari@gmail.com | Laman: bondowosokab.go.id" oninput="schedulePreviewUpdate('anchor-kop')"></div>
 
@@ -225,7 +225,7 @@
                             <input type="text" id="cfgKota" value="Bondowoso" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
-                            <label>Klaster / Ruang Lingkup</label>
+                            <label>Klaster / Unit / Program</label>
                             <input type="text" id="cfgKlasterUtama" value="Klaster 1 Manajemen (Tim Mutu / PMKP)" oninput="schedulePreviewUpdate('anchor-kop')">
                         </div>
                     </div>
@@ -242,30 +242,52 @@
                     </div>
 
                     <hr class="divider">
-                    <label class="section-label">Pejabat Penandatangan Dokumen</label>
+                    <label class="section-label">Pejabat Pimpinan / Penyetuju Manajemen (Fleksibel Lintas Instansi)</label>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Nama Kepala Puskesmas</label>
+                            <label>Pilih Preset Jabatan Pimpinan</label>
+                            <select id="cfgPimpinanJabatanPreset" onchange="onPimpinanJabatanPresetChange(this.value)">
+                                <option value="Kepala Puskesmas">Kepala Puskesmas</option>
+                                <option value="Direktur Rumah Sakit">Direktur Rumah Sakit</option>
+                                <option value="Pimpinan">Pimpinan</option>
+                                <option value="Atasan">Atasan</option>
+                                <option value="Kepala Klinik">Kepala Klinik</option>
+                                <option value="Kepala Bidang">Kepala Bidang</option>
+                                <option value="__custom__">Lainnya (Ketik Kustom)...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sebutan Jabatan Pimpinan (Tercetak di Persetujuan)</label>
+                            <input type="text" id="cfgPimpinanJabatan" value="Kepala Puskesmas" placeholder="Mis. Direktur Rumah Sakit / Pimpinan..." oninput="onPimpinanJabatanManualInput(this.value)">
+                        </div>
+                    </div>
+                    <small class="help-text" style="margin-top:-4px; margin-bottom:7px;">
+                        Otomatis diterapkan pada seluruh <strong>Lembar Persetujuan Manajemen</strong> (mis. <em>"{Sebutan Pimpinan} setuju Tema yang diambil adalah..."</em>) serta blok tanda tangan pengesahan.
+                    </small>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nama Pimpinan / Atasan</label>
                             <input type="text" id="cfgKaPuskesmas" value="drg. Noeri Rustianti" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
-                            <label>NIP Kepala Puskesmas</label>
+                            <label>NIP / NIK Pimpinan</label>
                             <input type="text" id="cfgNipKa" value="19761018 200604 2 015" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Jabatan Ketua Tim PTP / Mutu</label>
+                            <label>Jabatan Penanggung Jawab / Ketua Tim</label>
                             <input type="text" id="cfgPjJabatan" value="Ketua Tim Mutu / Tim PTP" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group">
-                            <label>Nama Ketua Tim PTP / Mutu</label>
+                            <label>Nama Penanggung Jawab / Ketua Tim</label>
                             <input type="text" id="cfgPjNama" value="Anwar Hidayat, Amd.Kep" oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>NIP Ketua Tim PTP / Mutu</label>
+                        <label>NIP Penanggung Jawab / Ketua Tim</label>
                         <input type="text" id="cfgPjNip" value="19811230 200312 1 002" oninput="schedulePreviewUpdate('anchor-ttd')">
                     </div>
 
@@ -285,14 +307,14 @@
                     </div>
 
                     <hr class="divider">
-                    <label class="section-label">Kepala Dinas Kesehatan (Opsional — Default Kosong)</label>
+                    <label class="section-label">Kepala Dinas Kesehatan / Pembina (Opsional — Default Kosong)</label>
                     <div class="form-row">
                         <div class="form-group" style="margin-bottom:0;">
-                            <label>Nama Kepala Dinas Kesehatan</label>
+                            <label>Nama Kepala Dinas / Pembina</label>
                             <input type="text" id="cfgKaDinkes" value="" placeholder="Kosongkan agar tercetak titik-titik..." oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
-                            <label>NIP Kepala Dinas Kesehatan</label>
+                            <label>NIP Kepala Dinas / Pembina</label>
                             <input type="text" id="cfgNipKaDinkes" value="" placeholder="Kosongkan agar tercetak titik-titik..." oninput="schedulePreviewUpdate('anchor-ttd')">
                         </div>
                     </div>
@@ -309,18 +331,18 @@
                 <div class="card-body">
                     <div class="pdca-notice">
                         <i class="fa-solid fa-arrows-spin"></i>
-                        <span><strong>Output Dokumen 1 (Gabungan Analisis + Implementasi TQM):</strong> Masalah Potensial &rarr; USG/F &rarr; Tema &rarr; Akar 5 Whys + Pie Chart Dominan &rarr; Solusi (&ge;2/Akar) &rarr; <strong>5W+2H (Intermediate Target)</strong> &rarr; <strong>Initial Goal + Bar Chart</strong> &rarr; dilanjutkan ke Tab 2 (Implementasi–SDCA) atau Tab 3 (RUK).</span>
+                        <span><strong>Output Dokumen 1 (Gabungan Analisis + Implementasi TQM):</strong> Masalah &amp; USG/F &rarr; Tema, <strong>PQCDSME</strong> &amp; <strong>Time Line Rencana</strong> &rarr; Akar 5 Whys (+ opsional <strong>NGT Tim</strong>) &amp; Pie Chart 100% &rarr; Solusi CARL &rarr; <strong>5W+2H</strong> &amp; <strong>Initial Goal</strong> &rarr; lanjut Tab 2 (Implementasi–SDCA–Prototype–Realisasi Time Line).</span>
                     </div>
 
                     <!-- STEPPER 4 SUB-TAB ANALISIS TQM -->
                     <div class="subtab-bar is-cols-4" id="tqmSubtabBar">
                         <button type="button" class="subtab-btn active" data-subtab="tqm_umum" onclick="setTqmSubtab('tqm_umum')">I. Umum &amp; Bab I</button>
                         <button type="button" class="subtab-btn" data-subtab="tqm_masalah" onclick="setTqmSubtab('tqm_masalah')">II. Masalah &amp; USG/F</button>
-                        <button type="button" class="subtab-btn" data-subtab="tqm_akar" onclick="setTqmSubtab('tqm_akar')">III. Tema &amp; Akar</button>
+                        <button type="button" class="subtab-btn" data-subtab="tqm_akar" onclick="setTqmSubtab('tqm_akar')">III. Tema, TL &amp; Akar</button>
                         <button type="button" class="subtab-btn" data-subtab="tqm_plan" onclick="setTqmSubtab('tqm_plan')">IV. Solusi, 5W+2H &amp; Goal</button>
                     </div>
 
-                    <!-- SUB-TAB I: IDENTITAS DOKUMEN TQM, OPSI PERSETUJUAN & BAB I -->
+                    <!-- SUB-TAB I: IDENTITAS DOKUMEN TQM, MODE PELAKSANA (INDIVIDU/TIM), OPSI & BAB I -->
                     <div class="tqm-subtab-pane" id="pane_tqm_umum">
                         <div class="form-group">
                             <label>Judul Dokumen Analisis &amp; Implementasi Perbaikan TQM</label>
@@ -337,8 +359,37 @@
                                 <input type="date" id="tqmTanggal" oninput="state.tqm.tanggal=this.value; schedulePreviewUpdate('anchor-ttd')">
                             </div>
                             <div class="form-group">
-                                <label>Tim Penyusun (Tampil di Cover)</label>
+                                <label>Penyusun (Tampil di Cover)</label>
                                 <input type="text" id="tqmPenyusun" oninput="state.tqm.penyusun=this.value; schedulePreviewUpdate('anchor-cover')">
+                            </div>
+                        </div>
+
+                        <hr class="divider">
+
+                        <!-- FITUR 8: OPSI MODE PELAKSANA (KINERJA SENDIRI DEFAULT vs KINERJA TIM) -->
+                        <div class="builder-item" style="background:#eff6ff; border-color:#bfdbfe;">
+                            <label class="section-label" style="color:#1e3a8a;"><i class="fa-solid fa-users-gear"></i> Bentuk Pelaksana Perbaikan (Individu / Tim)</label>
+                            <div class="form-group" style="margin-bottom:6px;">
+                                <select id="tqmExecutionMode" onchange="setExecutionMode(this.value)">
+                                    <option value="individu">Kinerja Sendiri — Penanggung Jawab / Koordinator Program (Default)</option>
+                                    <option value="tim">Kinerja Tim Perbaikan (Mengaktifkan Anggota Tim, NGT &amp; Lampiran Pertemuan)</option>
+                                </select>
+                            </div>
+                            <div id="wrapTqmTeamBuilder" style="display:none;">
+                                <div class="form-group" style="margin-bottom:6px;">
+                                    <label>Nama Tim Perbaikan (QCC / GKM / Tim Mutu)</label>
+                                    <input type="text" id="tqmTeamName" placeholder="Mis. Tim GKM GERTAK-5M UPTD Puskesmas Jambesari" oninput="state.tqm.team.namaTim=this.value; schedulePreviewUpdate('tqm-team-profile')">
+                                </div>
+                                <div class="section-head-inline" style="margin-bottom:4px;">
+                                    <label style="font-size:0.71rem; font-weight:700; color:#1e3a8a;">Daftar Anggota Tim &amp; Jabatannya dalam Tim:</label>
+                                    <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addTeamMember()">
+                                        <i class="fa-solid fa-plus"></i> Anggota
+                                    </button>
+                                </div>
+                                <div id="tqmTeamMembersContainer"></div>
+                                <small class="help-text">
+                                    Saat mode <strong>Tim</strong> aktif, fitur <strong>Voting NGT</strong> di Sub-Tab III dan <strong>Lampiran Jadwal &amp; Realisasi Pertemuan Tim</strong> di Tab 2 otomatis tersedia.
+                                </small>
                             </div>
                         </div>
 
@@ -352,8 +403,9 @@
                             <label class="check-option"><input type="checkbox" id="tqmShowRingkasan" checked onchange="state.tqm.showRingkasan=this.checked; triggerPreviewRefresh('tqm-ringkasan')"><span>Tampilkan Ringkasan Eksekutif Siklus TQM (PDCA–SDCA)</span></label>
                             <label class="check-option"><input type="checkbox" id="tqmShowImplSection" checked onchange="state.tqm.showImplSection=this.checked; triggerPreviewRefresh('impl-bab5')"><span><strong>Sertakan Bab V–VIII (Implementasi, Monitoring, Evaluasi &amp; Standar Baru)</strong></span></label>
                             <label class="check-option"><input type="checkbox" id="tqmShowTtdAkhir" checked onchange="state.tqm.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Blok Tanda Tangan di Akhir Naskah</span></label>
-                            <label class="check-option"><input type="checkbox" id="tqmShowTtdDinkes" onchange="state.tqm.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas Kesehatan (Opsional)</span></label>
-                            <label class="check-option"><input type="checkbox" id="tqmBabNewPage" onchange="state.tqm.babNewPage=this.checked; triggerPreviewRefresh('tqm-bab1')"><span>Pindah Halaman Otomatis Antar Bab Utama</span></label>
+                            <label class="check-option"><input type="checkbox" id="tqmShowTtdDinkes" onchange="state.tqm.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas / Pembina (Opsional)</span></label>
+                            <!-- FITUR 1: DEFAULT TERCENTANG -->
+                            <label class="check-option"><input type="checkbox" id="tqmBabNewPage" checked onchange="state.tqm.babNewPage=this.checked; triggerPreviewRefresh('tqm-bab1')"><span><strong>Pindah Halaman Otomatis Antar Bagian Utama / Bab</strong> (Default Aktif)</span></label>
                             <label class="check-option"><input type="checkbox" id="tqmShowFooter" checked onchange="state.tqm.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Judul &amp; Nomor Halaman di Footer</span></label>
                         </div>
 
@@ -374,7 +426,7 @@
                                 <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Penyusun BAB I Pendahuluan (Narasi &amp; Upload File)</span>
                             </div>
                             <div class="form-group" style="margin-bottom:5px;">
-                                <textarea id="aiInputBab1Narasi" rows="2" placeholder="Tuliskan fokus program, data capaian singkat, atau catatan profil Puskesmas untuk menyusun BAB I..."></textarea>
+                                <textarea id="aiInputBab1Narasi" rows="2" placeholder="Tuliskan fokus program, data capaian singkat, atau catatan profil instansi untuk menyusun BAB I..."></textarea>
                             </div>
                             <div class="form-group" style="margin-bottom:6px;">
                                 <label style="font-size:0.7rem;">Unggah Dokumen Pendukung BAB I (PDF, Excel, Gambar, TXT, CSV — Maks 4 MB/file)</label>
@@ -496,7 +548,7 @@
                         </button>
                     </div>
 
-                    <!-- SUB-TAB III: TEMA, 1 METODE AKAR (5 WHYS) & VERIFIKASI + PIE CHART -->
+                    <!-- SUB-TAB III: TEMA, PQCDSME, TIME LINE RENCANA, AKAR 5 WHYS, NGT TIM & PIE CHART -->
                     <div class="tqm-subtab-pane" id="pane_tqm_akar" style="display:none;">
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-bullseye"></i> 4. Rumusan Masalah, Tema &amp; Judul (Rank #1)</label>
@@ -526,8 +578,60 @@
                             </div>
                         </div>
 
+                        <!-- FITUR 7: UNSUR PQCDSME PADA PEMILIHAN TEMA + AI -->
+                        <div class="builder-item" style="background:#f5f3ff; border-color:#ddd6fe;">
+                            <div class="section-head-inline" style="margin-bottom:5px;">
+                                <label class="section-label" style="color:#5b21b6;"><i class="fa-solid fa-cubes"></i> Analisis Unsur PQCDSME (Pemilihan Tema)</label>
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGeneratePqcdsme()">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI PQCDSME
+                                </button>
+                            </div>
+                            <label class="check-option" style="margin-bottom:6px !important;">
+                                <input type="checkbox" id="tqmShowPqcdsme" checked onchange="state.tqm.pqcdsme.show=this.checked; togglePqcdsmeBody(); triggerPreviewRefresh('tqm-pqcdsme')">
+                                <span><strong>Tampilkan Analisis PQCDSME</strong> (Productivity, Quality, Cost, Delivery, Safety, Morale, Environment)</span>
+                            </label>
+                            <div id="wrapPqcdsmeBody">
+                                <div class="form-group" style="margin-bottom:5px;">
+                                    <label>Ringkasan Keterkaitan Tema terhadap PQCDSME</label>
+                                    <textarea id="tqmPqcdsmeRingkasan" rows="2" oninput="state.tqm.pqcdsme.ringkasan=this.value; schedulePreviewUpdate('tqm-pqcdsme')"></textarea>
+                                </div>
+                                <div id="tqmPqcdsmeContainer"></div>
+                            </div>
+                        </div>
+
+                        <!-- FITUR 2: TIME LINE RENCANA PENYELESAIAN PERBAIKAN (BAB I - VIII, TABEL BERWARNA + AI) -->
+                        <div class="builder-item" style="background:#f0fdf4; border-color:#bbf7d0;">
+                            <div class="section-head-inline" style="margin-bottom:5px;">
+                                <label class="section-label" style="color:#166534;"><i class="fa-solid fa-timeline"></i> Time Line Rencana Perbaikan (Bab I – Bab VIII)</label>
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateTimelineRencana()">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Time Line
+                                </button>
+                            </div>
+                            <label class="check-option" style="margin-bottom:6px !important;">
+                                <input type="checkbox" id="tqmShowTimelinePlan" checked onchange="state.tqm.timeline.showPlan=this.checked; toggleTimelinePlanBody(); triggerPreviewRefresh('tqm-timeline-plan')">
+                                <span><strong>Tampilkan Tabel Berwarna Time Line Rencana</strong> (di Bab III sebelum Persetujuan Tema)</span>
+                            </label>
+                            <div id="wrapTimelinePlanBody">
+                                <div class="form-row" style="margin-bottom:6px;">
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <label>Label Periode Kolom (Pisahkan Koma)</label>
+                                        <input type="text" id="tqmTimelinePeriods" value="Jan, Feb, Mar, Apr, Mei, Jun" oninput="onTimelinePeriodsInput(this.value)">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <label>Orientasi Tabel Time Line</label>
+                                        <select id="tqmOrientTimeline" onchange="state.tqm.orientasi.timeline=this.value; triggerPreviewRefresh('tqm-timeline-plan')">
+                                            <option value="landscape">Landscape (Disarankan)</option>
+                                            <option value="portrait">Portrait</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="tqmTimelinePlanContainer"></div>
+                            </div>
+                        </div>
+
                         <hr class="divider">
 
+                        <!-- TAHAP 5: ANALISIS AKAR PENYEBAB (1 METODE + 5 WHYS) -->
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-fish-fins"></i> 5. Analisis Akar Penyebab (1 Metode + 5 Whys)</label>
                             <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateAkarPenyebab()">
@@ -575,8 +679,66 @@
                             </button>
                         </div>
 
+                        <!-- FITUR 9: NOMINAL GROUP TECHNIQUE / NGT (KHUSUS MODE TIM) -->
+                        <div id="wrapNgtSection" class="builder-item" style="display:none; background:#fffbeb; border-color:#fcd34d;">
+                            <div class="section-head-inline" style="margin-bottom:5px;">
+                                <label class="section-label" style="color:#92400e;"><i class="fa-solid fa-check-to-slot"></i> Penyaringan Akar Diduga Dominan — Voting NGT (Khusus Tim)</label>
+                                <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateNgtVoting()">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Bantu NGT
+                                </button>
+                            </div>
+                            <label class="check-option" style="margin-bottom:6px !important;">
+                                <input type="checkbox" id="tqmUseNgt" onchange="setUseNgt(this.checked)">
+                                <span><strong>Gunakan Nominal Group Technique (NGT)</strong> untuk memilih akar diduga dominan lewat voting tim</span>
+                            </label>
+                            <div id="wrapNgtBody" style="display:none;">
+                                <div class="form-row-3" style="margin-bottom:6px;">
+                                    <div>
+                                        <label style="font-size:0.65rem;font-weight:600;">Aturan Jumlah Dipilih</label>
+                                        <select id="tqmNgtPickMode" onchange="onNgtPickConfigChange()">
+                                            <option value="half_n">NGT 1/2 N (Standar)</option>
+                                            <option value="custom">Jumlah Kustom Tim</option>
+                                        </select>
+                                    </div>
+                                    <div id="wrapNgtCustomCount" style="display:none;">
+                                        <label style="font-size:0.65rem;font-weight:600;">Jumlah Dipilih</label>
+                                        <input type="number" id="tqmNgtCustomCount" min="1" max="20" value="3" oninput="onNgtPickConfigChange()">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.65rem;font-weight:600;">Orientasi Tabel NGT</label>
+                                        <select id="tqmOrientNgt" onchange="state.tqm.orientasi.ngt=this.value; triggerPreviewRefresh('tqm-ngt')">
+                                            <option value="landscape">Landscape</option>
+                                            <option value="portrait">Portrait</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-group" style="margin-bottom:6px;">
+                                    <label style="font-size:0.69rem;">Pilih Anggota Tim yang Ikut Voting NGT:</label>
+                                    <div id="tqmNgtVotersContainer" class="checkbox-stack" style="margin-bottom:0;"></div>
+                                </div>
+
+                                <div class="form-row" style="margin-bottom:6px;">
+                                    <button type="button" class="btn btn-xs btn-outline" onclick="syncNgtFromAkar()">
+                                        <i class="fa-solid fa-arrows-rotate"></i> Tarik Duri Terkecil ke NGT
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-primary" onclick="applyNgtWinnersToVerifikasi()">
+                                        <i class="fa-solid fa-filter-circle-dollar"></i> Terapkan Terpilih NGT &rarr; Verifikasi
+                                    </button>
+                                </div>
+
+                                <div id="tqmNgtTableContainer"></div>
+
+                                <div class="form-group" style="margin-top:5px; margin-bottom:0;">
+                                    <label>Catatan Kesepakatan Voting NGT</label>
+                                    <textarea id="tqmNgtCatatan" rows="2" oninput="state.tqm.ngt.catatan=this.value; schedulePreviewUpdate('tqm-ngt')"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
                         <hr class="divider">
 
+                        <!-- TAHAP 6: VERIFIKASI AKAR DOMINAN & PIE CHART (100%) -->
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-chart-pie"></i> 6. Verifikasi Akar Dominan &amp; Pie Chart (100%)</label>
                             <div class="builder-actions">
@@ -658,7 +820,6 @@
 
                         <hr class="divider">
 
-                        <!-- TAHAP 8: PERENCANAAN PERBAIKAN 5W + 2H + INTERMEDIATE TARGET -->
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-table-list"></i> 8. Rencana Perbaikan 5W + 2H &amp; Intermediate Target</label>
                             <div class="builder-actions">
@@ -674,7 +835,7 @@
                             </div>
                         </div>
                         <small class="help-text" style="margin-bottom:6px;">
-                            <strong>What</strong> = perbaikan pada duri terkecil; <strong>Why</strong> = duri terbesar (5M+1E/Why 1); <strong>How Much</strong> memuat biaya <em>sekaligus</em> <strong>Intermediate Target</strong> (seberapa besar perbaikan pada akar penyebab tersebut).
+                            <strong>What</strong> = perbaikan pada duri terkecil; <strong>Why</strong> = duri terbesar (5M+1E/Why 1); <strong>How Much</strong> memuat biaya <em>sekaligus</em> <strong>Intermediate Target</strong>.
                         </small>
                         <div class="form-group" style="margin-bottom:6px;">
                             <label>Orientasi Tabel 5W + 2H</label>
@@ -687,7 +848,6 @@
 
                         <hr class="divider">
 
-                        <!-- TAHAP 9: PENETAPAN INITIAL GOAL (DI BAWAH 5W+2H) + BAR CHART KOMPARASI -->
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-chart-column"></i> 9. Penetapan Initial Goal (SMART) &amp; Grafik Komparasi</label>
                         </div>
@@ -715,11 +875,10 @@
                             <div class="form-group" style="margin-bottom:0;"><label>Pernyataan Ringkas Initial Goal (SMART)</label><textarea id="tqmSmartNarasi" rows="2" oninput="state.tqm.initialGoal.smartNarasi=this.value; schedulePreviewUpdate('tqm-b4c')"></textarea></div>
                         </div>
 
-                        <!-- AKSI DISTRIBUSI HASIL 5W+2H KE IMPLEMENTASI SEGERA &/ATAU RUK -->
                         <div class="sync-banner" style="margin-top:8px; flex-direction:column; align-items:stretch;">
                             <div>
                                 <strong><i class="fa-solid fa-code-branch"></i> Tindak Lanjut Rencana 5W + 2H</strong>
-                                <small>Rencana yang bisa langsung dijalankan tanpa menunggu tahun depan ditarik ke <strong>Tab 2 (Implementasi TQM)</strong>; rencana yang memerlukan pengusulan anggaran tahun berikutnya ditarik ke <strong>Tab 3 (RUK)</strong>.</small>
+                                <small>Rencana segera tanpa menunggu anggaran tahun depan ditarik ke <strong>Tab 2 (Implementasi TQM)</strong>; rencana beranggaran tahun berikutnya ditarik ke <strong>Tab 3 (RUK)</strong>.</small>
                             </div>
                             <div class="form-row" style="margin-top:6px;">
                                 <button type="button" class="btn btn-sm btn-primary" onclick="push5W2HToImplementasi()">
@@ -743,23 +902,23 @@
             <!-- ========================================================== -->
             <div class="card doc-editor-panel" id="panelTqmImpl" style="display:none;">
                 <div class="card-header">
-                    <i class="fa-solid fa-gears"></i> 2. Implementasi Perbaikan TQM (Dokumen 1: Bab V–VIII SDCA)
+                    <i class="fa-solid fa-gears"></i> 2. Implementasi Perbaikan TQM (Dokumen 1: Bab V–VIII &amp; Lampiran)
                 </div>
                 <div class="card-body">
                     <div class="pdca-notice">
                         <i class="fa-solid fa-check-double"></i>
-                        <span><strong>Menyatu dalam Dokumen 1 (Analisis + Implementasi TQM):</strong> Tahap 1 Implementasi &rarr; Tahap 2 Monitoring (Checklist + Run/Control Chart) &rarr; Tahap 3 Evaluasi (Pareto Intermediate &amp; Initial Goal + Dampak) &rarr; Tahap 4 Penetapan Standar Baru (SDCA).</span>
+                        <span><strong>Menyatu dalam Dokumen 1 (Analisis + Implementasi TQM):</strong> Bab V Implementasi &rarr; Bab VI Monitoring &rarr; Bab VII Evaluasi (Pareto) &rarr; Bab VIII Standar Baru (SDCA) &rarr; <strong>Diagram Prototype Improvement</strong> &rarr; <strong>Lampiran Time Line Realisasi</strong> &amp; <strong>Pertemuan Tim</strong>.</span>
                     </div>
 
-                    <!-- STEPPER 4 SUB-TAB IMPLEMENTASI TQM -->
+                    <!-- STEPPER 4 SUB-TAB IMPLEMENTASI TQM (TANPA LABEL "TAHAP 1/2/3/4") -->
                     <div class="subtab-bar is-cols-4" id="implSubtabBar">
-                        <button type="button" class="subtab-btn active" data-subtab="impl_laksana" onclick="setImplSubtab('impl_laksana')">1. Implementasi</button>
-                        <button type="button" class="subtab-btn" data-subtab="impl_monev" onclick="setImplSubtab('impl_monev')">2. Monitoring</button>
-                        <button type="button" class="subtab-btn" data-subtab="impl_eval" onclick="setImplSubtab('impl_eval')">3. Evaluasi</button>
-                        <button type="button" class="subtab-btn" data-subtab="impl_sdca" onclick="setImplSubtab('impl_sdca')">4. Standar Baru</button>
+                        <button type="button" class="subtab-btn active" data-subtab="impl_laksana" onclick="setImplSubtab('impl_laksana')">Bab V. Impl.</button>
+                        <button type="button" class="subtab-btn" data-subtab="impl_monev" onclick="setImplSubtab('impl_monev')">Bab VI. Monev</button>
+                        <button type="button" class="subtab-btn" data-subtab="impl_eval" onclick="setImplSubtab('impl_eval')">Bab VII. Eval.</button>
+                        <button type="button" class="subtab-btn" data-subtab="impl_sdca" onclick="setImplSubtab('impl_sdca')">Bab VIII. SDCA</button>
                     </div>
 
-                    <!-- IMPLEMENTASI SUB-TAB 1: TAHAP IMPLEMENTASI (DO) -->
+                    <!-- SUB-TAB 1: BAB V IMPLEMENTASI PERBAIKAN -->
                     <div class="impl-subtab-pane" id="pane_impl_laksana">
                         <div class="ai-assist-box">
                             <div class="ai-assist-head">
@@ -778,12 +937,12 @@
                                 <div id="aiFileImplInfo" class="file-info-text"></div>
                             </div>
                             <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiGenerateTqmImplementasi()">
-                                <i class="fa-solid fa-sparkles"></i> Bantu Susun Tahap Implementasi dengan AI Gemini
+                                <i class="fa-solid fa-sparkles"></i> Bantu Susun Laporan Implementasi dengan AI Gemini
                             </button>
                         </div>
 
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-play"></i> Bab V — Pelaksanaan Implementasi Perbaikan</label>
+                            <label class="section-label"><i class="fa-solid fa-play"></i> Bab V — Implementasi Perbaikan</label>
                             <div class="builder-actions">
                                 <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="push5W2HToImplementasi()">
                                     <i class="fa-solid fa-arrows-rotate"></i> Tarik 5W+2H
@@ -816,7 +975,7 @@
                         <div id="implRowsContainer"></div>
                     </div>
 
-                    <!-- IMPLEMENTASI SUB-TAB 2: TAHAP MONITORING (CHECK) -->
+                    <!-- SUB-TAB 2: BAB VI MONITORING IMPLEMENTASI -->
                     <div class="impl-subtab-pane" id="pane_impl_monev" style="display:none;">
                         <div class="ai-assist-box">
                             <div class="ai-assist-head">
@@ -840,7 +999,7 @@
                         </div>
 
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-clipboard-check"></i> Bab VI — Checklist &amp; Tabel Monitoring Implementasi</label>
+                            <label class="section-label"><i class="fa-solid fa-clipboard-check"></i> Bab VI — Monitoring Terhadap Implementasi</label>
                             <div class="builder-actions">
                                 <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncMonitoringFromImpl()">
                                     <i class="fa-solid fa-arrows-rotate"></i> Tarik Impl.
@@ -862,7 +1021,6 @@
                         <div id="monevChecklistContainer"></div>
 
                         <hr class="divider">
-                        <!-- OPSIONAL RUN CHART / CONTROL CHART -->
                         <div class="section-head-inline">
                             <label class="section-label"><i class="fa-solid fa-chart-line"></i> Grafik Monitoring (Opsional: Run Chart / Control Chart)</label>
                             <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addMonevChartPoint()">
@@ -902,7 +1060,7 @@
                         </div>
                     </div>
 
-                    <!-- IMPLEMENTASI SUB-TAB 3: TAHAP EVALUASI & PARETO -->
+                    <!-- SUB-TAB 3: BAB VII EVALUASI KEGIATAN -->
                     <div class="impl-subtab-pane" id="pane_impl_eval" style="display:none;">
                         <div class="ai-assist-box">
                             <div class="ai-assist-head">
@@ -926,7 +1084,7 @@
                         </div>
 
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-chart-bar"></i> Bab VII — Evaluasi Intermediate Target &amp; Initial Goal</label>
+                            <label class="section-label"><i class="fa-solid fa-chart-bar"></i> Bab VII — Evaluasi Kegiatan Perbaikan</label>
                             <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncEvaluasiFromPlanningAndImpl()">
                                 <i class="fa-solid fa-arrows-rotate"></i> Tarik Target &amp; Hasil
                             </button>
@@ -940,7 +1098,6 @@
                             </select>
                         </div>
 
-                        <!-- A. EVALUASI INTERMEDIATE TARGET -->
                         <div class="section-head-inline">
                             <label class="section-label" style="font-size:0.74rem;">A. Evaluasi Intermediate Target (Bar Chart Pareto Sebelum vs Sesudah)</label>
                             <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addEvalIntermediateRow()">
@@ -951,8 +1108,7 @@
 
                         <hr class="divider">
 
-                        <!-- B. EVALUASI INITIAL GOAL -->
-                        <label class="section-label" style="font-size:0.74rem;">B. Evaluasi Initial Goal (Bar Chart Pareto/Komparasi Sebelum vs Sesudah)</label>
+                        <label class="section-label" style="font-size:0.74rem;">B. Evaluasi Initial Goal (Bar Chart Komparasi Sebelum vs Sesudah)</label>
                         <div class="builder-item">
                             <div class="form-group"><label>Uraian Initial Goal Dievaluasi</label><input type="text" id="evalGoalUraian" oninput="state.tqm.evaluasi.initialGoal.uraian=this.value; schedulePreviewUpdate('impl-eval-goal')"></div>
                             <div class="form-row-3" style="margin-bottom:5px;">
@@ -965,14 +1121,13 @@
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label>Status Pencapaian Akhir</label>
                                     <select id="evalStatusBerhasil" onchange="setEvalStatusBerhasil(this.value)">
-                                        <option value="berhasil">BERHASIL — Masalah Teratasi (Lanjut Tahap 4 Standar Baru)</option>
+                                        <option value="berhasil">BERHASIL — Masalah Teratasi (Lanjut Standar Baru SDCA)</option>
                                         <option value="belum">BELUM TERATASI — Perlu Perubahan Rencana / Perpanjangan Waktu</option>
                                     </select>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- C. ANALISIS HAMBATAN JIKA TIDAK TERCAPAI / BELUM OPTIMAL -->
                         <div id="wrapEvalBelumTercapai" class="builder-item" style="background:#fef2f2; border-color:#fecaca;">
                             <label class="section-label" style="font-size:0.74rem; color:#991b1b;">Analisis Penyebab Ketidaktercapaian &amp; Perubahan Rencana / Perpanjangan Waktu</label>
                             <div class="checkbox-stack" id="evalHambatanCheckStack" style="margin-bottom:6px;">
@@ -986,7 +1141,6 @@
                             <div class="form-group" style="margin-bottom:0;"><label>Rencana Perubahan / Perpanjangan Waktu Perbaikan (Siklus PDSA Ulang)</label><textarea id="evalRencanaUlang" rows="2" oninput="state.tqm.evaluasi.rencanaPerbaikanUlang=this.value; schedulePreviewUpdate('impl-eval-kesimpulan')"></textarea></div>
                         </div>
 
-                        <!-- D. KESIMPULAN & DAMPAK POSITIF / NEGATIF -->
                         <div class="builder-item">
                             <div class="form-group"><label>Kesimpulan Evaluasi (Apakah Masalah Teratasi / Tidak)</label><textarea id="evalKesimpulan" rows="2" oninput="state.tqm.evaluasi.kesimpulan=this.value; schedulePreviewUpdate('impl-eval-kesimpulan')"></textarea></div>
                             <div class="form-group"><label>Dampak Positif yang Muncul</label><textarea id="evalDampakPositif" rows="2" oninput="state.tqm.evaluasi.dampakPositif=this.value; schedulePreviewUpdate('impl-eval-dampak')"></textarea></div>
@@ -996,7 +1150,7 @@
                         </div>
                     </div>
 
-                    <!-- IMPLEMENTASI SUB-TAB 4: TAHAP 4 PENETAPAN STANDAR BARU (SDCA) -->
+                    <!-- SUB-TAB 4: BAB VIII STANDAR BARU (SDCA), DIAGRAM PROTOTYPE, REALISASI TIME LINE & PERTEMUAN TIM -->
                     <div class="impl-subtab-pane" id="pane_impl_sdca" style="display:none;">
                         <div class="ai-assist-box">
                             <div class="ai-assist-head">
@@ -1011,7 +1165,7 @@
                         </div>
 
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-award"></i> Bab VIII — Penetapan Standar Baru (Prinsip SDCA)</label>
+                            <label class="section-label"><i class="fa-solid fa-award"></i> Bab VIII — Penetapan Standar Baru (SDCA)</label>
                             <div class="builder-actions">
                                 <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncSdcaFromSuccessPlans()">
                                     <i class="fa-solid fa-arrows-rotate"></i> Tarik Semua Berhasil
@@ -1042,6 +1196,138 @@
                         <div id="sdcaRowsContainer"></div>
 
                         <hr class="divider">
+
+                        <!-- FITUR 6: DIAGRAM PROTOTYPE IMPROVEMENT (SETELAH BAB VIII + AI) -->
+                        <div class="builder-item" style="background:#f0f9ff; border-color:#bae6fd;">
+                            <div class="section-head-inline" style="margin-bottom:5px;">
+                                <label class="section-label" style="color:#0369a1;"><i class="fa-solid fa-diagram-project"></i> Diagram Prototype Improvement (Alur Inovasi &amp; Dampak)</label>
+                            </div>
+                            <label class="check-option" style="margin-bottom:6px !important;">
+                                <input type="checkbox" id="tqmShowPrototype" checked onchange="state.tqm.prototype.show=this.checked; togglePrototypeBody(); triggerPreviewRefresh('impl-prototype')">
+                                <span><strong>Tampilkan Diagram Prototype Improvement</strong> (Setelah Bab VIII)</span>
+                            </label>
+                            <div id="wrapPrototypeBody">
+                                <div class="ai-assist-box" style="margin-bottom:6px;">
+                                    <div class="ai-assist-head">
+                                        <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Pembuat Diagram Prototype Improvement</span>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:5px;">
+                                        <textarea id="aiInputPrototypeNarasi" rows="2" placeholder="Opsional: jelaskan penekanan alur inovasi, keunggulan metode baru, atau dampak yang ingin ditonjolkan pada diagram..."></textarea>
+                                    </div>
+                                    <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiGeneratePrototypeDiagram()">
+                                        <i class="fa-solid fa-sparkles"></i> Generate Diagram Prototype Improvement dengan AI
+                                    </button>
+                                </div>
+
+                                <div class="form-row" style="margin-bottom:5px;">
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <label>Judul Diagram Prototype</label>
+                                        <input type="text" id="protoJudul" oninput="state.tqm.prototype.judul=this.value; schedulePreviewUpdate('impl-prototype')">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <label>Orientasi Halaman Diagram</label>
+                                        <select id="tqmOrientPrototype" onchange="state.tqm.orientasi.prototype=this.value; triggerPreviewRefresh('impl-prototype')">
+                                            <option value="landscape">Landscape (Disarankan)</option>
+                                            <option value="portrait">Portrait</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="margin-bottom:5px;">
+                                    <label>1. Input / Kondisi Awal Masalah (1 poin per baris)</label>
+                                    <textarea id="protoInputKondisi" rows="2" oninput="onPrototypeLinesChange('inputKondisi', this.value)"></textarea>
+                                </div>
+                                <div class="section-head-inline" style="margin-bottom:4px;">
+                                    <label style="font-size:0.7rem; font-weight:700; color:#0369a1;">2. Alur Langkah Inti Inovasi (Proses Prototype):</label>
+                                    <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addPrototypeStep()">
+                                        <i class="fa-solid fa-plus"></i> Langkah
+                                    </button>
+                                </div>
+                                <div id="protoLangkahContainer"></div>
+                                <div class="form-row" style="margin-top:5px; margin-bottom:5px;">
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <label>3. Output Peningkatan Mutu (1/baris)</label>
+                                        <textarea id="protoOutputMutu" rows="2" oninput="onPrototypeLinesChange('outputMutu', this.value)"></textarea>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <label>4. Outcome / Dampak &amp; SDCA (1/baris)</label>
+                                        <textarea id="protoOutcomeDampak" rows="2" oninput="onPrototypeLinesChange('outcomeDampak', this.value)"></textarea>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label>Narasi Penjelasan Alur Prototype Improvement</label>
+                                    <textarea id="protoNarasiAlur" rows="2" oninput="state.tqm.prototype.narasi=this.value; schedulePreviewUpdate('impl-prototype')"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="divider">
+
+                        <!-- FITUR 3: LAMPIRAN TIME LINE RENCANA & REALISASI (BAB I - VIII + AI) -->
+                        <div class="builder-item" style="background:#f0fdf4; border-color:#86efac;">
+                            <div class="section-head-inline" style="margin-bottom:5px;">
+                                <label class="section-label" style="color:#166534;"><i class="fa-solid fa-calendar-check"></i> Lampiran Time Line Rencana &amp; Realisasi (Bab I–VIII)</label>
+                                <div class="builder-actions">
+                                    <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncTimelineRealisasiFromPlan()">
+                                        <i class="fa-solid fa-arrows-rotate"></i> Salin Rencana
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-ai" style="width:auto;" onclick="aiGenerateTimelineRealisasi()">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI Realisasi
+                                    </button>
+                                </div>
+                            </div>
+                            <label class="check-option" style="margin-bottom:6px !important;">
+                                <input type="checkbox" id="tqmShowTimelineReal" checked onchange="state.tqm.timeline.showRealisasi=this.checked; toggleTimelineRealBody(); triggerPreviewRefresh('tqm-lamp-timeline')">
+                                <span><strong>Tampilkan Lampiran Time Line Rencana &amp; Realisasi Berwarna</strong> (setelah Bab VIII)</span>
+                            </label>
+                            <div id="wrapTimelineRealBody">
+                                <div class="form-group" style="margin-bottom:5px;">
+                                    <label>Ringkasan Ketepatan Waktu Penyelesaian Perbaikan</label>
+                                    <textarea id="tqmTimelineRealRingkasan" rows="2" oninput="state.tqm.timeline.ringkasanRealisasi=this.value; schedulePreviewUpdate('tqm-lamp-timeline')"></textarea>
+                                </div>
+                                <div id="tqmTimelineRealContainer"></div>
+                            </div>
+                        </div>
+
+                        <!-- FITUR 10: LAMPIRAN JADWAL, REALISASI & KESIMPULAN PERTEMUAN TIM (KHUSUS MODE TIM) -->
+                        <div id="wrapTeamMeetingsSection" class="builder-item" style="display:none; background:#eff6ff; border-color:#93c5fd;">
+                            <div class="section-head-inline" style="margin-bottom:5px;">
+                                <label class="section-label" style="color:#1e3a8a;"><i class="fa-solid fa-people-group"></i> Lampiran Jadwal, Realisasi &amp; Kesimpulan Pertemuan Tim</label>
+                                <button type="button" class="btn btn-xs btn-primary" style="width:auto;" onclick="addTeamMeetingRow()">
+                                    <i class="fa-solid fa-plus"></i> Rapat
+                                </button>
+                            </div>
+                            <label class="check-option" style="margin-bottom:6px !important;">
+                                <input type="checkbox" id="tqmShowTeamMeetings" checked onchange="state.tqm.teamMeetings.show=this.checked; toggleTeamMeetingsBody(); triggerPreviewRefresh('tqm-lamp-meetings')">
+                                <span><strong>Tampilkan Lampiran Pertemuan Tim</strong> (Default Aktif saat Mode Tim)</span>
+                            </label>
+                            <div id="wrapTeamMeetingsBody">
+                                <div class="ai-assist-box" style="margin-bottom:6px;">
+                                    <div class="ai-assist-head">
+                                        <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Penyusun Rekap Pertemuan Tim</span>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:5px;">
+                                        <textarea id="aiInputRapatTimNarasi" rows="2" placeholder="Opsional: catatan tanggal rapat, lokasi ruang rapat, atau keputusan penting tim yang ingin dicatat..."></textarea>
+                                    </div>
+                                    <button type="button" class="btn btn-xs btn-ai" style="width:100%;" onclick="aiGenerateTeamMeetings()">
+                                        <i class="fa-solid fa-sparkles"></i> Susun Jadwal, Realisasi &amp; Kesimpulan Pertemuan Tim dengan AI
+                                    </button>
+                                </div>
+                                <div class="form-group" style="margin-bottom:5px;">
+                                    <label>Orientasi Lampiran Pertemuan Tim</label>
+                                    <select id="tqmOrientMeetings" onchange="state.tqm.orientasi.meetings=this.value; triggerPreviewRefresh('tqm-lamp-meetings')">
+                                        <option value="landscape">Landscape (Disarankan)</option>
+                                        <option value="portrait">Portrait</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom:5px;">
+                                    <label>Catatan Umum Pelaksanaan Pertemuan Tim</label>
+                                    <textarea id="tqmMeetingsCatatan" rows="2" oninput="state.tqm.teamMeetings.catatan=this.value; schedulePreviewUpdate('tqm-lamp-meetings')"></textarea>
+                                </div>
+                                <div id="tqmTeamMeetingsContainer"></div>
+                            </div>
+                        </div>
+
+                        <hr class="divider">
                         <div class="form-group">
                             <label>Narasi Penutup Dokumen Analisis &amp; Implementasi TQM</label>
                             <textarea id="tqmPenutup" rows="2" oninput="state.tqm.penutup=this.value; schedulePreviewUpdate('tqm-penutup')"></textarea>
@@ -1049,7 +1335,7 @@
 
                         <hr class="divider">
                         <div class="section-head-inline">
-                            <label class="section-label"><i class="fa-solid fa-paperclip"></i> Lampiran Dokumen TQM (Multi-Lampiran)</label>
+                            <label class="section-label"><i class="fa-solid fa-paperclip"></i> Lampiran Tambahan Dokumen TQM</label>
                             <div class="builder-actions">
                                 <button type="button" class="btn btn-xs btn-outline" style="width:auto;" onclick="syncLampiranTqmFromAnalysis()">
                                     <i class="fa-solid fa-arrows-rotate"></i> Sinkron
@@ -1095,24 +1381,12 @@
                         </button>
                     </div>
 
-                    <div class="form-group">
-                        <label>Judul Dokumen RUK</label>
-                        <textarea id="rukJudul" rows="2" oninput="state.ruk.judul=this.value; schedulePreviewUpdate('anchor-kop')"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>Subjudul / Klaster / Program Fokus</label>
-                        <input type="text" id="rukSubjudul" oninput="state.ruk.subjudul=this.value; schedulePreviewUpdate('anchor-kop')">
-                    </div>
+                    <div class="form-group"><label>Judul Dokumen RUK</label><textarea id="rukJudul" rows="2" oninput="state.ruk.judul=this.value; schedulePreviewUpdate('anchor-kop')"></textarea></div>
+                    <div class="form-group"><label>Subjudul / Klaster / Program Fokus</label><input type="text" id="rukSubjudul" oninput="state.ruk.subjudul=this.value; schedulePreviewUpdate('anchor-kop')"></div>
 
                     <div class="form-row">
-                        <div class="form-group">
-                            <label>Tanggal Penetapan RUK</label>
-                            <input type="date" id="rukTanggal" oninput="state.ruk.tanggal=this.value; schedulePreviewUpdate('anchor-ttd')">
-                        </div>
-                        <div class="form-group">
-                            <label>Tim Penyusun (Cover)</label>
-                            <input type="text" id="rukPenyusun" oninput="state.ruk.penyusun=this.value; schedulePreviewUpdate('anchor-cover')">
-                        </div>
+                        <div class="form-group"><label>Tanggal Penetapan RUK</label><input type="date" id="rukTanggal" oninput="state.ruk.tanggal=this.value; schedulePreviewUpdate('anchor-ttd')"></div>
+                        <div class="form-group"><label>Penyusun (Cover)</label><input type="text" id="rukPenyusun" oninput="state.ruk.penyusun=this.value; schedulePreviewUpdate('anchor-cover')"></div>
                     </div>
 
                     <div class="checkbox-stack">
@@ -1121,16 +1395,12 @@
                         <label class="check-option"><input type="checkbox" id="rukShowPengesahan" checked onchange="state.ruk.showPengesahan=this.checked; triggerPreviewRefresh('anchor-pengesahan')"><span>Tampilkan Lembar Pengesahan Terpisah</span></label>
                         <label class="check-option"><input type="checkbox" id="rukShowDaftarIsi" checked onchange="state.ruk.showDaftarIsi=this.checked; triggerPreviewRefresh('anchor-toc')"><span>Tampilkan Daftar Isi Otomatis</span></label>
                         <label class="check-option"><input type="checkbox" id="rukShowTtdAkhir" checked onchange="state.ruk.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Blok Tanda Tangan Akhir</span></label>
-                        <label class="check-option"><input type="checkbox" id="rukShowTtdDinkes" onchange="state.ruk.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas Kesehatan (Opsional)</span></label>
+                        <label class="check-option"><input type="checkbox" id="rukShowTtdDinkes" onchange="state.ruk.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas / Pembina (Opsional)</span></label>
                         <label class="check-option"><input type="checkbox" id="rukShowFooter" checked onchange="state.ruk.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Footer Dokumen</span></label>
                     </div>
 
-                    <div class="form-group">
-                        <label>Pengantar &amp; Dasar Penyusunan RUK</label>
-                        <textarea id="rukPengantar" rows="3" oninput="state.ruk.pengantar=this.value; schedulePreviewUpdate('ruk-intro')"></textarea>
-                    </div>
+                    <div class="form-group"><label>Pengantar &amp; Dasar Penyusunan RUK</label><textarea id="rukPengantar" rows="3" oninput="state.ruk.pengantar=this.value; schedulePreviewUpdate('ruk-intro')"></textarea></div>
 
-                    <!-- KOTAK AI MATRIKS RUK & TAMBAH KEGIATAN (RAB / TOR BOK EXCEL & PDF) -->
                     <div class="ai-assist-box">
                         <div class="ai-assist-head">
                             <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Matriks RUK: Lengkapi &amp; Tambah Kegiatan (RAB / TOR BOK)</span>
@@ -1174,14 +1444,10 @@
 
                     <div id="rukMatrixContainer"></div>
 
-                    <div class="form-group" style="margin-top:8px;">
-                        <label>Narasi Penutup &amp; Rekomendasi RUK</label>
-                        <textarea id="rukPenutup" rows="2" oninput="state.ruk.penutup=this.value; schedulePreviewUpdate('ruk-penutup')"></textarea>
-                    </div>
+                    <div class="form-group" style="margin-top:8px;"><label>Narasi Penutup &amp; Rekomendasi RUK</label><textarea id="rukPenutup" rows="2" oninput="state.ruk.penutup=this.value; schedulePreviewUpdate('ruk-penutup')"></textarea></div>
 
                     <hr class="divider">
 
-                    <!-- LAMPIRAN RUK DINAMIS + BANTUAN AI -->
                     <div class="section-head-inline">
                         <label class="section-label"><i class="fa-solid fa-paperclip"></i> Lampiran RUK (Sinkron Analisis &amp; AI)</label>
                         <div class="builder-actions">
@@ -1292,7 +1558,7 @@
                         <label class="check-option"><input type="checkbox" id="rpkThnShowDaftarIsi" checked onchange="state.rpkTahunan.showDaftarIsi=this.checked; triggerPreviewRefresh('anchor-toc')"><span>Tampilkan Daftar Isi Otomatis</span></label>
                         <label class="check-option"><input type="checkbox" id="rpkThnShowRekap" checked onchange="state.rpkTahunan.showRekap=this.checked; triggerPreviewRefresh('rpkt-rekap')"><span>Tampilkan Tabel Perbandingan Pagu RUK vs RPK Final</span></label>
                         <label class="check-option"><input type="checkbox" id="rpkThnShowTtdAkhir" checked onchange="state.rpkTahunan.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Blok Tanda Tangan Akhir</span></label>
-                        <label class="check-option"><input type="checkbox" id="rpkThnShowTtdDinkes" onchange="state.rpkTahunan.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas Kesehatan (Opsional)</span></label>
+                        <label class="check-option"><input type="checkbox" id="rpkThnShowTtdDinkes" onchange="state.rpkTahunan.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas / Pembina (Opsional)</span></label>
                         <label class="check-option"><input type="checkbox" id="rpkThnShowFooter" checked onchange="state.rpkTahunan.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Footer Dokumen</span></label>
                     </div>
 
@@ -1514,8 +1780,8 @@
                         <label class="check-option"><input type="checkbox" id="perubShowPengesahan" checked onchange="state.perubahanRpk.showPengesahan=this.checked; triggerPreviewRefresh('anchor-pengesahan')"><span>Tampilkan Lembar Pengesahan</span></label>
                         <label class="check-option"><input type="checkbox" id="perubShowDaftarIsi" checked onchange="state.perubahanRpk.showDaftarIsi=this.checked; triggerPreviewRefresh('anchor-toc')"><span>Tampilkan Daftar Isi Otomatis</span></label>
                         <label class="check-option"><input type="checkbox" id="perubShowRekapBiaya" checked onchange="state.perubahanRpk.showRekapBiaya=this.checked; triggerPreviewRefresh('perub-rekap')"><span>Tampilkan Ringkasan Selisih Anggaran Semula vs Menjadi</span></label>
-                        <label class="check-option"><input type="checkbox" id="perubShowTtdAkhir" checked onchange="state.perubahanRpk.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Pengesahan Perubahan (Kapus &amp; PJ/Keuangan)</span></label>
-                        <label class="check-option"><input type="checkbox" id="perubShowTtdDinkes" onchange="state.perubahanRpk.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas Kesehatan (Opsional)</span></label>
+                        <label class="check-option"><input type="checkbox" id="perubShowTtdAkhir" checked onchange="state.perubahanRpk.showTtdAkhir=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Tampilkan Pengesahan Perubahan (Pimpinan &amp; PJ/Keuangan)</span></label>
+                        <label class="check-option"><input type="checkbox" id="perubShowTtdDinkes" onchange="state.perubahanRpk.showTtdDinkes=this.checked; triggerPreviewRefresh('anchor-ttd')"><span>Sertakan Kolom Mengetahui Kepala Dinas / Pembina (Opsional)</span></label>
                         <label class="check-option"><input type="checkbox" id="perubShowFooter" checked onchange="state.perubahanRpk.showFooter=this.checked; triggerPreviewRefresh()"><span>Tampilkan Footer Dokumen</span></label>
                     </div>
 
@@ -1609,10 +1875,11 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="js-core.js?v=3.0"></script>
-    <script src="js-editors.js?v=3.0"></script>
-    <script src="js-tqm-impl.js?v=3.0"></script>
-    <script src="js-renderer.js?v=3.0"></script>
-    <script src="script.js?v=3.0"></script>
+    <script src="js-core.js?v=3.1"></script>
+    <script src="js-tqm-extras.js?v=3.1"></script>
+    <script src="js-editors.js?v=3.1"></script>
+    <script src="js-tqm-impl.js?v=3.1"></script>
+    <script src="js-renderer.js?v=3.1"></script>
+    <script src="script.js?v=3.1"></script>
 </body>
 </html>
