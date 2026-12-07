@@ -1,9 +1,10 @@
 // ==========================================================================
-// RUK – RPK – Perubahan RPK Puskesmas Builder Pro v2.2 by Anwar Hidayat
-// FILE 3/4: js-renderer.js
-// Berisi: Mesin Paginasi Multi-Orientasi, Fishbone 5M+1E SVG Bertingkat
-//         5 Whys (Duri Besar -> Duri Terkecil), Pohon Masalah & RCA,
-//         Renderer 4 Dokumen (Tanpa Nomor Surat), Zoom Preview & Auto-Focus
+// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.0 by Anwar Hidayat
+// FILE 7/8: js-renderer.js
+// Berisi: Mesin Paginasi Multi-Orientasi, 6 Grafik SVG Presisi Cetak
+//         (Fishbone 5 Whys, Pie Chart 100%, Bar Initial Goal, Run/Control
+//         Chart, Pareto Intermediate & Initial Goal), 5 Lembar Persetujuan
+//         Manajemen, Renderer 5 Dokumen Lengkap, Zoom & Auto-Focus Highlight
 // ==========================================================================
 
 function getIdentityData() {
@@ -302,7 +303,6 @@ function paginateFlowBlocks(container, blocks, pageFactory) {
             continue;
         }
 
-        // Kumpulkan grup keepWithNext (non-tabel) agar judul menyatu dengan konten/tabel di bawahnya
         var groupEnd = i;
         while (
             blocks[groupEnd].keepWithNext &&
@@ -381,7 +381,7 @@ function paginateFlowBlocks(container, blocks, pageFactory) {
 }
 
 // ==========================================================================
-// KOMPONEN UMUM (TANPA NOMOR SURAT): COVER, KOP, PENGESAHAN, TTD & LAMPIRAN
+// KOMPONEN UMUM (TANPA NOMOR SURAT): COVER, KOP, PENGESAHAN, PERSETUJUAN, TTD
 // ==========================================================================
 
 function buildCoverPage(opts, idData) {
@@ -443,7 +443,7 @@ function buildSignatureGridHtml(leftRole, leftName, leftNip, rightRole, rightNam
         : '<td class="pengesahan-sig-blank">........................................</td>';
 
     return '<table class="pengesahan-sig-grid">' +
-        '<tr><td>Mengetahui,</td><td>' + escapeHtml(kota) + ', ' + escapeHtml(formatTanggalIndo(tanggal)) + '</td></tr>' +
+        '<tr><td>Mengetahui / Menyetujui,</td><td>' + escapeHtml(kota) + ', ' + escapeHtml(formatTanggalIndo(tanggal)) + '</td></tr>' +
         '<tr><td style="font-weight:bold;">' + escapeHtml(leftRole) + '</td><td style="font-weight:bold;">' + escapeHtml(rightRole) + '</td></tr>' +
         '<tr><td class="pengesahan-sig-space"></td><td class="pengesahan-sig-space"></td></tr>' +
         '<tr>' + lNameHtml + rNameHtml + '</tr>' +
@@ -472,6 +472,20 @@ function buildOptionalDinkesSigHtml(idData) {
     '</div>';
 }
 
+// KOMPONEN LEMBAR PERSETUJUAN MANAJEMEN (5 CHECKPOINT TQM)
+function buildMgmtApprovalBoxHtml(title, statement, verdictText, idData, tanggal) {
+    return '<div class="mgmt-approval-box">' +
+        '<div class="mgmt-approval-header">LEMBAR PERSETUJUAN MANAJEMEN — ' + escapeHtml(title) + '</div>' +
+        '<div class="mgmt-approval-statement">' + escapeHtml(statement) + '</div>' +
+        (verdictText ? '<div class="mgmt-approval-verdict">"' + escapeHtml(verdictText) + '"</div>' : '') +
+        buildSignatureGridHtml(
+            'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
+            idData.pjJabatan, idData.pjNama, idData.pjNip,
+            idData.kota, tanggal
+        ) +
+    '</div>';
+}
+
 function buildPengesahanPage(opts, idData, romanPageLabel) {
     var page = createDocPageShell({ orientation: 'portrait', footerText: romanPageLabel, anchorId: 'anchor-pengesahan' });
     var body = page.querySelector('.page-body');
@@ -482,7 +496,7 @@ function buildPengesahanPage(opts, idData, romanPageLabel) {
             '<tr><td style="width:46mm; font-weight:bold;">Jenis Dokumen</td><td style="width:4mm;">:</td><td>' + escapeHtml(opts.docKind) + '</td></tr>' +
             '<tr><td style="font-weight:bold;">Judul Dokumen</td><td>:</td><td style="font-weight:bold;">' + escapeHtml((opts.judul || '').trim().toUpperCase()) + '</td></tr>' +
             '<tr><td style="font-weight:bold;">Ruang Lingkup / Klaster</td><td>:</td><td>' + escapeHtml(idData.klasterUtama || '-') + '</td></tr>' +
-            '<tr><td style="font-weight:bold;">Rekapitulasi Anggaran</td><td>:</td><td style="font-weight:bold;">' + escapeHtml(opts.totalInfo || '-') + '</td></tr>' +
+            '<tr><td style="font-weight:bold;">Ringkasan / Anggaran</td><td>:</td><td style="font-weight:bold;">' + escapeHtml(opts.totalInfo || '-') + '</td></tr>' +
             '<tr><td style="font-weight:bold;">Tahun Anggaran</td><td>:</td><td>' + escapeHtml(idData.tahunAnggaran) + ' (Data Dasar Tahun ' + escapeHtml(idData.tahunData) + ')</td></tr>' +
             '<tr><td style="font-weight:bold;">Tanggal Penetapan</td><td>:</td><td>' + escapeHtml(formatTanggalIndo(opts.tanggal)) + '</td></tr>' +
         '</table>' +
@@ -584,7 +598,7 @@ function appendLampiransToBlocks(blocks, lampirans, anchorPrefix) {
 }
 
 // ==========================================================================
-// VISUAL GENERATOR AKAR PENYEBAB (1 METODE + 5 WHYS MENYATU)
+// 6 GENERATOR GRAFIK SVG PRESISI CETAK (TQM PDCA -> SDCA)
 // ==========================================================================
 
 function wrapSvgLines(str, maxChars, maxLines) {
@@ -609,6 +623,7 @@ function wrapSvgLines(str, maxChars, maxLines) {
     return lines;
 }
 
+// 1. FISHBONE 5M+1E SVG BERTINGKAT 5 WHYS (DURI BESAR -> DURI TERKECIL)
 function buildFishbone5WhySvgHtml(headText, branches) {
     var byCat = { Man: [], Method: [], Material: [], Machine: [], Money: [], Environment: [] };
     (branches || []).forEach(function (br) {
@@ -629,12 +644,11 @@ function buildFishbone5WhySvgHtml(headText, branches) {
 
     var svg = '<svg class="fishbone-svg" viewBox="0 0 980 470" xmlns="http://www.w3.org/2000/svg">';
     svg += '<rect x="0" y="0" width="980" height="470" fill="#ffffff"/>';
-
     svg += '<line x1="18" y1="235" x2="788" y2="235" stroke="#000000" stroke-width="2.6"/>';
     svg += '<polygon points="786,229 802,235 786,241" fill="#000000"/>';
-
     svg += '<rect x="803" y="168" width="169" height="134" rx="5" fill="#e9ecef" stroke="#000000" stroke-width="2"/>';
     svg += '<text x="887" y="186" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">MASALAH PRIORITAS #1:</text>';
+
     var headLines = wrapSvgLines(headText || 'Masalah Prioritas Utama', 22, 5);
     for (var hl = 0; hl < headLines.length; hl++) {
         svg += '<text x="887" y="' + (205 + hl * 16) + '" text-anchor="middle" font-size="10.2" font-weight="bold" fill="#000000">' + escapeHtml(headLines[hl]) + '</text>';
@@ -670,7 +684,6 @@ function buildFishbone5WhySvgHtml(headText, branches) {
             var ratio = (yMed - yOut) / (ySpine - yOut);
             var xJoin = def.xOut + ratio * (def.xEnd - def.xOut);
 
-            // Duri Menengah (Why 1)
             svg += '<line x1="' + (colLeft + 6) + '" y1="' + yMed + '" x2="' + xJoin + '" y2="' + yMed + '" stroke="#000000" stroke-width="1.3"/>';
             var w1Txt = chain.length > 0 ? ('W1: ' + chain[0].text) : ('W1: ' + (br.faktor || '-'));
             var w1Lines = wrapSvgLines(w1Txt, 32, 2);
@@ -678,7 +691,6 @@ function buildFishbone5WhySvgHtml(headText, branches) {
                 svg += '<text x="' + (xJoin - 6) + '" y="' + (yMed - 4 - (w1Lines.length - 1 - l1) * 10) + '" text-anchor="end" font-size="8" fill="#000000">' + escapeHtml(w1Lines[l1]) + '</text>';
             }
 
-            // Duri Cabang Menengah (Why 2 .. Why N-1)
             var yPrev = yMed;
             var xBranchAnchor = colLeft + 26;
             if (catBranches.length === 1 && chain.length >= 3) {
@@ -687,8 +699,7 @@ function buildFishbone5WhySvgHtml(headText, branches) {
                     var yStep = yMed + 26 + ms * 26;
                     svg += '<polyline points="' + (xBranchAnchor + 14) + ',' + yPrev + ' ' + xBranchAnchor + ',' + yStep + ' ' + (xJoin - 8) + ',' + yStep + '" fill="none" stroke="#333333" stroke-width="0.95"/>';
                     var midTxt = 'W' + midSteps[ms].level + ': ' + midSteps[ms].text;
-                    var midL = wrapSvgLines(midTxt, 30, 1)[0];
-                    svg += '<text x="' + (xJoin - 10) + '" y="' + (yStep - 3) + '" text-anchor="end" font-size="7.7" fill="#111111">' + escapeHtml(midL) + '</text>';
+                    svg += '<text x="' + (xJoin - 10) + '" y="' + (yStep - 3) + '" text-anchor="end" font-size="7.7" fill="#111111">' + escapeHtml(wrapSvgLines(midTxt, 30, 1)[0]) + '</text>';
                     yPrev = yStep;
                 }
             } else if (catBranches.length === 2 && chain.length >= 3) {
@@ -699,7 +710,6 @@ function buildFishbone5WhySvgHtml(headText, branches) {
                 yPrev = yComp;
             }
 
-            // DURI TERKECIL (Why Terdalam = Penyebab Diduga Dominan)
             var boxW = Math.max(150, Math.floor(xJoin - colLeft - 14));
             var boxH = catBranches.length === 1 ? 46 : 36;
             var boxY = bandTop + subH - boxH - 4;
@@ -721,7 +731,7 @@ function buildFishbone5WhySvgHtml(headText, branches) {
 
     svg += '</svg>';
     return '<div class="fishbone-svg-wrap">' + svg +
-        '<div class="fishbone-legend"><strong>Keterangan Hierarki 5 Whys:</strong> Duri Besar = Kategori 5M+1E &rarr; Duri Menengah = W1 s.d. W4 (pendalaman berjenjang) &rarr; <strong>Kotak Berbingkai Tebal [Kode | W-terdalam] = Duri Terkecil (Penyebab Diduga Dominan)</strong> yang diverifikasi pada Sub-Bab D.</div>' +
+        '<div class="fishbone-legend"><strong>Keterangan Hierarki 5 Whys:</strong> Duri Besar = Kategori 5M+1E &amp; Why 1 (acuan <em>Why</em> di 5W+2H) &rarr; Duri Menengah = W2–W4 &rarr; <strong>Kotak Berbingkai Tebal [Kode | W-terdalam] = Duri Terkecil (Penyebab Diduga Dominan &amp; acuan <em>What</em> di 5W+2H)</strong>.</div>' +
     '</div>';
 }
 
@@ -742,7 +752,7 @@ function buildTreeOrRcaDiagramHtml(akarObj) {
         '<div class="tree-nodes-row"><div class="tree-node is-core">' + escapeHtml(akarObj.head || '-') + '</div></div></div>' +
         '<div class="tree-arrow-down">&#8593; &nbsp; &#8593; &nbsp; &#8593;</div>';
 
-    html += '<div class="tree-level"><div class="tree-level-label">' + (isTree ? '3. PENELUSURAN AKAR BERJENJANG 5 WHYS HINGGA AKAR TERDALAM (DIDUGA DOMINAN)' : '2. FAKTOR KONTRIBUTOR &amp; PENDALAMAN 5 WHYS HINGGA ROOT CAUSE TERDALAM') + '</div><div class="tree-nodes-row">';
+    html += '<div class="tree-level"><div class="tree-level-label">' + (isTree ? '3. PENELUSURAN AKAR BERJENJANG 5 WHYS HINGGA AKAR TERDALAM' : '2. FAKTOR KONTRIBUTOR &amp; PENDALAMAN 5 WHYS HINGGA ROOT CAUSE') + '</div><div class="tree-nodes-row">';
     if (branches.length === 0) {
         html += '<div class="tree-node">Belum ada cabang analisis.</div>';
     } else {
@@ -761,8 +771,7 @@ function buildTreeOrRcaDiagramHtml(akarObj) {
             html += '<div class="tree-node is-root-leaf">' +
                 '<div style="font-weight:bold; border-bottom:0.6pt solid #444; padding-bottom:2px; margin-bottom:2px;">' +
                     escapeHtml(br.kode || ('A' + (i + 1))) + ' — ' + escapeHtml(br.faktor || br.kategori || '-') +
-                '</div>' +
-                (stepsHtml || '<div>' + escapeHtml(deep.text || '-') + '</div>') +
+                '</div>' + (stepsHtml || '<div>' + escapeHtml(deep.text || '-') + '</div>') +
             '</div>';
         }
     }
@@ -770,18 +779,1093 @@ function buildTreeOrRcaDiagramHtml(akarObj) {
     return html;
 }
 
+// 2. PIE CHART PROPORSI 100% AKAR PENYEBAB TERBUKTI DOMINAN
+function buildDominanPieChartSvgHtml(verifRows) {
+    var pd = getDominanProporsiData(verifRows);
+    var slices = pd.slices || [];
+    if (slices.length === 0) {
+        return '<div class="tqm-chart-wrap"><div style="font-size:9.5pt; font-style:italic; padding:8px;">Belum ada Akar Penyebab Terbukti Dominan untuk ditampilkan pada Pie Chart.</div></div>';
+    }
+
+    var palette = ['#2563eb', '#0f766e', '#d97706', '#7c3aed', '#dc2626', '#0284c7', '#4f46e5', '#059669'];
+    var cx = 148, cy = 122, r = 92;
+    var svg = '<svg class="tqm-chart-svg" viewBox="0 0 760 245" xmlns="http://www.w3.org/2000/svg">';
+    svg += '<rect x="0" y="0" width="760" height="245" fill="#ffffff"/>';
+    svg += '<text x="380" y="18" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#000000">PROPORSI KONTRIBUSI AKAR PENYEBAB TERBUKTI DOMINAN (TOTAL = 100%)</text>';
+
+    if (slices.length === 1) {
+        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + palette[0] + '" stroke="#ffffff" stroke-width="1.5"/>';
+        svg += '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">' + escapeHtml(slices[0].kode) + ' (100%)</text>';
+    } else {
+        var cumAngle = -Math.PI / 2;
+        for (var i = 0; i < slices.length; i++) {
+            var sl = slices[i];
+            var frac = Math.max(0.001, sl.pct / 100);
+            var angle = frac * Math.PI * 2;
+            var endAngle = cumAngle + angle;
+
+            var x1 = cx + r * Math.cos(cumAngle);
+            var y1 = cy + r * Math.sin(cumAngle);
+            var x2 = cx + r * Math.cos(endAngle);
+            var y2 = cy + r * Math.sin(endAngle);
+            var largeArc = angle > Math.PI ? 1 : 0;
+            var color = palette[i % palette.length];
+
+            var dPath = 'M ' + cx + ' ' + cy + ' L ' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+                ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' Z';
+            svg += '<path d="' + dPath + '" fill="' + color + '" stroke="#ffffff" stroke-width="1.6"/>';
+
+            if (sl.pct >= 7) {
+                var mid = cumAngle + angle / 2;
+                var lx = cx + (r * 0.62) * Math.cos(mid);
+                var ly = cy + (r * 0.62) * Math.sin(mid);
+                svg += '<text x="' + lx.toFixed(1) + '" y="' + (ly - 2).toFixed(1) + '" text-anchor="middle" font-size="9.2" font-weight="bold" fill="#ffffff">' + escapeHtml(sl.kode) + '</text>';
+                svg += '<text x="' + lx.toFixed(1) + '" y="' + (ly + 10).toFixed(1) + '" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#ffffff">' + formatNumberID(sl.pct) + '%</text>';
+            }
+            cumAngle = endAngle;
+        }
+    }
+
+    // Legenda Sisi Kanan
+    var legX = 278;
+    var legY = 44;
+    svg += '<text x="' + legX + '" y="36" font-size="9.8" font-weight="bold" fill="#000000">RINCIAN PROPORSI PENYEBAB DOMINAN:</text>';
+    var stepY = Math.min(34, Math.floor(178 / Math.max(1, slices.length)));
+    for (var j = 0; j < slices.length; j++) {
+        var sj = slices[j];
+        var col = palette[j % palette.length];
+        var rowY = legY + j * stepY;
+        svg += '<rect x="' + legX + '" y="' + (rowY + 2) + '" width="12" height="12" rx="2" fill="' + col + '" stroke="#000000" stroke-width="0.6"/>';
+        var headTxt = '[' + sj.kode + ' — ' + sj.kategori + '] ' + formatNumberID(sj.pct) + '%';
+        svg += '<text x="' + (legX + 18) + '" y="' + (rowY + 11.5) + '" font-size="9.2" font-weight="bold" fill="#000000">' + escapeHtml(headTxt) + '</text>';
+        var descLine = wrapSvgLines(sj.penyebab, 70, 1)[0];
+        svg += '<text x="' + (legX + 18) + '" y="' + (rowY + 23) + '" font-size="8.4" fill="#222222">' + escapeHtml(descLine) + '</text>';
+    }
+
+    svg += '</svg>';
+    return '<div class="tqm-chart-wrap">' + svg +
+        '<div class="tqm-chart-note"><strong>Catatan Pie Chart:</strong> Seluruh akar penyebab terbukti dominan yang masuk dalam rencana perbaikan dinormalisasi terhadap total 100% kontribusi guna memetakan bobot prioritas intervensi.</div>' +
+    '</div>';
+}
+
+// 3. BAR CHART KOMPARASI INITIAL GOAL (CAPAIAN SAAT INI VS RENCANA TARGET)
+function buildInitialGoalBarChartSvgHtml(ig) {
+    ig = ig || {};
+    var baseVal = parseFloat(ig.baselineNum) || 0;
+    var tgtVal = parseFloat(ig.targetNum) || 0;
+    var unit = ig.unit || '%';
+    var diff = tgtVal - baseVal;
+    var maxVal = Math.max(10, baseVal, tgtVal) * 1.18;
+    if (unit === '%' && maxVal > 100 && baseVal <= 100 && tgtVal <= 100) maxVal = 100;
+
+    var chartL = 85, chartR = 640, chartT = 46, chartB = 186;
+    var plotH = chartB - chartT;
+    function yPos(v) { return chartB - (Math.max(0, v) / maxVal) * plotH; }
+
+    var svg = '<svg class="tqm-chart-svg" viewBox="0 0 720 228" xmlns="http://www.w3.org/2000/svg">';
+    svg += '<rect x="0" y="0" width="720" height="228" fill="#ffffff"/>';
+    svg += '<text x="360" y="18" text-anchor="middle" font-size="11.2" font-weight="bold" fill="#000000">KOMPARASI INITIAL GOAL: CAPAIAN SAAT INI VS RENCANA TARGET</text>';
+    svg += '<text x="360" y="33" text-anchor="middle" font-size="9.2" fill="#333333">' + escapeHtml(ig.labelIndikator || 'Indikator Masalah Utama') + '</text>';
+
+    // Grid horizontal 5 garis
+    for (var g = 0; g <= 4; g++) {
+        var gv = (maxVal / 4) * g;
+        var gy = yPos(gv);
+        svg += '<line x1="' + chartL + '" y1="' + gy.toFixed(1) + '" x2="' + chartR + '" y2="' + gy.toFixed(1) + '" stroke="#d1d5db" stroke-width="0.8"/>';
+        svg += '<text x="' + (chartL - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="8.6" fill="#333333">' + formatNumberID(gv) + escapeHtml(unit) + '</text>';
+    }
+    svg += '<line x1="' + chartL + '" y1="' + chartT + '" x2="' + chartL + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.3"/>';
+    svg += '<line x1="' + chartL + '" y1="' + chartB + '" x2="' + chartR + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.3"/>';
+
+    var b1X = 185, b2X = 425, bW = 115;
+    var y1 = yPos(baseVal), y2 = yPos(tgtVal);
+
+    // Batang 1: Capaian Saat Ini
+    svg += '<rect x="' + b1X + '" y="' + y1.toFixed(1) + '" width="' + bW + '" height="' + Math.max(2, chartB - y1).toFixed(1) + '" fill="#94a3b8" stroke="#000000" stroke-width="1"/>';
+    svg += '<text x="' + (b1X + bW / 2) + '" y="' + (y1 - 6).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#000000">' + formatNumberID(baseVal) + escapeHtml(unit) + '</text>';
+    svg += '<text x="' + (b1X + bW / 2) + '" y="' + (chartB + 16) + '" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Capaian Saat Ini (Baseline)</text>';
+
+    // Batang 2: Rencana Target Initial Goal
+    svg += '<rect x="' + b2X + '" y="' + y2.toFixed(1) + '" width="' + bW + '" height="' + Math.max(2, chartB - y2).toFixed(1) + '" fill="#2563eb" stroke="#000000" stroke-width="1"/>';
+    svg += '<text x="' + (b2X + bW / 2) + '" y="' + (y2 - 6).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">' + formatNumberID(tgtVal) + escapeHtml(unit) + '</text>';
+    svg += '<text x="' + (b2X + bW / 2) + '" y="' + (chartB + 16) + '" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Rencana Target (Initial Goal)</text>';
+
+    // Panah & Label Delta Perubahan
+    var midX = (b1X + bW + b2X) / 2;
+    var midY = Math.min(y1, y2) + 28;
+    svg += '<line x1="' + (b1X + bW + 10) + '" y1="' + midY.toFixed(1) + '" x2="' + (b2X - 12) + '" y2="' + midY.toFixed(1) + '" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="4,2"/>';
+    svg += '<polygon points="' + (b2X - 14) + ',' + (midY - 4).toFixed(1) + ' ' + (b2X - 6) + ',' + midY.toFixed(1) + ' ' + (b2X - 14) + ',' + (midY + 4).toFixed(1) + '" fill="#0f766e"/>';
+    var diffLbl = (diff >= 0 ? '+' : '') + formatNumberID(diff) + unit;
+    svg += '<rect x="' + (midX - 42) + '" y="' + (midY - 22).toFixed(1) + '" width="84" height="17" rx="3" fill="#ecfdf5" stroke="#0f766e" stroke-width="0.9"/>';
+    svg += '<text x="' + midX + '" y="' + (midY - 10).toFixed(1) + '" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#065f46">Target: ' + escapeHtml(diffLbl) + '</text>';
+
+    svg += '</svg>';
+    return '<div class="tqm-chart-wrap">' + svg + '</div>';
+}
+
+// 4. RUN CHART / CONTROL CHART MONITORING (OPSIONAL)
+function buildMonitoringChartSvgHtml(mon) {
+    var pts = (mon && mon.chartPoints) ? mon.chartPoints : [];
+    if (pts.length === 0) return '';
+
+    var isControl = (mon.chartType !== 'run');
+    var unit = mon.chartUnit || '%';
+    var vals = pts.map(function (p) { return parseFloat(p.nilai) || 0; });
+    var tgts = pts.map(function (p) { return parseFloat(p.target) || 0; });
+
+    // Hitung CL (Mean / Median) & Batas Kendali UCL / LCL (Individuals X-mR Chart)
+    var sum = vals.reduce(function (a, b) { return a + b; }, 0);
+    var mean = sum / vals.length;
+    var sorted = vals.slice().sort(function (a, b) { return a - b; });
+    var median = sorted.length % 2 === 1
+        ? sorted[Math.floor(sorted.length / 2)]
+        : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+
+    var mrSum = 0;
+    for (var m = 1; m < vals.length; m++) mrSum += Math.abs(vals[m] - vals[m - 1]);
+    var mrBar = vals.length > 1 ? (mrSum / (vals.length - 1)) : 0;
+    var ucl = mean + 2.66 * mrBar;
+    var lcl = mean - 2.66 * mrBar;
+    if (unit === '%') {
+        ucl = Math.min(100, ucl);
+        lcl = Math.max(0, lcl);
+    }
+
+    var allNums = vals.concat(tgts);
+    if (isControl) allNums.push(ucl, lcl);
+    var minY = Math.min.apply(null, allNums);
+    var maxY = Math.max.apply(null, allNums);
+    var pad = Math.max(5, (maxY - minY) * 0.22);
+    var yLo = Math.max(0, Math.floor((minY - pad) / 5) * 5);
+    var yHi = Math.ceil((maxY + pad) / 5) * 5;
+    if (unit === '%' && maxY <= 100) yHi = Math.min(100, Math.max(yHi, 100));
+    if (yHi <= yLo) yHi = yLo + 10;
+
+    var chartL = 68, chartR = 735, chartT = 44, chartB = 198;
+    var plotW = chartR - chartL, plotH = chartB - chartT;
+    function yPos(v) { return chartB - ((v - yLo) / (yHi - yLo)) * plotH; }
+    function xPos(idx) { return pts.length === 1 ? (chartL + plotW / 2) : (chartL + (idx / (pts.length - 1)) * plotW); }
+
+    var svg = '<svg class="tqm-chart-svg" viewBox="0 0 820 245" xmlns="http://www.w3.org/2000/svg">';
+    svg += '<rect x="0" y="0" width="820" height="245" fill="#ffffff"/>';
+    svg += '<text x="410" y="18" text-anchor="middle" font-size="11.2" font-weight="bold" fill="#000000">' +
+        escapeHtml((mon.chartTitle || (isControl ? 'CONTROL CHART MONITORING IMPLEMENTASI' : 'RUN CHART MONITORING IMPLEMENTASI')).toUpperCase()) + '</text>';
+
+    // Grid Y
+    for (var g = 0; g <= 4; g++) {
+        var gv = yLo + ((yHi - yLo) / 4) * g;
+        var gy = yPos(gv);
+        svg += '<line x1="' + chartL + '" y1="' + gy.toFixed(1) + '" x2="' + chartR + '" y2="' + gy.toFixed(1) + '" stroke="#e5e7eb" stroke-width="0.8"/>';
+        svg += '<text x="' + (chartL - 6) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" font-size="8.4" fill="#333333">' + formatNumberID(gv) + escapeHtml(unit) + '</text>';
+    }
+    svg += '<line x1="' + chartL + '" y1="' + chartT + '" x2="' + chartL + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.2"/>';
+    svg += '<line x1="' + chartL + '" y1="' + chartB + '" x2="' + chartR + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.2"/>';
+
+    // Garis Target
+    var lastTgt = tgts[tgts.length - 1] || 0;
+    if (lastTgt > 0) {
+        var yTgt = yPos(lastTgt);
+        svg += '<line x1="' + chartL + '" y1="' + yTgt.toFixed(1) + '" x2="' + chartR + '" y2="' + yTgt.toFixed(1) + '" stroke="#059669" stroke-width="1.4" stroke-dasharray="6,3"/>';
+        svg += '<text x="' + (chartR + 5) + '" y="' + (yTgt + 3).toFixed(1) + '" font-size="8.2" font-weight="bold" fill="#065f46">Target: ' + formatNumberID(lastTgt) + '</text>';
+    }
+
+    // Garis CL / UCL / LCL atau Median
+    if (isControl) {
+        var yCl = yPos(mean), yUcl = yPos(ucl), yLcl = yPos(lcl);
+        svg += '<line x1="' + chartL + '" y1="' + yUcl.toFixed(1) + '" x2="' + chartR + '" y2="' + yUcl.toFixed(1) + '" stroke="#dc2626" stroke-width="1" stroke-dasharray="3,3"/>';
+        svg += '<text x="' + (chartR + 5) + '" y="' + (yUcl + 3).toFixed(1) + '" font-size="8" fill="#b91c1c">UCL: ' + formatNumberID(ucl) + '</text>';
+
+        svg += '<line x1="' + chartL + '" y1="' + yCl.toFixed(1) + '" x2="' + chartR + '" y2="' + yCl.toFixed(1) + '" stroke="#475569" stroke-width="1.1" stroke-dasharray="4,2"/>';
+        svg += '<text x="' + (chartR + 5) + '" y="' + (yCl + 3).toFixed(1) + '" font-size="8" fill="#334155">CL: ' + formatNumberID(mean) + '</text>';
+
+        svg += '<line x1="' + chartL + '" y1="' + yLcl.toFixed(1) + '" x2="' + chartR + '" y2="' + yLcl.toFixed(1) + '" stroke="#dc2626" stroke-width="1" stroke-dasharray="3,3"/>';
+        svg += '<text x="' + (chartR + 5) + '" y="' + (yLcl + 3).toFixed(1) + '" font-size="8" fill="#b91c1c">LCL: ' + formatNumberID(lcl) + '</text>';
+    } else {
+        var yMed = yPos(median);
+        svg += '<line x1="' + chartL + '" y1="' + yMed.toFixed(1) + '" x2="' + chartR + '" y2="' + yMed.toFixed(1) + '" stroke="#d97706" stroke-width="1.2" stroke-dasharray="4,2"/>';
+        svg += '<text x="' + (chartR + 5) + '" y="' + (yMed + 3).toFixed(1) + '" font-size="8.2" fill="#92400e">Median: ' + formatNumberID(median) + '</text>';
+    }
+
+    // Garis Tren Aktual & Titik Data
+    var polyPts = [];
+    for (var i = 0; i < pts.length; i++) {
+        polyPts.push(xPos(i).toFixed(1) + ',' + yPos(vals[i]).toFixed(1));
+    }
+    svg += '<polyline points="' + polyPts.join(' ') + '" fill="none" stroke="#2563eb" stroke-width="2.2"/>';
+
+    for (var j = 0; j < pts.length; j++) {
+        var px = xPos(j), py = yPos(vals[j]);
+        svg += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="4" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>';
+        svg += '<text x="' + px.toFixed(1) + '" y="' + (py - 8).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#000000">' + formatNumberID(vals[j]) + '</text>';
+        svg += '<text x="' + px.toFixed(1) + '" y="' + (chartB + 15) + '" text-anchor="middle" font-size="8.6" font-weight="bold" fill="#000000">' + escapeHtml(pts[j].label) + '</text>';
+    }
+
+    // Legenda bawah
+    svg += '<text x="410" y="233" text-anchor="middle" font-size="8.4" fill="#333333">' +
+        'Biru: Capaian Aktual  |  Hijau Putus: Target (' + formatNumberID(lastTgt) + escapeHtml(unit) + ')  |  ' +
+        (isControl ? ('CL (Rata-rata): ' + formatNumberID(mean) + '  |  UCL: ' + formatNumberID(ucl) + '  |  LCL: ' + formatNumberID(lcl)) : ('Median: ' + formatNumberID(median))) +
+    '</text>';
+    svg += '</svg>';
+
+    return '<div class="tqm-chart-wrap">' + svg + '</div>';
+}
+
+// 5. BAR CHART PARETO KOMPARASI INTERMEDIATE TARGET (SEBELUM VS SESUDAH PERBAIKAN)
+function buildParetoIntermediateSvgHtml(interRows) {
+    var list = (interRows || []).map(function (r) {
+        var seb = parseFloat(r.sebelum) || 0;
+        var tgt = parseFloat(r.target) || 0;
+        var ses = parseFloat(r.sesudah) || 0;
+        var gain = Math.max(0, ses - seb);
+        return {
+            kode: r.kodeAkar || '-',
+            nama: r.namaAkar || '-',
+            sebelum: seb, target: tgt, sesudah: ses,
+            satuan: r.satuan || '%',
+            gain: gain
+        };
+    });
+    if (list.length === 0) return '';
+
+    // Urutkan ala Pareto: dari peningkatan/perbaikan terbesar ke terkecil
+    list.sort(function (a, b) { return b.gain - a.gain; });
+
+    var totalGain = list.reduce(function (acc, x) { return acc + x.gain; }, 0);
+    var maxBar = Math.max(10, Math.max.apply(null, list.map(function (x) { return Math.max(x.sebelum, x.target, x.sesudah); })));
+    var unit0 = list[0].satuan || '%';
+    if (unit0 === '%' && maxBar <= 100) maxBar = 100;
+    else maxBar = maxBar * 1.15;
+
+    var chartL = 62, chartR = 740, chartT = 44, chartB = 192;
+    var plotW = chartR - chartL, plotH = chartB - chartT;
+    function yVal(v) { return chartB - (Math.max(0, v) / maxBar) * plotH; }
+    function yPct(p) { return chartB - (Math.min(100, Math.max(0, p)) / 100) * plotH; }
+
+    var svg = '<svg class="tqm-chart-svg" viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg">';
+    svg += '<rect x="0" y="0" width="820" height="250" fill="#ffffff"/>';
+    svg += '<text x="410" y="18" text-anchor="middle" font-size="11" font-weight="bold" fill="#000000">BAR CHART PARETO KOMPARASI INTERMEDIATE TARGET: SEBELUM VS SESUDAH PERBAIKAN</text>';
+    svg += '<text x="410" y="32" text-anchor="middle" font-size="8.6" fill="#333333">(Diurutkan dari Peningkatan Terbesar ke Terkecil + Kurva Kumulatif Kontribusi Perbaikan)</text>';
+
+    // Grid horizontal + sumbu Y kiri (Nilai) & sumbu Y kanan (Kumulatif %)
+    for (var g = 0; g <= 4; g++) {
+        var gv = (maxBar / 4) * g;
+        var gp = 25 * g;
+        var gy = yVal(gv);
+        svg += '<line x1="' + chartL + '" y1="' + gy.toFixed(1) + '" x2="' + chartR + '" y2="' + gy.toFixed(1) + '" stroke="#e5e7eb" stroke-width="0.8"/>';
+        svg += '<text x="' + (chartL - 6) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" font-size="8.2" fill="#333333">' + formatNumberID(gv) + escapeHtml(unit0) + '</text>';
+        svg += '<text x="' + (chartR + 6) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="start" font-size="8.2" fill="#b45309">' + gp + '%</text>';
+    }
+    svg += '<line x1="' + chartL + '" y1="' + chartT + '" x2="' + chartL + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.2"/>';
+    svg += '<line x1="' + chartR + '" y1="' + chartT + '" x2="' + chartR + '" y2="' + chartB + '" stroke="#b45309" stroke-width="1"/>';
+    svg += '<line x1="' + chartL + '" y1="' + chartB + '" x2="' + chartR + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.2"/>';
+
+    var slotW = plotW / list.length;
+    var barW = Math.min(36, Math.max(16, (slotW - 22) / 2));
+    var cumGain = 0;
+    var cumPts = [];
+
+    for (var i = 0; i < list.length; i++) {
+        var item = list[i];
+        var cx = chartL + slotW * i + slotW / 2;
+        var xSeb = cx - barW - 2;
+        var xSes = cx + 2;
+        var ySeb = yVal(item.sebelum);
+        var ySes = yVal(item.sesudah);
+
+        // Batang Sebelum (Abu)
+        svg += '<rect x="' + xSeb.toFixed(1) + '" y="' + ySeb.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(2, chartB - ySeb).toFixed(1) + '" fill="#94a3b8" stroke="#000000" stroke-width="0.8"/>';
+        svg += '<text x="' + (xSeb + barW / 2).toFixed(1) + '" y="' + (ySeb - 4).toFixed(1) + '" text-anchor="middle" font-size="7.8" fill="#333333">' + formatNumberID(item.sebelum) + '</text>';
+
+        // Batang Sesudah (Hijau/Biru)
+        svg += '<rect x="' + xSes.toFixed(1) + '" y="' + ySes.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(2, chartB - ySes).toFixed(1) + '" fill="#0f766e" stroke="#000000" stroke-width="0.8"/>';
+        svg += '<text x="' + (xSes + barW / 2).toFixed(1) + '" y="' + (ySes - 4).toFixed(1) + '" text-anchor="middle" font-size="8" font-weight="bold" fill="#065f46">' + formatNumberID(item.sesudah) + '</text>';
+
+        // Label Sumbu X
+        svg += '<text x="' + cx.toFixed(1) + '" y="' + (chartB + 13) + '" text-anchor="middle" font-size="8.6" font-weight="bold" fill="#000000">[' + escapeHtml(item.kode) + '] (+' + formatNumberID(item.gain) + ')</text>';
+        var shortNm = wrapSvgLines(item.nama, Math.max(14, Math.floor(slotW / 5.5)), 1)[0];
+        svg += '<text x="' + cx.toFixed(1) + '" y="' + (chartB + 25) + '" text-anchor="middle" font-size="7.6" fill="#333333">' + escapeHtml(shortNm) + '</text>';
+
+        cumGain += item.gain;
+        var pct = totalGain > 0 ? (cumGain / totalGain) * 100 : ((i + 1) / list.length) * 100;
+        cumPts.push({ x: cx, y: yPct(pct), pct: Math.round(pct) });
+    }
+
+    // Kurva Pareto Kumulatif (Oranye)
+    svg += '<polyline points="' + cumPts.map(function (c) { return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ') + '" fill="none" stroke="#d97706" stroke-width="2"/>';
+    for (var k = 0; k < cumPts.length; k++) {
+        svg += '<circle cx="' + cumPts[k].x.toFixed(1) + '" cy="' + cumPts[k].y.toFixed(1) + '" r="3.4" fill="#d97706" stroke="#ffffff" stroke-width="1"/>';
+        svg += '<text x="' + cumPts[k].x.toFixed(1) + '" y="' + (cumPts[k].y - 7).toFixed(1) + '" text-anchor="middle" font-size="7.8" font-weight="bold" fill="#92400e">' + cumPts[k].pct + '%</text>';
+    }
+
+    // Legenda
+    svg += '<rect x="165" y="232" width="10" height="9" fill="#94a3b8" stroke="#000000" stroke-width="0.6"/>';
+    svg += '<text x="179" y="240" font-size="8.4" fill="#000000">Sebelum Perbaikan</text>';
+    svg += '<rect x="305" y="232" width="10" height="9" fill="#0f766e" stroke="#000000" stroke-width="0.6"/>';
+    svg += '<text x="319" y="240" font-size="8.4" fill="#000000">Sesudah Perbaikan</text>';
+    svg += '<line x1="455" y1="236.5" x2="476" y2="236.5" stroke="#d97706" stroke-width="2"/>';
+    svg += '<text x="481" y="240" font-size="8.4" fill="#92400e">Kurva Pareto Kumulatif Peningkatan (%)</text>';
+
+    svg += '</svg>';
+    return '<div class="tqm-chart-wrap">' + svg + '</div>';
+}
+
+// 6. BAR CHART PARETO / KOMPARASI INITIAL GOAL (SEBELUM VS TARGET VS SESUDAH PERBAIKAN)
+function buildParetoInitialGoalSvgHtml(eg) {
+    eg = eg || {};
+    var seb = parseFloat(eg.sebelum) || 0;
+    var tgt = parseFloat(eg.target) || 0;
+    var ses = parseFloat(eg.sesudah) || 0;
+    var unit = eg.satuan || '%';
+    var diff = ses - seb;
+    var maxVal = Math.max(10, seb, tgt, ses) * 1.16;
+    if (unit === '%' && seb <= 100 && tgt <= 100 && ses <= 100) maxVal = 100;
+
+    var chartL = 80, chartR = 670, chartT = 46, chartB = 188;
+    var plotH = chartB - chartT;
+    function yPos(v) { return chartB - (Math.max(0, v) / maxVal) * plotH; }
+
+    var svg = '<svg class="tqm-chart-svg" viewBox="0 0 750 232" xmlns="http://www.w3.org/2000/svg">';
+    svg += '<rect x="0" y="0" width="750" height="232" fill="#ffffff"/>';
+    svg += '<text x="375" y="18" text-anchor="middle" font-size="11" font-weight="bold" fill="#000000">BAR CHART KOMPARASI INITIAL GOAL: SEBELUM VS TARGET VS SESUDAH PERBAIKAN</text>';
+    svg += '<text x="375" y="33" text-anchor="middle" font-size="8.9" fill="#333333">' + escapeHtml(eg.uraian || 'Indikator Utama') + '</text>';
+
+    for (var g = 0; g <= 4; g++) {
+        var gv = (maxVal / 4) * g;
+        var gy = yPos(gv);
+        svg += '<line x1="' + chartL + '" y1="' + gy.toFixed(1) + '" x2="' + chartR + '" y2="' + gy.toFixed(1) + '" stroke="#e5e7eb" stroke-width="0.8"/>';
+        svg += '<text x="' + (chartL - 6) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" font-size="8.4" fill="#333333">' + formatNumberID(gv) + escapeHtml(unit) + '</text>';
+    }
+    svg += '<line x1="' + chartL + '" y1="' + chartT + '" x2="' + chartL + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.2"/>';
+    svg += '<line x1="' + chartL + '" y1="' + chartB + '" x2="' + chartR + '" y2="' + chartB + '" stroke="#000000" stroke-width="1.2"/>';
+
+    var bars = [
+        { x: 140, val: seb, col: '#94a3b8', lbl: 'Sebelum Perbaikan' },
+        { x: 325, val: tgt, col: '#2563eb', lbl: 'Target Initial Goal' },
+        { x: 510, val: ses, col: (ses >= tgt ? '#059669' : '#dc2626'), lbl: 'Sesudah Perbaikan' }
+    ];
+    var bW = 105;
+
+    for (var i = 0; i < bars.length; i++) {
+        var b = bars[i];
+        var y = yPos(b.val);
+        svg += '<rect x="' + b.x + '" y="' + y.toFixed(1) + '" width="' + bW + '" height="' + Math.max(2, chartB - y).toFixed(1) + '" fill="' + b.col + '" stroke="#000000" stroke-width="1"/>';
+        svg += '<text x="' + (b.x + bW / 2) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle" font-size="10.2" font-weight="bold" fill="#000000">' + formatNumberID(b.val) + escapeHtml(unit) + '</text>';
+        svg += '<text x="' + (b.x + bW / 2) + '" y="' + (chartB + 16) + '" text-anchor="middle" font-size="9.2" font-weight="bold" fill="#000000">' + b.lbl + '</text>';
+    }
+
+    // Garis acuan target menembus ketiga batang
+    var yTgt = yPos(tgt);
+    svg += '<line x1="' + chartL + '" y1="' + yTgt.toFixed(1) + '" x2="' + chartR + '" y2="' + yTgt.toFixed(1) + '" stroke="#1d4ed8" stroke-width="1.2" stroke-dasharray="5,3"/>';
+
+    var statusText = 'Perubahan Capaian: ' + (diff >= 0 ? '+' : '') + formatNumberID(diff) + unit +
+        '  |  Status Initial Goal: ' + (ses >= tgt ? 'TERCAPAI / MELAMPAUI TARGET' : 'BELUM MENCAPAI TARGET');
+    svg += '<text x="375" y="222" text-anchor="middle" font-size="9" font-weight="bold" fill="' + (ses >= tgt ? '#065f46' : '#991b1b') + '">' + escapeHtml(statusText) + '</text>';
+
+    svg += '</svg>';
+    return '<div class="tqm-chart-wrap">' + svg + '</div>';
+}
+
 // ==========================================================================
-// RENDERER 1: DOKUMEN RUK LENGKAP BERBASIS TQM (TANPA NOMOR SURAT)
+// RENDERER DOKUMEN 1: ANALISIS MASALAH & IMPLEMENTASI PERBAIKAN TQM
+// (Menyatu: Tab 1 Bab I–IV + Tab 2 Bab V–VIII SDCA + 5 Persetujuan Manajemen)
+// ==========================================================================
+
+function renderTqmCombinedPreview(container, idData) {
+    var tqm = state.tqm;
+    var app = tqm.approvals || {};
+    var showImpl = (tqm.showImplSection !== false);
+    var pageCount = 0;
+    var frontEntries = [];
+    var romanCounter = 1;
+
+    var planCount = (tqm.plan5w2h || []).length;
+    var implTotalBiaya = 0;
+    ((tqm.implementasi && tqm.implementasi.rows) || []).forEach(function (r) { implTotalBiaya += (parseFloat(r.realisasiBiaya) || 0); });
+    var sdcaCount = ((tqm.standarBaru && tqm.standarBaru.rows) || []).length;
+    var evalBerhasil = (tqm.evaluasi && tqm.evaluasi.statusBerhasil !== false);
+
+    // 1. COVER RESMI
+    if (tqm.showCover) {
+        container.appendChild(buildCoverPage({
+            docKind: showImpl ? 'LAPORAN ANALISIS & IMPLEMENTASI PERBAIKAN TQM' : 'DOKUMEN ANALISIS MASALAH BERBASIS TQM',
+            judul: tqm.judul, subjudul: tqm.subjudul, penyusun: tqm.penyusun
+        }, idData));
+        pageCount++;
+    }
+
+    // 2. LEMBAR PENGESAHAN
+    if (tqm.showPengesahan) {
+        var pLbl = toSmallRoman(romanCounter++);
+        container.appendChild(buildPengesahanPage({
+            docKind: 'Analisis Masalah dan Implementasi Perbaikan Berbasis TQM (PDCA–SDCA)',
+            judul: tqm.judul, tanggal: tqm.tanggal,
+            showDinkes: !!tqm.showTtdDinkes,
+            totalInfo: planCount + ' Rencana 5W+2H | Realisasi Implementasi: ' + formatRupiah(implTotalBiaya) + (showImpl ? (' | ' + sdcaCount + ' Standar Baru SDCA') : ''),
+            statement: 'Dokumen Analisis Masalah dan Implementasi Perbaikan Berbasis Total Quality Management (TQM) ini telah disusun, dilaksanakan, dievaluasi, dan disahkan sebagai bagian dari pengendalian mutu berkelanjutan di lingkungan ' + idData.puskesmas + '.'
+        }, idData, pLbl));
+        frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'LEMBAR PENGESAHAN', pageText: pLbl });
+        pageCount++;
+    }
+
+    var tocStartRoman = romanCounter;
+    if (tqm.showDaftarIsi) {
+        frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'DAFTAR ISI', pageText: toSmallRoman(tocStartRoman) });
+    }
+
+    var blocks = [];
+    var oMas  = normalizeOrientation(tqm.orientasi.masalah);
+    var oUsg  = normalizeOrientation(tqm.orientasi.usg);
+    var oAkar = normalizeOrientation(tqm.orientasi.akar);
+    var oVer  = normalizeOrientation(tqm.orientasi.verifikasi);
+    var oSol  = normalizeOrientation(tqm.orientasi.solusi);
+    var o5w   = normalizeOrientation(tqm.orientasi.plan5w2h);
+    var oImpl = normalizeOrientation(tqm.orientasi.impl);
+    var oMon  = normalizeOrientation(tqm.orientasi.monev);
+    var oEval = normalizeOrientation(tqm.orientasi.eval);
+    var oSdca = normalizeOrientation(tqm.orientasi.sdca);
+
+    var usgMeta = getUsgRankedMeta(tqm.usg);
+    var topProblemText = usgMeta.topIdx >= 0 ? tqm.usg.rows[usgMeta.topIdx].masalah : (tqm.akar.head || 'Masalah Prioritas Utama');
+    var temaText = (tqm.perumusan.temaPerbaikan || '-').trim();
+
+    if (tqm.showKop) {
+        blocks.push({ anchorId: 'anchor-kop', orientation: 'portrait', keepWithNext: true, html: buildKopHtml(idData) });
+    }
+    if (tqm.showKop || !tqm.showCover) {
+        blocks.push({
+            anchorId: tqm.showKop ? '' : 'anchor-kop',
+            orientation: 'portrait', keepWithNext: true,
+            html: '<div class="ka-header-title-block">' +
+                '<div class="ka-header-kind">ANALISIS MASALAH &amp; IMPLEMENTASI PERBAIKAN BERBASIS TQM</div>' +
+                '<div class="ka-header-title">' + escapeHtml((tqm.judul || '').trim().toUpperCase()) + '</div>' +
+                (tqm.subjudul ? '<div class="ka-header-sub">' + escapeHtml(tqm.subjudul) + '</div>' : '') +
+            '</div>'
+        });
+        blocks.push({
+            orientation: 'portrait', keepWithNext: !!tqm.showRingkasan,
+            html: '<table class="ka-meta-strip"><tr>' +
+                '<td style="width:55%;"><strong>Unit / Klaster:</strong> ' + escapeHtml(idData.klasterUtama) + '</td>' +
+                '<td style="width:45%;"><strong>Tahun:</strong> ' + escapeHtml(idData.tahunAnggaran) + ' (Data Dasar ' + escapeHtml(idData.tahunData) + ')</td>' +
+            '</tr><tr>' +
+                '<td><strong>Tema Perbaikan:</strong> ' + escapeHtml(temaText) + '</td>' +
+                '<td><strong>Tanggal:</strong> ' + escapeHtml(formatTanggalIndo(tqm.tanggal)) + '</td>' +
+            '</tr></table>'
+        });
+    }
+
+    // RINGKASAN EKSEKUTIF SIKLUS PDCA -> SDCA
+    if (tqm.showRingkasan) {
+        var ig = tqm.initialGoal || {};
+        var eg = (tqm.evaluasi && tqm.evaluasi.initialGoal) || {};
+        var sumRows = [
+            { cells: [{ text: '1. Masalah Prioritas (#1)', className: 'ka-sum-aspect' }, { text: topProblemText }] },
+            { cells: [{ text: '2. Tema & Judul Perbaikan', className: 'ka-sum-aspect' }, { text: temaText + '\nJudul: ' + (tqm.perumusan.judulPerbaikan || '-') }] },
+            { cells: [{ text: '3. Akar Terbukti Dominan', className: 'ka-sum-aspect' }, { text: tqm.verifikasi.kesimpulan || '-' }] },
+            { cells: [{ text: '4. Initial Goal (SMART)', className: 'ka-sum-aspect' }, { text: (ig.smartNarasi || '-') + ' (' + formatNumberID(ig.baselineNum) + (ig.unit || '%') + ' → ' + formatNumberID(ig.targetNum) + (ig.unit || '%') + ')' }] }
+        ];
+        if (showImpl) {
+            sumRows.push({ cells: [{ text: '5. Hasil Evaluasi Akhir', className: 'ka-sum-aspect' }, { text: (evalBerhasil ? 'BERHASIL — ' : 'BELUM TERATASI — ') + 'Capaian: ' + formatNumberID(eg.sebelum) + (eg.satuan || '%') + ' → ' + formatNumberID(eg.sesudah) + (eg.satuan || '%') + ' (Target: ' + formatNumberID(eg.target) + (eg.satuan || '%') + '). Realisasi Biaya: ' + formatRupiah(implTotalBiaya) }] });
+            sumRows.push({ cells: [{ text: '6. Standar Baru (SDCA)', className: 'ka-sum-aspect' }, { text: evalBerhasil ? (sdcaCount + ' Dokumen Regulasi (SK/SOP Baru & Revisi SOP) telah ditetapkan untuk 100% rencana yang berhasil.') : 'Menunggu penyelesaian siklus perbaikan ulang sebelum penetapan SDCA.' }] });
+        }
+        blocks.push({ anchorId: 'tqm-ringkasan', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-exec-header">RINGKASAN EKSEKUTIF SIKLUS TQM (PDCA – SDCA)</div>' });
+        blocks.push({ isTable: true, orientation: 'portrait', tableClass: 'ka-summary-table', cols: ['Tahap Siklus TQM', 'Ringkasan Hasil Analisis & Keputusan'], rows: sumRows });
+    }
+
+    // BAB I. PENDAHULUAN
+    blocks.push({ anchorId: 'tqm-bab1', orientation: 'portrait', pageBreakBefore: !!tqm.showRingkasan, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB I<br>PENDAHULUAN</div>' });
+    var bab1Subs = [
+        { id: 'tqm-b1a', title: 'A. Latar Belakang', text: tqm.pendahuluan.latarBelakang },
+        { id: 'tqm-b1b', title: 'B. Tujuan Umum dan Tujuan Khusus', text: tqm.pendahuluan.tujuan },
+        { id: 'tqm-b1c', title: 'C. Visi, Misi, Tata Nilai dan Dasar Hukum', text: tqm.pendahuluan.visiRegulasi },
+        { id: 'tqm-b1d', title: 'D. Gambaran Umum Wilayah Kerja', text: tqm.pendahuluan.profilSingkat }
+    ];
+    for (var b1 = 0; b1 < bab1Subs.length; b1++) {
+        blocks.push({ anchorId: bab1Subs[b1].id, orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">' + bab1Subs[b1].title + '</div>' });
+        var pBlks = parseRichTextToBlocks(bab1Subs[b1].text, true, 'portrait');
+        for (var pb = 0; pb < pBlks.length; pb++) blocks.push(pBlks[pb]);
+    }
+
+    // BAB II. ANALISIS MASALAH DAN PENETAPAN PRIORITAS
+    blocks.push({ anchorId: 'tqm-bab2', orientation: oMas, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB II<br>ANALISIS MASALAH DAN PENETAPAN PRIORITAS</div>' });
+    blocks.push({ anchorId: 'tqm-b2a', orientation: oMas, keepWithNext: true, html: '<div class="ka-sub-header">A. Daftar Masalah Potensial Multi-Sumber</div>' });
+    blocks.push({
+        isTable: true, orientation: oMas, tableClass: 'dense-table',
+        tableTitle: 'Tabel 2.1 Daftar Masalah Potensial Tahun ' + idData.tahunData,
+        cols: ['No', 'Sumber Data / Masukan', 'Klaster / Unit', 'Uraian Masalah Potensial', 'Target', 'Capaian', 'Gap', 'Tindak Lanjut'],
+        rows: (tqm.potensial || []).map(function (p, idx) {
+            return {
+                anchorId: 'tqm-pot-' + idx,
+                cells: [
+                    { text: String(idx + 1), className: 'center-cell' }, { text: p.sumber || '-' }, { text: p.klaster || '-' },
+                    { text: p.uraian || '-' }, { text: p.target || '-', className: 'center-cell' }, { text: p.capaian || '-', className: 'center-cell' },
+                    { text: p.gap || '-', className: 'center-cell' }, { text: p.masukIdentifikasi ? 'Masuk Identifikasi' : 'Dipantau Rutin', className: 'center-cell' }
+                ]
+            };
+        })
+    });
+
+    blocks.push({ anchorId: 'tqm-b2b', orientation: oMas, keepWithNext: true, html: '<div class="ka-sub-header">B. Identifikasi Masalah (Kesenjangan Kinerja dan Dampak)</div>' });
+    blocks.push({
+        isTable: true, orientation: oMas, tableClass: 'dense-table',
+        tableTitle: 'Tabel 2.2 Matriks Identifikasi Masalah Terpilih Tahun ' + idData.tahunData,
+        cols: ['No', 'Sumber', 'Klaster / Unit', 'Pernyataan Masalah Teridentifikasi', 'Target', 'Capaian', 'Gap', 'Dampak Jika Tidak Ditangani'],
+        rows: (tqm.identifikasi || []).map(function (im, idx) {
+            return {
+                anchorId: 'tqm-ident-' + idx,
+                cells: [
+                    { text: String(idx + 1), className: 'center-cell' }, { text: im.sumber || '-' }, { text: im.klaster || '-' },
+                    { text: im.masalah || '-' }, { text: im.target || '-', className: 'center-cell' }, { text: im.capaian || '-', className: 'center-cell' },
+                    { text: im.gap || '-', className: 'center-cell' }, { text: im.dampak || '-' }
+                ]
+            };
+        })
+    });
+
+    var isUsgf = (tqm.usg.method === 'usgf');
+    blocks.push({ anchorId: 'tqm-b2c', orientation: oUsg, keepWithNext: true, html: '<div class="ka-sub-header">C. Penetapan Prioritas Masalah (Metode ' + (isUsgf ? 'USGF' : 'USG') + ' — ' + (tqm.usg.formula === 'mul' ? 'Perkalian' : 'Penjumlahan') + ')</div>' });
+    var usgCols = isUsgf
+        ? ['No', 'Klaster / Unit', 'Uraian Masalah', 'U', 'S', 'G', 'F', 'Skor', 'Rank', 'Justifikasi Skoring']
+        : ['No', 'Klaster / Unit', 'Uraian Masalah', 'U', 'S', 'G', 'Skor', 'Rank', 'Justifikasi Skoring'];
+    blocks.push({
+        isTable: true, orientation: oUsg, tableClass: 'dense-table',
+        tableTitle: 'Tabel 2.3 Matriks Penetapan Prioritas Masalah Metode ' + (isUsgf ? 'USGF' : 'USG'),
+        cols: usgCols,
+        rows: (tqm.usg.rows || []).map(function (r, idx) {
+            var rk = usgMeta.rankByIdx[idx];
+            var cells = [
+                { text: String(idx + 1), className: 'center-cell' }, { text: r.klaster || '-' }, { text: r.masalah || '-' },
+                { text: String(clampScore(r.u)), className: 'center-cell' }, { text: String(clampScore(r.s)), className: 'center-cell' },
+                { text: String(clampScore(r.g)), className: 'center-cell' }
+            ];
+            if (isUsgf) cells.push({ text: String(clampScore(r.f)), className: 'center-cell' });
+            cells.push({ text: String(usgMeta.scoreByIdx[idx]), className: 'center-cell' });
+            cells.push({ text: 'Rank #' + rk, className: 'center-cell' });
+            cells.push({ text: r.keterangan || '-' });
+            return { anchorId: 'tqm-usg-' + idx, rowClass: rk === 1 ? 'rank-1-row' : '', cells: cells };
+        })
+    });
+
+    // BAB III. PENETAPAN TEMA, ANALISIS AKAR PENYEBAB & VERIFIKASI (PIE CHART 100%)
+    blocks.push({ anchorId: 'tqm-bab3', orientation: 'portrait', pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB III<br>PENETAPAN TEMA, ANALISIS AKAR PENYEBAB DAN VERIFIKASI</div>' });
+    blocks.push({ anchorId: 'tqm-b3a', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">A. Perumusan Masalah Prioritas (#1), Tema dan Judul Perbaikan</div>' });
+    blocks.push({
+        orientation: 'portrait', keepWithNext: false,
+        html: '<div class="tqm-highlight-box">' +
+            '<div class="tqm-highlight-title">1. Rumusan Masalah Prioritas (4W + 1H)</div>' +
+            '<div class="tqm-highlight-body">' + escapeHtml(tqm.perumusan.rumusanMasalah || '-') + '</div>' +
+            '<div class="tqm-highlight-title" style="margin-top:2.5mm;">2. Penetapan Tema dan Judul Proyek Perbaikan</div>' +
+            '<div class="tqm-highlight-body"><strong>Tema Perbaikan:</strong> ' + escapeHtml(temaText) + '\n<strong>Judul Perbaikan:</strong> ' + escapeHtml(tqm.perumusan.judulPerbaikan || '-') + '</div>' +
+        '</div>'
+    });
+
+    // CHECKPOINT 1: LEMBAR PERSETUJUAN MANAJEMEN — TEMA PERBAIKAN
+    if (app.tema !== false) {
+        blocks.push({
+            anchorId: 'tqm-app-tema', orientation: 'portrait', keepWithNext: false,
+            html: buildMgmtApprovalBoxHtml(
+                'PENETAPAN TEMA PERBAIKAN',
+                'Berdasarkan hasil analisis identifikasi dan penetapan prioritas masalah (Peringkat #1 ' + (isUsgf ? 'USGF' : 'USG') + ': ' + topProblemText + '), manajemen telah menelaah dan menyetujui tema perbaikan yang akan ditindaklanjuti pada siklus TQM ini.',
+                'Kepala Puskesmas setuju Tema yang diambil adalah ' + temaText + '.',
+                idData, tqm.tanggal
+            )
+        });
+    }
+
+    // III.B Analisis Akar Penyebab (1 Metode + 5 Whys)
+    var akarMethod = tqm.akar.method || 'fishbone';
+    var akarMethodLabel = akarMethod === 'tree'
+        ? 'Pohon Masalah (Problem Tree) Menyatu 5 Whys'
+        : (akarMethod === 'rca' ? 'Root Cause Analysis (RCA) Menyatu 5 Whys' : 'Diagram Fishbone (Ishikawa 5M + 1E) Menyatu 5 Whys');
+
+    blocks.push({ anchorId: 'tqm-b3b', orientation: oAkar, keepWithNext: true, html: '<div class="ka-sub-header">B. Analisis Akar Penyebab Masalah (' + akarMethodLabel + ')</div>' });
+    blocks.push({ orientation: oAkar, keepWithNext: true, html: '<div class="doc-table-caption">Gambar 3.1 Visualisasi ' + akarMethodLabel + '</div>' });
+    blocks.push({
+        orientation: oAkar, keepWithNext: false,
+        html: akarMethod === 'fishbone' ? buildFishbone5WhySvgHtml(tqm.akar.head, tqm.akar.branches) : buildTreeOrRcaDiagramHtml(tqm.akar)
+    });
+
+    blocks.push({
+        isTable: true, orientation: oAkar, tableClass: 'dense-table',
+        tableTitle: 'Tabel 3.1 Matriks Pendalaman 5 Whys pada ' + akarMethodLabel,
+        cols: ['Kode', akarMethod === 'fishbone' ? 'Kategori 5M+1E' : 'Faktor / Cabang', 'Why 1 (Duri Besar)', 'Why 2', 'Why 3', 'Why 4', 'Why 5', 'Duri Terkecil (Diduga Dominan)'],
+        rows: (tqm.akar.branches || []).map(function (br, idx) {
+            var deep = getBranchDeepestWhy(br);
+            return {
+                anchorId: 'tqm-akar-' + idx,
+                cells: [
+                    { text: br.kode || ('A' + (idx + 1)), className: 'center-cell', style: 'font-weight:bold;' },
+                    { text: akarMethod === 'fishbone' ? (br.kategori || '-') : (br.faktor || br.kategori || '-') },
+                    { text: br.w1 || '-' }, { text: br.w2 || '-' }, { text: br.w3 || '-' }, { text: br.w4 || '-' }, { text: br.w5 || '-' },
+                    { text: '[W' + (deep.level || 1) + '] ' + (deep.text || '-'), style: 'font-weight:bold; background:#f3f4f6;' }
+                ]
+            };
+        })
+    });
+
+    // III.C Verifikasi Akar Dominan + PIE CHART PROPORSI 100% + CHECKPOINT 2
+    var vf = tqm.verifikasi;
+    var vfTitle = !vf.needTest
+        ? 'Penetapan Langsung Akar Penyebab Dominan & Proporsi Kontribusi'
+        : (vf.method === 'korelasi' ? 'Verifikasi Uji Korelasi Akar Penyebab Dominan & Proporsi Kontribusi' : 'Verifikasi Uji Fakta Lapangan Akar Penyebab Dominan & Proporsi Kontribusi');
+
+    blocks.push({ anchorId: 'tqm-b3c', orientation: oVer, keepWithNext: true, html: '<div class="ka-sub-header">C. ' + vfTitle + '</div>' });
+    var pd = getDominanProporsiData(vf.rows);
+    var pctById = {};
+    pd.slices.forEach(function (s) { pctById[s.id] = s.pct; });
+
+    if (vf.needTest) {
+        var isKor = (vf.method === 'korelasi');
+        blocks.push({
+            isTable: true, orientation: oVer, tableClass: 'dense-table',
+            tableTitle: 'Tabel 3.2 Ringkasan ' + (isKor ? 'Uji Korelasi' : 'Uji Fakta Lapangan') + ' & Proporsi Akar Penyebab Terbukti Dominan',
+            cols: ['Kode', 'Faktor', 'Penyebab Diduga Dominan (Duri Terkecil)', isKor ? 'Hasil Korelasi' : 'Hasil Cek Fakta', 'Fakta Lapangan / Besaran Gap', 'Status Penetapan', 'Proporsi (%)'],
+            rows: (vf.rows || []).map(function (r, idx) {
+                return {
+                    anchorId: 'tqm-verif-' + idx,
+                    rowClass: r.terbuktiDominan ? 'rank-1-row' : '',
+                    cells: [
+                        { text: r.kode || String(idx + 1), className: 'center-cell' }, { text: r.kategori || '-' },
+                        { text: r.penyebabDiduga || '-' }, { text: r.kesimpulan || '-', className: 'center-cell' },
+                        { text: r.faktaGap || '-' },
+                        { text: r.terbuktiDominan ? 'TERBUKTI DOMINAN' : 'Bukan Dominan', className: 'center-cell' },
+                        { text: r.terbuktiDominan ? (formatNumberID(pctById[r.id] || 0) + '%') : '-', className: 'center-cell' }
+                    ]
+                };
+            })
+        });
+    } else {
+        blocks.push({
+            isTable: true, orientation: oVer, tableClass: 'dense-table',
+            tableTitle: 'Tabel 3.2 Penetapan Akar Penyebab Dominan & Proporsi Kontribusi (Tanpa Uji Tambahan)',
+            cols: ['Kode', 'Faktor', 'Penyebab Diduga Dominan (Duri Terkecil)', 'Status Penetapan', 'Proporsi (%)'],
+            rows: (vf.rows || []).map(function (r, idx) {
+                return {
+                    anchorId: 'tqm-verif-' + idx,
+                    rowClass: r.terbuktiDominan ? 'rank-1-row' : '',
+                    cells: [
+                        { text: r.kode || String(idx + 1), className: 'center-cell' }, { text: r.kategori || '-' },
+                        { text: r.penyebabDiduga || '-' },
+                        { text: r.terbuktiDominan ? 'DITETAPKAN DOMINAN' : 'Tidak Dipilih', className: 'center-cell' },
+                        { text: r.terbuktiDominan ? (formatNumberID(pctById[r.id] || 0) + '%') : '-', className: 'center-cell' }
+                    ]
+                };
+            })
+        });
+    }
+
+    // PIE CHART SVG 100% AKAR PENYEBAB DOMINAN
+    blocks.push({ anchorId: 'tqm-pie-akar', orientation: oVer, keepWithNext: true, html: '<div class="doc-table-caption">Gambar 3.2 Pie Chart Proporsi Akar Penyebab Terbukti Dominan (Total = 100%)</div>' });
+    blocks.push({ orientation: oVer, keepWithNext: false, html: buildDominanPieChartSvgHtml(vf.rows) });
+
+    blocks.push({
+        orientation: oVer, keepWithNext: false,
+        html: '<div class="tqm-highlight-box"><div class="tqm-highlight-title">Kesimpulan Akar Penyebab Terbukti Dominan</div><div class="tqm-highlight-body">' + escapeHtml(vf.kesimpulan || '-') + '</div></div>'
+    });
+
+    // CHECKPOINT 2: LEMBAR PERSETUJUAN MANAJEMEN — AKAR PENYEBAB DOMINAN
+    if (app.akar !== false) {
+        var domCodes = pd.slices.map(function (s) { return s.kode + ' (' + formatNumberID(s.pct) + '%)'; }).join(', ') || '-';
+        blocks.push({
+            anchorId: 'tqm-app-akar', orientation: oVer, keepWithNext: false,
+            html: buildMgmtApprovalBoxHtml(
+                'PENETAPAN AKAR PENYEBAB TERBUKTI DOMINAN',
+                'Manajemen telah meninjau hasil penelusuran 5 Whys, verifikasi lapangan/korelasi, serta proporsi kontribusi (Pie Chart 100%) dan menyetujui penetapan akar penyebab dominan yang akan diintervensi.',
+                'Kepala Puskesmas menyetujui penetapan ' + pd.slices.length + ' Akar Penyebab Terbukti Dominan: ' + domCodes + ' sebagai fokus penyusunan solusi dan rencana perbaikan.',
+                idData, tqm.tanggal
+            )
+        });
+    }
+
+    // BAB IV. PEMILIHAN SOLUSI (CARL), PERENCANAAN 5W+2H & PENETAPAN INITIAL GOAL
+    blocks.push({ anchorId: 'tqm-bab4', orientation: oSol, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB IV<br>PEMILIHAN SOLUSI, PERENCANAAN 5W+2H DAN PENETAPAN INITIAL GOAL</div>' });
+
+    blocks.push({ anchorId: 'tqm-b4a', orientation: oSol, keepWithNext: true, html: '<div class="ka-sub-header">A. Evaluasi Alternatif Solusi (&ge;2 Pilihan/Akar Dominan — Matriks CARL)</div>' });
+    var carlMeta = getCarlRankedMeta(tqm.solusi);
+    blocks.push({
+        isTable: true, orientation: oSol, tableClass: 'dense-table',
+        tableTitle: 'Tabel 4.1 Matriks Seleksi Alternatif Solusi Metode CARL untuk Masing-Masing Akar Penyebab Dominan',
+        cols: ['No', 'Kode & Akar Terbukti Dominan', 'Alternatif Solusi', 'C', 'A', 'R', 'L', 'Skor', 'Rank', 'Keputusan', 'Alasan Penetapan'],
+        rows: (tqm.solusi || []).map(function (s, idx) {
+            return {
+                anchorId: 'tqm-sol-' + idx,
+                rowClass: s.terpilih ? 'rank-1-row' : '',
+                cells: [
+                    { text: String(idx + 1), className: 'center-cell' },
+                    { text: (s.kodeAkar ? '[' + s.kodeAkar + '] ' : '') + (s.akarRef || '-') },
+                    { text: s.alternatif || '-' },
+                    { text: String(clampScore(s.c)), className: 'center-cell' }, { text: String(clampScore(s.a)), className: 'center-cell' },
+                    { text: String(clampScore(s.r)), className: 'center-cell' }, { text: String(clampScore(s.l)), className: 'center-cell' },
+                    { text: String(carlMeta.scoreByIdx[idx]), className: 'center-cell' }, { text: '#' + carlMeta.rankByIdx[idx], className: 'center-cell' },
+                    { text: s.terpilih ? 'TERPILIH' : 'Pembanding', className: 'center-cell' }, { text: s.alasan || '-' }
+                ]
+            };
+        })
+    });
+
+    // IV.B Rencana Perbaikan 5W + 2H + Intermediate Target
+    blocks.push({ anchorId: 'tqm-b4b', orientation: o5w, keepWithNext: true, html: '<div class="ka-sub-header">B. Perencanaan Perbaikan 5W + 2H dan Penetapan Intermediate Target</div>' });
+    blocks.push({
+        isTable: true, orientation: o5w, tableClass: 'dense-table',
+        tableTitle: 'Tabel 4.2 Matriks Perencanaan Perbaikan 5W + 2H (What = Duri Terkecil, Why = Duri Terbesar, How Much + Intermediate Target)',
+        cols: ['No', 'Kode', 'What (Perbaikan Duri Terkecil)', 'Why (Duri Terbesar / Pangkal)', 'Who', 'When', 'Where', 'How (Metode)', 'How Much (Biaya & Intermediate Target)', 'Jalur'],
+        rows: (tqm.plan5w2h || []).map(function (p, idx) {
+            var hmText = 'Biaya: ' + (p.howMuch || formatRupiah(p.estimasiBiaya || 0)) +
+                '\nIntermediate Target: ' + (p.intermediateTarget || '-') +
+                ' (' + formatNumberID(p.interSebelum) + (p.interSatuan || '%') + ' → ' + formatNumberID(p.interTarget) + (p.interSatuan || '%') + ')';
+            return {
+                anchorId: 'tqm-5w2h-' + idx,
+                cells: [
+                    { text: String(idx + 1), className: 'center-cell' },
+                    { text: p.kodeAkar || '-', className: 'center-cell', style: 'font-weight:bold;' },
+                    { text: p.what || '-' },
+                    { text: p.why || '-' },
+                    { text: p.who || '-' },
+                    { text: p.when || '-' },
+                    { text: p.where || '-' },
+                    { text: p.how || '-' },
+                    { text: hmText },
+                    { text: p.jalurEksekusi || '-', className: 'center-cell' }
+                ]
+            };
+        })
+    });
+
+    // IV.C PENETAPAN INITIAL GOAL (DI BAWAH TABEL 5W+2H) + BAR CHART KOMPARASI + CHECKPOINT 3
+    var igObj = tqm.initialGoal || { smart: {} };
+    blocks.push({ anchorId: 'tqm-b4c', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">C. Penetapan Initial Goal (Prinsip SMART) dan Komparasi Target Capaian</div>' });
+    blocks.push({
+        isTable: true, orientation: 'portrait', tableClass: 'ka-summary-table',
+        tableTitle: 'Tabel 4.3 Penetapan Initial Goal Berdasarkan Prinsip SMART',
+        cols: ['Kriteria SMART', 'Uraian Target Initial Goal'],
+        rows: [
+            { cells: [{ text: 'S — Specific (Spesifik)', className: 'ka-sum-aspect' }, { text: (igObj.smart && igObj.smart.s) || '-' }] },
+            { cells: [{ text: 'M — Measurable (Terukur)', className: 'ka-sum-aspect' }, { text: (igObj.smart && igObj.smart.m) || '-' }] },
+            { cells: [{ text: 'A — Achievable (Dapat Dicapai)', className: 'ka-sum-aspect' }, { text: (igObj.smart && igObj.smart.a) || '-' }] },
+            { cells: [{ text: 'R — Relevant (Relevan)', className: 'ka-sum-aspect' }, { text: (igObj.smart && igObj.smart.r) || '-' }] },
+            { cells: [{ text: 'T — Time-bound (Batas Waktu)', className: 'ka-sum-aspect' }, { text: (igObj.smart && igObj.smart.t) || '-' }] },
+            { rowClass: 'rank-1-row', cells: [{ text: 'Initial Goal (Ringkas)', className: 'ka-sum-aspect' }, { text: igObj.smartNarasi || '-' }] }
+        ]
+    });
+
+    blocks.push({ orientation: 'portrait', keepWithNext: true, html: '<div class="doc-table-caption">Gambar 4.1 Bar Chart Komparasi Capaian Masalah Utama Saat Ini vs Rencana Target Initial Goal</div>' });
+    blocks.push({ orientation: 'portrait', keepWithNext: false, html: buildInitialGoalBarChartSvgHtml(igObj) });
+
+    // CHECKPOINT 3: LEMBAR PERSETUJUAN MANAJEMEN — PENYUSUNAN PERENCANAAN (5W+2H & INITIAL GOAL)
+    if (app.planning !== false) {
+        blocks.push({
+            anchorId: 'tqm-app-plan', orientation: 'portrait', keepWithNext: false,
+            html: buildMgmtApprovalBoxHtml(
+                'PENYUSUNAN PERENCANAAN PERBAIKAN (5W+2H & INITIAL GOAL)',
+                'Manajemen telah meninjau seluruh alternatif solusi terpilih (CARL), matriks rencana perbaikan 5W+2H beserta Intermediate Target masing-masing akar penyebab, serta penetapan Initial Goal (' + formatNumberID(igObj.baselineNum) + (igObj.unit || '%') + ' → ' + formatNumberID(igObj.targetNum) + (igObj.unit || '%') + ').',
+                'Kepala Puskesmas menyetujui Rencana Perbaikan 5W+2H dan Penetapan Initial Goal untuk segera diimplementasikan (dan diusulkan ke RUK untuk kegiatan beranggaran tahun berikutnya).',
+                idData, tqm.tanggal
+            )
+        });
+    }
+
+    // ======================================================================
+    // BAGIAN IMPLEMENTASI PERBAIKAN TQM (BAB V – VIII: DO, CHECK, EVAL, SDCA)
+    // ======================================================================
+    if (showImpl) {
+        // BAB V. TAHAP 1: IMPLEMENTASI PERBAIKAN (DO)
+        var imp = tqm.implementasi || { rows: [] };
+        blocks.push({ anchorId: 'impl-bab5', orientation: oImpl, pageBreakBefore: true, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB V<br>TAHAP 1: IMPLEMENTASI PERBAIKAN (DO)</div>' });
+        var impIntro = parseRichTextToBlocks(imp.ringkasan, true, oImpl);
+        for (var ii = 0; ii < impIntro.length; ii++) blocks.push(impIntro[ii]);
+
+        var impRows = (imp.rows || []).map(function (r, idx) {
+            return {
+                anchorId: 'impl-row-' + idx,
+                cells: [
+                    { text: String(idx + 1), className: 'center-cell' },
+                    { text: (r.kodeAkar ? '[' + r.kodeAkar + ']\n' : '') + (r.what || '-') },
+                    { text: r.why || '-' },
+                    { text: (r.when || '-') + '\nLokasi: ' + (r.where || '-') },
+                    { text: (r.who || '-') + '\nFrek: ' + (r.frekuensi || '-') },
+                    { text: r.how || '-' },
+                    { text: formatRupiah(r.realisasiBiaya || 0) + '\n(' + (r.sumberDana || '-') + ')', className: 'num-cell' },
+                    { text: (r.hasilPelaksanaan || '-') + '\nCapaian: ' + formatNumberID(r.capaianAngka) + (r.capaianSatuan || '%') + (r.capaianUraian ? ' (' + r.capaianUraian + ')' : '') }
+                ]
+            };
+        });
+        impRows.push({
+            rowClass: 'total-row',
+            cells: [
+                { text: 'TOTAL REALISASI BIAYA IMPLEMENTASI PERBAIKAN', colSpan: 6, style: 'text-align:right;' },
+                { text: formatRupiah(implTotalBiaya), className: 'num-cell' },
+                { text: 'Terbilang: ' + terbilangAngka(implTotalBiaya) + ' Rupiah' }
+            ]
+        });
+
+        blocks.push({
+            isTable: true, orientation: oImpl, tableClass: 'dense-table',
+            tableTitle: 'Tabel 5.1 Laporan Pelaksanaan Implementasi Perbaikan (What, Why, When, Where, Who, How, Frekuensi, Biaya & Capaian)',
+            cols: ['No', 'Kode & Apa yang Dilakukan (What)', 'Mengapa (Why)', 'Kapan & Dimana', 'Oleh Siapa & Berapa Kali', 'Bagaimana Dilakukan (How)', 'Realisasi Biaya', 'Hasil & Capaian Nyata'],
+            rows: impRows
+        });
+
+        // BAB VI. TAHAP 2: MONITORING IMPLEMENTASI (CHECKLIST + RUN/CONTROL CHART + RTL)
+        var mon = tqm.monitoring || { checklist: [], chartPoints: [] };
+        blocks.push({ anchorId: 'impl-bab6', orientation: oMon, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VI<br>TAHAP 2: MONITORING TERHADAP IMPLEMENTASI (CHECK)</div>' });
+        blocks.push({ anchorId: 'impl-b6a', orientation: oMon, keepWithNext: true, html: '<div class="ka-sub-header">A. Checklist dan Tabel Monitoring Ketepatan Pelaksanaan</div>' });
+
+        function fmtChk(ok, note) {
+            return (ok ? '[v] Tepat' : '[x] Tidak Tepat') + (note ? ('\n' + note) : '');
+        }
+        blocks.push({
+            isTable: true, orientation: oMon, tableClass: 'dense-table',
+            tableTitle: 'Tabel 6.1 Checklist Monitoring Implementasi (Ketepatan Waktu, Sasaran, Tempat, Metode & Hambatan)',
+            cols: ['No', 'Kode & Kegiatan Implementasi', 'Ketepatan Waktu', 'Ketepatan Sasaran', 'Ketepatan Tempat', 'Ketepatan Metode', 'Hambatan yang Ditemukan'],
+            rows: (mon.checklist || []).map(function (c, idx) {
+                return {
+                    anchorId: 'impl-chk-' + idx,
+                    cells: [
+                        { text: String(idx + 1), className: 'center-cell' },
+                        { text: (c.kodeAkar ? '[' + c.kodeAkar + '] ' : '') + (c.kegiatan || '-') },
+                        { text: fmtChk(c.tepatWaktu, c.ketWaktu), className: 'center-cell' },
+                        { text: fmtChk(c.tepatSasaran, c.ketSasaran), className: 'center-cell' },
+                        { text: fmtChk(c.tepatTempat, c.ketTempat), className: 'center-cell' },
+                        { text: fmtChk(c.tepatMetode, c.ketMetode), className: 'center-cell' },
+                        { text: c.hambatan || '-' }
+                    ]
+                };
+            })
+        });
+
+        if (mon.showChart !== false && mon.chartPoints && mon.chartPoints.length > 0) {
+            blocks.push({ anchorId: 'impl-monev-chart', orientation: oMon, keepWithNext: true, html: '<div class="ka-sub-header">B. Grafik Tren Monitoring (' + (mon.chartType === 'run' ? 'Run Chart' : 'Control Chart') + ')</div>' });
+            blocks.push({ orientation: oMon, keepWithNext: false, html: buildMonitoringChartSvgHtml(mon) });
+        }
+
+        blocks.push({
+            anchorId: 'impl-monev-rtl', orientation: oMon, keepWithNext: false,
+            html: '<div class="tqm-highlight-box">' +
+                '<div class="tqm-highlight-title">Kesimpulan Hasil Monitoring Implementasi</div>' +
+                '<div class="tqm-highlight-body">' + escapeHtml(mon.kesimpulan || '-') + '</div>' +
+                '<div class="tqm-highlight-title" style="margin-top:2.5mm;">Rencana Tindak Lanjut (RTL) Mengatasi Permasalahan Hasil Monitoring</div>' +
+                '<div class="tqm-highlight-body">' + escapeHtml(mon.rtl || '-') + '</div>' +
+            '</div>'
+        });
+
+        // BAB VII. TAHAP 3: EVALUASI KEGIATAN (PARETO INTERMEDIATE & INITIAL GOAL + DAMPAK)
+        var ev = tqm.evaluasi || { intermediate: [], initialGoal: {} };
+        var egObj = ev.initialGoal || {};
+        blocks.push({ anchorId: 'impl-bab7', orientation: oEval, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VII<br>TAHAP 3: EVALUASI KEGIATAN PERBAIKAN</div>' });
+
+        blocks.push({ anchorId: 'impl-b7a', orientation: oEval, keepWithNext: true, html: '<div class="ka-sub-header">A. Evaluasi Pencapaian Intermediate Target (Bar Chart Pareto Sebelum vs Sesudah)</div>' });
+        blocks.push({
+            isTable: true, orientation: oEval, tableClass: 'dense-table',
+            tableTitle: 'Tabel 7.1 Evaluasi Ketercapaian Intermediate Target pada Masing-Masing Akar Penyebab Dominan',
+            cols: ['No', 'Kode', 'Intermediate Target / Akar Penyebab', 'Sebelum', 'Target', 'Sesudah', 'Selisih (+/-)', 'Status', 'Keterangan Pencapaian'],
+            rows: (ev.intermediate || []).map(function (r, idx) {
+                var d = (parseFloat(r.sesudah) || 0) - (parseFloat(r.sebelum) || 0);
+                var sat = r.satuan || '%';
+                return {
+                    anchorId: 'impl-evi-' + idx,
+                    rowClass: r.tercapai ? '' : 'total-row',
+                    cells: [
+                        { text: String(idx + 1), className: 'center-cell' },
+                        { text: r.kodeAkar || '-', className: 'center-cell', style: 'font-weight:bold;' },
+                        { text: r.namaAkar || '-' },
+                        { text: formatNumberID(r.sebelum) + sat, className: 'center-cell' },
+                        { text: formatNumberID(r.target) + sat, className: 'center-cell' },
+                        { text: formatNumberID(r.sesudah) + sat, className: 'center-cell', style: 'font-weight:bold;' },
+                        { text: (d >= 0 ? '+' : '') + formatNumberID(d) + sat, className: 'center-cell' },
+                        { text: r.tercapai ? 'TERCAPAI' : 'BELUM TERCAPAI', className: 'center-cell' },
+                        { text: r.keterangan || '-' }
+                    ]
+                };
+            })
+        });
+        blocks.push({ anchorId: 'impl-pareto-inter', orientation: oEval, keepWithNext: true, html: '<div class="doc-table-caption">Gambar 7.1 Bar Chart Pareto Komparasi Intermediate Target (Sebelum vs Sesudah Perbaikan)</div>' });
+        blocks.push({ orientation: oEval, keepWithNext: false, html: buildParetoIntermediateSvgHtml(ev.intermediate) });
+
+        // VII.B Evaluasi Initial Goal + Bar Chart Komparasi
+        blocks.push({ anchorId: 'impl-eval-goal', orientation: oEval, keepWithNext: true, html: '<div class="ka-sub-header">B. Evaluasi Pencapaian Initial Goal (Komparasi Sebelum vs Target vs Sesudah)</div>' });
+        blocks.push({ orientation: oEval, keepWithNext: false, html: buildParetoInitialGoalSvgHtml(egObj) });
+
+        // VII.C Kesimpulan Evaluasi, Analisis Hambatan (bila belum teratasi) & Analisis Dampak Positif/Negatif
+        var hambKatText = (Array.isArray(ev.hambatanKategori) && ev.hambatanKategori.length > 0)
+            ? ev.hambatanKategori.join(', ')
+            : (evalBerhasil ? 'Tidak ada hambatan kritis yang menggagalkan target utama' : '-');
+
+        blocks.push({
+            anchorId: 'impl-eval-kesimpulan', orientation: oEval, keepWithNext: false,
+            html: '<div class="tqm-highlight-box">' +
+                '<div class="tqm-highlight-title">C. Kesimpulan Evaluasi &amp; Analisis Hambatan</div>' +
+                '<div class="tqm-highlight-body">' +
+                    '<strong>Status Akhir Perbaikan:</strong> ' + (evalBerhasil ? 'MASALAH TERATASI / BERHASIL (Dilanjutkan ke Tahap 4 Penetapan Standar Baru SDCA)' : 'BELUM TERATASI (Memerlukan Perubahan Rencana / Perpanjangan Waktu Perbaikan)') + '\n' +
+                    '<strong>Kesimpulan Evaluasi:</strong> ' + escapeHtml(ev.kesimpulan || '-') + '\n' +
+                    '<strong>Identifikasi Faktor Hambatan:</strong> ' + escapeHtml(hambKatText) +
+                    ((ev.hambatanDetail || '').trim() ? ('\n<strong>Uraian Hambatan:</strong> ' + escapeHtml(ev.hambatanDetail)) : '') +
+                    (!evalBerhasil && (ev.rencanaPerbaikanUlang || '').trim() ? ('\n<strong>Rencana Perubahan / Perpanjangan Waktu Perbaikan:</strong> ' + escapeHtml(ev.rencanaPerbaikanUlang)) : '') +
+                '</div>' +
+            '</div>'
+        });
+
+        blocks.push({
+            anchorId: 'impl-eval-dampak', isTable: true, orientation: oEval, tableClass: 'ka-summary-table',
+            tableTitle: 'Tabel 7.2 Analisis Dampak Positif (Peluang Pengembangan) dan Dampak Negatif (Eliminasi / Mitigasi)',
+            cols: ['Aspek Dampak', 'Uraian Dampak yang Teridentifikasi', 'Tindak Lanjut (Penekanan Peluang / Upaya Eliminasi & Mitigasi)'],
+            rows: [
+                { cells: [{ text: 'Dampak Positif', className: 'ka-sum-aspect' }, { text: ev.dampakPositif || '-' }, { text: ev.peluangPengembangan || '-' }] },
+                { cells: [{ text: 'Dampak Negatif / Risiko', className: 'ka-sum-aspect' }, { text: ev.dampakNegatif || '-' }, { text: ev.upayaMitigasi || '-' }] }
+            ]
+        });
+
+        // CHECKPOINT 4: LEMBAR PERSETUJUAN MANAJEMEN — EVALUASI KEGIATAN (WAJIB REDAKSI BAKU)
+        if (app.evaluasi !== false) {
+            var evalVerdict = evalBerhasil
+                ? ('Kepala Puskesmas setuju bahwa Perbaikan Terhadap ' + topProblemText + ' Dinyatakan Berhasil.')
+                : ('Kepala Puskesmas menyetujui dilakukannya perubahan rencana / perpanjangan waktu perbaikan terhadap ' + topProblemText + ' karena target belum sepenuhnya tercapai.');
+            blocks.push({
+                anchorId: 'impl-app-eval', orientation: oEval, keepWithNext: false,
+                html: buildMgmtApprovalBoxHtml(
+                    'EVALUASI HASIL PERBAIKAN KEGIATAN',
+                    'Berdasarkan perbandingan hasil Intermediate Target, capaian Initial Goal (' + formatNumberID(egObj.sebelum) + (egObj.satuan || '%') + ' → ' + formatNumberID(egObj.sesudah) + (egObj.satuan || '%') + '), serta kajian dampak positif dan mitigasi dampak negatif, manajemen menetapkan keputusan evaluasi sebagai berikut:',
+                    evalVerdict,
+                    idData, tqm.tanggal
+                )
+            });
+        }
+
+        // BAB VIII. TAHAP 4: PENETAPAN STANDAR BARU (PRINSIP SDCA)
+        var sdca = tqm.standarBaru || { pernyataan: '', rows: [] };
+        blocks.push({ anchorId: 'impl-bab8', orientation: oSdca, pageBreakBefore: !!tqm.babNewPage, keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">BAB VIII<br>TAHAP 4: PENETAPAN STANDAR BARU (SIKLUS SDCA)</div>' });
+
+        blocks.push({
+            orientation: oSdca, keepWithNext: true,
+            html: '<div class="sdca-statement-box">' +
+                '<div class="sdca-statement-head">PERNYATAAN PENETAPAN STANDAR BARU (STANDARDIZE – DO – CHECK – ACT)</div>' +
+                '<div class="tqm-highlight-body">' + escapeHtml(sdca.pernyataan || '-') + '</div>' +
+            '</div>'
+        });
+
+        blocks.push({
+            isTable: true, orientation: oSdca, tableClass: 'dense-table',
+            tableTitle: 'Tabel 8.1 Daftar Penetapan Standar Baru (SK / SOP Baru atau Perubahan SOP) untuk Seluruh Rencana yang Berhasil',
+            cols: ['No', 'Kode', 'Rencana Perbaikan yang Berhasil', 'Jenis Regulasi', 'Judul SK / SOP Baru atau Perubahan SOP', 'Ringkasan Ketentuan Standar Baru', 'PJ & Monev SDCA', 'Status'],
+            rows: (sdca.rows || []).map(function (r, idx) {
+                return {
+                    anchorId: 'impl-sdca-' + idx,
+                    cells: [
+                        { text: String(idx + 1), className: 'center-cell' },
+                        { text: r.kodeAkar || '-', className: 'center-cell', style: 'font-weight:bold;' },
+                        { text: r.rencanaBerhasil || '-' },
+                        { text: r.jenisDokumen || '-', className: 'center-cell' },
+                        { text: r.namaDokumen || '-', style: 'font-weight:bold;' },
+                        { text: r.ringkasanStandar || '-' },
+                        { text: (r.pj || '-') + '\n(' + (r.jadwalMonevSdca || '-') + ')' },
+                        { text: r.status || '-', className: 'center-cell' }
+                    ]
+                };
+            })
+        });
+
+        // CHECKPOINT 5: LEMBAR PERSETUJUAN MANAJEMEN — PENETAPAN STANDAR BARU (SDCA)
+        if (app.sdca !== false) {
+            blocks.push({
+                anchorId: 'impl-app-sdca', orientation: oSdca, keepWithNext: false,
+                html: buildMgmtApprovalBoxHtml(
+                    'PENETAPAN STANDAR BARU (SDCA)',
+                    'Seluruh ' + (sdca.rows || []).length + ' rencana perbaikan yang terbukti berhasil telah dituangkan ke dalam dokumen kebijakan/SK dan SOP baru maupun revisi SOP untuk diterapkan secara konsisten sebagai standar kerja baru.',
+                    'Kepala Puskesmas menyetujui dan menetapkan seluruh Standar Baru (SK dan SOP) hasil perbaikan TQM ini berlaku efektif pada seluruh unit layanan terkait di ' + idData.puskesmas + '.',
+                    idData, tqm.tanggal
+                )
+            });
+        }
+    }
+
+    // PENUTUP & TTD AKHIR DOKUMEN 1
+    var nextBabNum = showImpl ? 'BAB IX' : 'BAB V';
+    blocks.push({ anchorId: 'tqm-penutup', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sec-header is-bab-style">' + nextBabNum + '<br>PENUTUP</div>' });
+    var penBlks = parseRichTextToBlocks(tqm.penutup, true, 'portrait');
+    for (var pi = 0; pi < penBlks.length; pi++) blocks.push(penBlks[pi]);
+
+    if (tqm.showTtdAkhir) {
+        blocks.push({
+            anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
+            html: '<div class="ka-end-sig-wrap">' +
+                buildSignatureGridHtml(
+                    'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
+                    idData.pjJabatan, idData.pjNama, idData.pjNip,
+                    idData.kota, tqm.tanggal
+                ) +
+                (tqm.showTtdDinkes ? buildOptionalDinkesSigHtml(idData) : '') +
+            '</div>'
+        });
+    }
+
+    appendLampiransToBlocks(blocks, tqm.lampirans, 'tqm-lamp');
+
+    var judulFooter = escapeHtml('TQM ' + idData.tahunAnggaran + ' — ' + (tqm.judul || '').trim().toUpperCase());
+    var bodyRes = paginateFlowBlocks(container, blocks, function (idx, orient) {
+        if (tqm.showFooter) {
+            return createDocPageShell({
+                orientation: orient, isBookFooter: true,
+                footerHtml: '<span class="footer-doc-title">' + judulFooter + '</span>' +
+                    '<span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
+            });
+        }
+        return createDocPageShell({ orientation: orient });
+    });
+    pageCount += bodyRes.pages.length;
+
+    // DAFTAR ISI OTOMATIS DOKUMEN 1
+    if (tqm.showDaftarIsi) {
+        var toc = frontEntries.slice();
+        var am = bodyRes.anchorPageMap;
+        if (tqm.showRingkasan) toc.push({ rowClass: 'toc-row-bab', titleHtml: 'RINGKASAN EKSEKUTIF SIKLUS TQM (PDCA – SDCA)', pageText: String(am['tqm-ringkasan'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB I &nbsp; PENDAHULUAN', pageText: String(am['tqm-bab1'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Latar Belakang', pageText: String(am['tqm-b1a'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Tujuan Umum dan Tujuan Khusus', pageText: String(am['tqm-b1b'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Visi, Misi, Tata Nilai dan Dasar Hukum', pageText: String(am['tqm-b1c'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'D. Gambaran Umum Wilayah Kerja', pageText: String(am['tqm-b1d'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB II &nbsp; ANALISIS MASALAH DAN PENETAPAN PRIORITAS', pageText: String(am['tqm-bab2'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Daftar Masalah Potensial Multi-Sumber', pageText: String(am['tqm-b2a'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Identifikasi Masalah', pageText: String(am['tqm-b2b'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Penetapan Prioritas Masalah (' + (isUsgf ? 'USGF' : 'USG') + ')', pageText: String(am['tqm-b2c'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB III &nbsp; PENETAPAN TEMA, AKAR PENYEBAB DAN VERIFIKASI', pageText: String(am['tqm-bab3'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Perumusan Masalah, Tema &amp; Judul Perbaikan', pageText: String(am['tqm-b3a'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Analisis Akar Penyebab (' + akarMethodLabel + ')', pageText: String(am['tqm-b3b'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Verifikasi Akar Dominan &amp; Pie Chart Proporsi (100%)', pageText: String(am['tqm-b3c'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB IV &nbsp; PEMILIHAN SOLUSI, 5W+2H DAN INITIAL GOAL', pageText: String(am['tqm-bab4'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Evaluasi Alternatif Solusi (CARL)', pageText: String(am['tqm-b4a'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Perencanaan Perbaikan 5W+2H &amp; Intermediate Target', pageText: String(am['tqm-b4b'] || 1) });
+        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Penetapan Initial Goal (SMART) &amp; Grafik Komparasi', pageText: String(am['tqm-b4c'] || 1) });
+
+        if (showImpl) {
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB V &nbsp; TAHAP 1: IMPLEMENTASI PERBAIKAN (DO)', pageText: String(am['impl-bab5'] || 1) });
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VI &nbsp; TAHAP 2: MONITORING IMPLEMENTASI (CHECK)', pageText: String(am['impl-bab6'] || 1) });
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VII &nbsp; TAHAP 3: EVALUASI KEGIATAN &amp; PARETO', pageText: String(am['impl-bab7'] || 1) });
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB VIII &nbsp; TAHAP 4: PENETAPAN STANDAR BARU (SDCA)', pageText: String(am['impl-bab8'] || 1) });
+        }
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: nextBabNum + ' &nbsp; PENUTUP', pageText: String(am['tqm-penutup'] || 1) });
+
+        var lamps = tqm.lampirans || [];
+        for (var li = 0; li < lamps.length; li++) {
+            var lbl = lamps.length === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(li));
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: lbl + (lamps[li].judul ? ' &nbsp; ' + escapeHtml(lamps[li].judul.toUpperCase()) : ''), pageText: String(am['tqm-lamp-' + li] || 1) });
+        }
+        pageCount += insertPaginatedTOCPages(container, bodyRes.pages[0] || null, toc, tocStartRoman);
+    }
+
+    return pageCount;
+}
+
+// ==========================================================================
+// RENDERER DOKUMEN 2: RENCANA USULAN KEGIATAN — RUK (MANDIRI)
 // ==========================================================================
 
 function renderRukPreview(container, idData) {
     var ruk = state.ruk;
+    var orient = normalizeOrientation(ruk.orientasi || 'landscape');
     var pageCount = 0;
     var frontEntries = [];
     var romanCounter = 1;
 
     var rukRows = ruk.matriks || [];
-    var totalUsulan = 0, totalFinal = 0, cntFinal = 0, cntNonBudget = 0, cntInteg = 0;
+    var totalUsulan = 0, totalFinal = 0, cntFinal = 0;
     for (var i = 0; i < rukRows.length; i++) {
         var amt = computeRowAmount(rukRows[i]);
         totalUsulan += amt;
@@ -789,8 +1873,6 @@ function renderRukPreview(container, idData) {
             cntFinal++;
             totalFinal += amt;
         }
-        if (rukRows[i].kategoriAnggaran === 'Non-Anggaran') cntNonBudget++;
-        if (rukRows[i].kategoriAnggaran === 'Terintegrasi') cntInteg++;
     }
 
     if (ruk.showCover) {
@@ -804,11 +1886,10 @@ function renderRukPreview(container, idData) {
     if (ruk.showPengesahan) {
         var pLbl = toSmallRoman(romanCounter++);
         container.appendChild(buildPengesahanPage({
-            docKind: 'Rencana Usulan Kegiatan (RUK) Berbasis TQM',
-            judul: ruk.judul, tanggal: ruk.tanggal,
-            showDinkes: !!ruk.showTtdDinkes,
+            docKind: 'Rencana Usulan Kegiatan (RUK)',
+            judul: ruk.judul, tanggal: ruk.tanggal, showDinkes: !!ruk.showTtdDinkes,
             totalInfo: formatRupiah(totalUsulan) + ' (Disetujui Final: ' + formatRupiah(totalFinal) + ' | ' + cntFinal + ' dari ' + rukRows.length + ' Kegiatan)',
-            statement: 'Dokumen Rencana Usulan Kegiatan (RUK) Tahun Anggaran ' + idData.tahunAnggaran + ' ini disusun melalui tahapan siklus Total Quality Management (TQM) secara objektif dan disahkan sebagai dasar penyusunan RPK Tahunan, RPK Bulanan, dan pengendalian Perubahan RPK Bulanan di lingkungan ' + idData.puskesmas + '.'
+            statement: 'Dokumen Rencana Usulan Kegiatan (RUK) Tahun Anggaran ' + idData.tahunAnggaran + ' ini disusun sebagai tindak lanjut hasil Analisis TQM dan kebutuhan operasional program serta disahkan sebagai dasar penyusunan RPK Tahunan di lingkungan ' + idData.puskesmas + '.'
         }, idData, pLbl));
         frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'LEMBAR PENGESAHAN', pageText: pLbl });
         pageCount++;
@@ -820,367 +1901,24 @@ function renderRukPreview(container, idData) {
     }
 
     var blocks = [];
-    var oMas  = normalizeOrientation(ruk.orientasi.masalah);
-    var oUsg  = normalizeOrientation(ruk.orientasi.usg);
-    var oAkar = normalizeOrientation(ruk.orientasi.akar);
-    var oVer  = normalizeOrientation(ruk.orientasi.verifikasi);
-    var oSol  = normalizeOrientation(ruk.orientasi.solusi);
-    var o4w   = normalizeOrientation(ruk.orientasi.plan4w2h);
-    var oMat  = normalizeOrientation(ruk.orientasi.matriks);
-
-    if (ruk.showKop) {
-        blocks.push({ anchorId: 'anchor-kop', orientation: 'portrait', keepWithNext: true, html: buildKopHtml(idData) });
-    }
+    if (ruk.showKop) blocks.push({ anchorId: 'anchor-kop', orientation: 'portrait', keepWithNext: true, html: buildKopHtml(idData) });
     if (ruk.showKop || !ruk.showCover) {
         blocks.push({
             anchorId: ruk.showKop ? '' : 'anchor-kop',
             orientation: 'portrait', keepWithNext: true,
             html: '<div class="ka-header-title-block">' +
-                '<div class="ka-header-kind">RENCANA USULAN KEGIATAN (RUK) BERBASIS TQM</div>' +
+                '<div class="ka-header-kind">RENCANA USULAN KEGIATAN (RUK)</div>' +
                 '<div class="ka-header-title">' + escapeHtml((ruk.judul || '').trim().toUpperCase()) + '</div>' +
                 (ruk.subjudul ? '<div class="ka-header-sub">' + escapeHtml(ruk.subjudul) + '</div>' : '') +
             '</div>'
         });
-        blocks.push({
-            orientation: 'portrait', keepWithNext: !!ruk.showRingkasan,
-            html: '<table class="ka-meta-strip"><tr>' +
-                '<td style="width:55%;"><strong>Unit / Klaster:</strong> ' + escapeHtml(idData.klasterUtama) + '</td>' +
-                '<td style="width:45%;"><strong>Tahun Perencanaan:</strong> ' + escapeHtml(idData.tahunAnggaran) + ' (Data ' + escapeHtml(idData.tahunData) + ')</td>' +
-            '</tr><tr>' +
-                '<td><strong>Usulan / Final ke RPK:</strong> ' + formatRupiah(totalUsulan) + ' / ' + formatRupiah(totalFinal) + '</td>' +
-                '<td><strong>Tanggal Penetapan:</strong> ' + escapeHtml(formatTanggalIndo(ruk.tanggal)) + '</td>' +
-            '</tr></table>'
-        });
     }
 
-    if (ruk.showRingkasan) {
-        var usgMetaTop = getUsgRankedMeta(ruk.usg);
-        var topProblemText = usgMetaTop.topIdx >= 0 ? ruk.usg.rows[usgMetaTop.topIdx].masalah : '-';
-        var chosenSols = (ruk.solusi || []).filter(function (s) { return s.terpilih; }).map(function (s, idx) {
-            return (idx + 1) + '. [' + (s.kodeAkar || '-') + '] ' + s.alternatif;
-        }).join('\n') || '-';
+    blocks.push({ anchorId: 'ruk-intro', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sec-header">A. PENGANTAR DAN DASAR PENYUSUNAN RUK</div>' });
+    var introBlks = parseRichTextToBlocks(ruk.pengantar, true, 'portrait');
+    for (var ii = 0; ii < introBlks.length; ii++) blocks.push(introBlks[ii]);
 
-        blocks.push({
-            anchorId: 'ruk-ringkasan', orientation: 'portrait', keepWithNext: true,
-            html: '<div class="ka-exec-header">RINGKASAN EKSEKUTIF PERENCANAAN RUK BERBASIS TQM</div>'
-        });
-        blocks.push({
-            isTable: true, orientation: 'portrait', tableClass: 'ka-summary-table',
-            cols: ['Tahap Siklus TQM', 'Ringkasan Hasil Analisis & Keputusan Perencanaan'],
-            rows: [
-                { cells: [{ text: '1. Masalah Prioritas (#1 ' + (ruk.usg.method === 'usgf' ? 'USGF' : 'USG') + ')', className: 'ka-sum-aspect' }, { text: topProblemText }] },
-                { cells: [{ text: '2. Tema & Judul Perbaikan', className: 'ka-sum-aspect' }, { text: (ruk.perumusan.temaPerbaikan || '-') + '\nJudul: ' + (ruk.perumusan.judulPerbaikan || '-') }] },
-                { cells: [{ text: '3. Target Initial Goal (SMART)', className: 'ka-sum-aspect' }, { text: ruk.perumusan.smartNarasi || '-' }] },
-                { cells: [{ text: '4. Akar Terbukti Dominan', className: 'ka-sum-aspect' }, { text: ruk.verifikasi.kesimpulan || '-' }] },
-                { cells: [{ text: '5. Solusi Terpilih (CARL)', className: 'ka-sum-aspect' }, { text: chosenSols }] },
-                { cells: [{ text: '6. Rekapitulasi Usulan RUK', className: 'ka-sum-aspect' }, { text: rukRows.length + ' Usulan Kegiatan (' + cntFinal + ' Disetujui Final ke RPK Tahunan; termasuk ' + cntNonBudget + ' Non-Anggaran & ' + cntInteg + ' Terintegrasi).\nTotal Usulan: ' + formatRupiah(totalUsulan) + ' | Pagu Final: ' + formatRupiah(totalFinal) + '.' }] }
-            ]
-        });
-    }
-
-    // BAB I. PENDAHULUAN
-    blocks.push({
-        anchorId: 'ruk-bab1', orientation: 'portrait', pageBreakBefore: !!ruk.showRingkasan, keepWithNext: true,
-        html: '<div class="ka-sec-header is-bab-style">BAB I<br>PENDAHULUAN</div>'
-    });
-    var bab1Subs = [
-        { id: 'ruk-b1a', title: 'A. Latar Belakang', text: ruk.pendahuluan.latarBelakang },
-        { id: 'ruk-b1b', title: 'B. Tujuan Umum dan Tujuan Khusus', text: ruk.pendahuluan.tujuan },
-        { id: 'ruk-b1c', title: 'C. Visi, Misi, Tata Nilai dan Dasar Hukum', text: ruk.pendahuluan.visiRegulasi },
-        { id: 'ruk-b1d', title: 'D. Gambaran Umum Wilayah Kerja', text: ruk.pendahuluan.profilSingkat }
-    ];
-    for (var b1 = 0; b1 < bab1Subs.length; b1++) {
-        blocks.push({ anchorId: bab1Subs[b1].id, orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">' + bab1Subs[b1].title + '</div>' });
-        var pBlks = parseRichTextToBlocks(bab1Subs[b1].text, true, 'portrait');
-        for (var pb = 0; pb < pBlks.length; pb++) blocks.push(pBlks[pb]);
-    }
-
-    // BAB II. ANALISIS MASALAH & PENETAPAN PRIORITAS
-    blocks.push({
-        anchorId: 'ruk-bab2', orientation: oMas, pageBreakBefore: !!ruk.babNewPage, keepWithNext: true,
-        html: '<div class="ka-sec-header is-bab-style">BAB II<br>ANALISIS MASALAH DAN PENETAPAN PRIORITAS</div>'
-    });
-
-    blocks.push({ anchorId: 'ruk-b2a', orientation: oMas, keepWithNext: true, html: '<div class="ka-sub-header">A. Daftar Masalah Potensial Multi-Sumber</div>' });
-    var potRows = (ruk.potensial || []).map(function (p, idx) {
-        return {
-            anchorId: 'ruk-pot-' + idx,
-            cells: [
-                { text: String(idx + 1), className: 'center-cell' },
-                { text: p.sumber || '-' },
-                { text: p.klaster || '-' },
-                { text: p.uraian || '-' },
-                { text: p.target || '-', className: 'center-cell' },
-                { text: p.capaian || '-', className: 'center-cell' },
-                { text: p.gap || '-', className: 'center-cell' },
-                { text: p.masukIdentifikasi ? 'Masuk Identifikasi' : 'Dipantau Rutin', className: 'center-cell' }
-            ]
-        };
-    });
-    blocks.push({
-        isTable: true, orientation: oMas, tableClass: 'dense-table',
-        tableTitle: 'Tabel 2.1 Daftar Masalah Potensial Berdasarkan Capaian Kinerja dan Masukan Tahun ' + idData.tahunData,
-        cols: ['No', 'Sumber Data / Masukan', 'Klaster / Unit', 'Uraian Masalah Potensial', 'Target', 'Capaian', 'Gap', 'Tindak Lanjut'],
-        rows: potRows
-    });
-
-    blocks.push({ anchorId: 'ruk-b2b', orientation: oMas, keepWithNext: true, html: '<div class="ka-sub-header">B. Identifikasi Masalah (Kesenjangan Kinerja dan Dampak)</div>' });
-    var idRows = (ruk.identifikasi || []).map(function (im, idx) {
-        return {
-            anchorId: 'ruk-ident-' + idx,
-            cells: [
-                { text: String(idx + 1), className: 'center-cell' },
-                { text: im.sumber || '-' },
-                { text: im.klaster || '-' },
-                { text: im.masalah || '-' },
-                { text: im.target || '-', className: 'center-cell' },
-                { text: im.capaian || '-', className: 'center-cell' },
-                { text: im.gap || '-', className: 'center-cell' },
-                { text: im.dampak || '-' }
-            ]
-        };
-    });
-    blocks.push({
-        isTable: true, orientation: oMas, tableClass: 'dense-table',
-        tableTitle: 'Tabel 2.2 Matriks Identifikasi Masalah Terpilih Tahun ' + idData.tahunData,
-        cols: ['No', 'Sumber', 'Klaster / Unit', 'Pernyataan Masalah Teridentifikasi', 'Target', 'Capaian', 'Gap', 'Dampak Jika Tidak Ditangani'],
-        rows: idRows
-    });
-
-    var isUsgf = (ruk.usg.method === 'usgf');
-    var usgMeta = getUsgRankedMeta(ruk.usg);
-    blocks.push({
-        anchorId: 'ruk-b2c', orientation: oUsg, keepWithNext: true,
-        html: '<div class="ka-sub-header">C. Penetapan Prioritas Masalah (Metode ' + (isUsgf ? 'USGF' : 'USG') + ' — Skala 1–5, ' + (ruk.usg.formula === 'mul' ? 'Perkalian' : 'Penjumlahan') + ')</div>'
-    });
-    var usgCols = isUsgf
-        ? ['No', 'Klaster / Unit', 'Uraian Masalah', 'U', 'S', 'G', 'F', 'Skor', 'Rank', 'Justifikasi Skoring']
-        : ['No', 'Klaster / Unit', 'Uraian Masalah', 'U', 'S', 'G', 'Skor', 'Rank', 'Justifikasi Skoring'];
-    var usgTableRows = (ruk.usg.rows || []).map(function (r, idx) {
-        var rk = usgMeta.rankByIdx[idx];
-        var sc = usgMeta.scoreByIdx[idx];
-        var cells = [
-            { text: String(idx + 1), className: 'center-cell' },
-            { text: r.klaster || '-' },
-            { text: r.masalah || '-' },
-            { text: String(clampScore(r.u)), className: 'center-cell' },
-            { text: String(clampScore(r.s)), className: 'center-cell' },
-            { text: String(clampScore(r.g)), className: 'center-cell' }
-        ];
-        if (isUsgf) cells.push({ text: String(clampScore(r.f)), className: 'center-cell' });
-        cells.push({ text: String(sc), className: 'center-cell' });
-        cells.push({ text: 'Rank #' + rk, className: 'center-cell' });
-        cells.push({ text: r.keterangan || '-' });
-        return { anchorId: 'ruk-usg-' + idx, rowClass: rk === 1 ? 'rank-1-row' : '', cells: cells };
-    });
-    blocks.push({
-        isTable: true, orientation: oUsg, tableClass: 'dense-table',
-        tableTitle: 'Tabel 2.3 Matriks Penetapan Prioritas Masalah Metode ' + (isUsgf ? 'USGF' : 'USG') + ' (Peringkat #1 Ditetapkan Sebagai Masalah Prioritas)',
-        cols: usgCols, rows: usgTableRows
-    });
-
-    // BAB III. PERUMUSAN MASALAH, SMART GOAL, AKAR PENYEBAB & VERIFIKASI
-    blocks.push({
-        anchorId: 'ruk-bab3', orientation: 'portrait', pageBreakBefore: !!ruk.babNewPage, keepWithNext: true,
-        html: '<div class="ka-sec-header is-bab-style">BAB III<br>PERUMUSAN MASALAH, TARGET SMART DAN ANALISIS AKAR PENYEBAB</div>'
-    });
-
-    blocks.push({ anchorId: 'ruk-b3a', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">A. Perumusan Masalah Prioritas (#1), Tema dan Judul Perbaikan</div>' });
-    blocks.push({
-        orientation: 'portrait', keepWithNext: false,
-        html: '<div class="tqm-highlight-box">' +
-            '<div class="tqm-highlight-title">1. Rumusan Masalah Prioritas (4W + 1H)</div>' +
-            '<div class="tqm-highlight-body">' + escapeHtml(ruk.perumusan.rumusanMasalah || '-') + '</div>' +
-            '<div class="tqm-highlight-title" style="margin-top:2.5mm;">2. Topik / Tema dan Judul Proyek Perbaikan</div>' +
-            '<div class="tqm-highlight-body"><strong>Tema Perbaikan:</strong> ' + escapeHtml(ruk.perumusan.temaPerbaikan || '-') + '\n<strong>Judul Perbaikan:</strong> ' + escapeHtml(ruk.perumusan.judulPerbaikan || '-') + '</div>' +
-        '</div>'
-    });
-
-    blocks.push({ anchorId: 'ruk-b3b', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">B. Penetapan Target Initial Goal (Prinsip SMART)</div>' });
-    blocks.push({
-        isTable: true, orientation: 'portrait', tableClass: 'ka-summary-table',
-        tableTitle: 'Tabel 3.1 Penjabaran Target Initial Goal Berdasarkan Prinsip SMART',
-        cols: ['Kriteria SMART', 'Uraian Target Perbaikan Terukur'],
-        rows: [
-            { cells: [{ text: 'S — Specific (Spesifik)', className: 'ka-sum-aspect' }, { text: ruk.perumusan.smart.s || '-' }] },
-            { cells: [{ text: 'M — Measurable (Terukur)', className: 'ka-sum-aspect' }, { text: ruk.perumusan.smart.m || '-' }] },
-            { cells: [{ text: 'A — Achievable (Dapat Dicapai)', className: 'ka-sum-aspect' }, { text: ruk.perumusan.smart.a || '-' }] },
-            { cells: [{ text: 'R — Relevant (Relevan)', className: 'ka-sum-aspect' }, { text: ruk.perumusan.smart.r || '-' }] },
-            { cells: [{ text: 'T — Time-bound (Batas Waktu)', className: 'ka-sum-aspect' }, { text: ruk.perumusan.smart.t || '-' }] },
-            { rowClass: 'rank-1-row', cells: [{ text: 'Initial Goal (Ringkas)', className: 'ka-sum-aspect' }, { text: ruk.perumusan.smartNarasi || '-' }] }
-        ]
-    });
-
-    var akarMethod = ruk.akar.method || 'fishbone';
-    var akarMethodLabel = akarMethod === 'tree'
-        ? 'Pohon Masalah (Problem Tree) Menyatu 5 Whys'
-        : (akarMethod === 'rca' ? 'Root Cause Analysis (RCA) Menyatu 5 Whys' : 'Diagram Fishbone (Ishikawa 5M + 1E) Menyatu 5 Whys');
-
-    blocks.push({
-        anchorId: 'ruk-b3c', orientation: oAkar, keepWithNext: true,
-        html: '<div class="ka-sub-header">C. Analisis Akar Penyebab Masalah (' + akarMethodLabel + ')</div>'
-    });
-    blocks.push({
-        orientation: oAkar, keepWithNext: true,
-        html: '<div class="doc-table-caption">Gambar 3.1 Visualisasi ' + akarMethodLabel + ' (Duri Besar hingga Duri Terkecil / Penyebab Diduga Dominan)</div>'
-    });
-    blocks.push({
-        orientation: oAkar, keepWithNext: false,
-        html: akarMethod === 'fishbone'
-            ? buildFishbone5WhySvgHtml(ruk.akar.head, ruk.akar.branches)
-            : buildTreeOrRcaDiagramHtml(ruk.akar)
-    });
-
-    var brRows = (ruk.akar.branches || []).map(function (br, idx) {
-        var deep = getBranchDeepestWhy(br);
-        return {
-            anchorId: 'ruk-akar-' + idx,
-            cells: [
-                { text: br.kode || ('A' + (idx + 1)), className: 'center-cell', style: 'font-weight:bold;' },
-                { text: akarMethod === 'fishbone' ? (br.kategori || '-') : (br.faktor || br.kategori || '-') },
-                { text: br.w1 || '-' },
-                { text: br.w2 || '-' },
-                { text: br.w3 || '-' },
-                { text: br.w4 || '-' },
-                { text: br.w5 || '-' },
-                { text: '[W' + (deep.level || 1) + '] ' + (deep.text || '-'), style: 'font-weight:bold; background:#f3f4f6;' }
-            ]
-        };
-    });
-    blocks.push({
-        isTable: true, orientation: oAkar, tableClass: 'dense-table',
-        tableTitle: 'Tabel 3.2 Matriks Pendalaman 5 Whys pada ' + akarMethodLabel + ' (Ujung Terdalam = Penyebab Diduga Dominan)',
-        cols: ['Kode', akarMethod === 'fishbone' ? 'Kategori 5M+1E' : 'Faktor / Cabang', 'Why 1', 'Why 2', 'Why 3', 'Why 4', 'Why 5', 'Duri Terkecil (Diduga Dominan)'],
-        rows: brRows
-    });
-
-    var vf = ruk.verifikasi;
-    var vfMethodTitle = !vf.needTest
-        ? 'Penetapan Langsung Akar Penyebab Dominan (Tanpa Uji Tambahan)'
-        : (vf.method === 'korelasi' ? 'Hasil Uji Korelasi Akar Penyebab Diduga Dominan' : 'Hasil Uji Fakta Lapangan Akar Penyebab Diduga Dominan');
-
-    blocks.push({
-        anchorId: 'ruk-b3d', orientation: oVer, keepWithNext: true,
-        html: '<div class="ka-sub-header">D. ' + vfMethodTitle + '</div>'
-    });
-
-    if (vf.needTest) {
-        var isKor = (vf.method === 'korelasi');
-        var vfRows = (vf.rows || []).map(function (r, idx) {
-            return {
-                anchorId: 'ruk-verif-' + idx,
-                rowClass: r.terbuktiDominan ? 'rank-1-row' : '',
-                cells: [
-                    { text: r.kode || String(idx + 1), className: 'center-cell' },
-                    { text: r.kategori || '-' },
-                    { text: r.penyebabDiduga || '-' },
-                    { text: r.kesimpulan || '-', className: 'center-cell' },
-                    { text: r.faktaGap || '-' },
-                    { text: r.terbuktiDominan ? 'TERBUKTI DOMINAN' : 'Bukan Dominan', className: 'center-cell' }
-                ]
-            };
-        });
-        blocks.push({
-            isTable: true, orientation: oVer, tableClass: 'dense-table',
-            tableTitle: 'Tabel 3.3 Ringkasan ' + (isKor ? 'Uji Korelasi' : 'Uji Fakta Lapangan') + ' Penyebab Diduga Dominan (Ditarik dari Duri Terkecil Tahap C)',
-            cols: ['Kode', 'Faktor', 'Penyebab Diduga Dominan (Duri Terkecil)', isKor ? 'Hasil Korelasi' : 'Hasil Cek Fakta', 'Fakta Lapangan / Besaran Gap & Kondisi', 'Status Penetapan'],
-            rows: vfRows
-        });
-    } else {
-        var vfSimpleRows = (vf.rows || []).map(function (r, idx) {
-            return {
-                anchorId: 'ruk-verif-' + idx,
-                rowClass: r.terbuktiDominan ? 'rank-1-row' : '',
-                cells: [
-                    { text: r.kode || String(idx + 1), className: 'center-cell' },
-                    { text: r.kategori || '-' },
-                    { text: r.penyebabDiduga || '-' },
-                    { text: r.terbuktiDominan ? 'DITETAPKAN DOMINAN' : 'Tidak Dipilih', className: 'center-cell' }
-                ]
-            };
-        });
-        blocks.push({
-            isTable: true, orientation: oVer, tableClass: 'dense-table',
-            tableTitle: 'Tabel 3.3 Penetapan Akar Penyebab Dominan dari Duri Terkecil 5 Whys (Tanpa Uji Tambahan)',
-            cols: ['Kode', 'Faktor', 'Penyebab Diduga Dominan (Duri Terkecil)', 'Status Penetapan'],
-            rows: vfSimpleRows
-        });
-    }
-
-    blocks.push({
-        orientation: oVer, keepWithNext: false,
-        html: '<div class="tqm-highlight-box">' +
-            '<div class="tqm-highlight-title">Kesimpulan Akar Penyebab Terbukti Dominan Terpilih</div>' +
-            '<div class="tqm-highlight-body">' + escapeHtml(vf.kesimpulan || '-') + '</div>' +
-        '</div>'
-    });
-
-    // BAB IV. PEMILIHAN SOLUSI & PERENCANAAN PERBAIKAN 4W + 2H
-    blocks.push({
-        anchorId: 'ruk-bab4', orientation: oSol, pageBreakBefore: !!ruk.babNewPage, keepWithNext: true,
-        html: '<div class="ka-sec-header is-bab-style">BAB IV<br>PEMILIHAN SOLUSI DAN PERENCANAAN PERBAIKAN (4W + 2H)</div>'
-    });
-
-    blocks.push({ anchorId: 'ruk-b4a', orientation: oSol, keepWithNext: true, html: '<div class="ka-sub-header">A. Evaluasi Alternatif Solusi dan Penetapan Solusi Terpilih (Matriks CARL)</div>' });
-    var carlMeta = getCarlRankedMeta(ruk.solusi);
-    var solRows = (ruk.solusi || []).map(function (s, idx) {
-        return {
-            anchorId: 'ruk-sol-' + idx,
-            rowClass: s.terpilih ? 'rank-1-row' : '',
-            cells: [
-                { text: String(idx + 1), className: 'center-cell' },
-                { text: (s.kodeAkar ? '[' + s.kodeAkar + '] ' : '') + (s.akarRef || '-') },
-                { text: s.alternatif || '-' },
-                { text: String(clampScore(s.c)), className: 'center-cell' },
-                { text: String(clampScore(s.a)), className: 'center-cell' },
-                { text: String(clampScore(s.r)), className: 'center-cell' },
-                { text: String(clampScore(s.l)), className: 'center-cell' },
-                { text: String(carlMeta.scoreByIdx[idx]), className: 'center-cell' },
-                { text: '#' + carlMeta.rankByIdx[idx], className: 'center-cell' },
-                { text: s.terpilih ? 'TERPILIH' : 'Pembanding', className: 'center-cell' },
-                { text: s.alasan || '-' }
-            ]
-        };
-    });
-    blocks.push({
-        isTable: true, orientation: oSol, tableClass: 'dense-table',
-        tableTitle: 'Tabel 4.1 Matriks Seleksi Alternatif Solusi Metode CARL (Mengacu Masing-Masing Akar Penyebab Terbukti Dominan)',
-        cols: ['No', 'Kode & Akar Terbukti Dominan', 'Alternatif Solusi', 'C', 'A', 'R', 'L', 'Skor', 'Rank', 'Keputusan', 'Alasan Penetapan'],
-        rows: solRows
-    });
-
-    blocks.push({ anchorId: 'ruk-b4b', orientation: o4w, keepWithNext: true, html: '<div class="ka-sub-header">B. Perencanaan Perbaikan Berbasis Prinsip 4W + 2H (Masing-Masing Solusi Terpilih)</div>' });
-    var p4Rows = (ruk.plan4w2h || []).map(function (p, idx) {
-        return {
-            anchorId: 'ruk-4w2h-' + idx,
-            cells: [
-                { text: String(idx + 1), className: 'center-cell' },
-                { text: (p.kodeAkar ? '[' + p.kodeAkar + '] ' : '') + 'Akar: ' + (p.akarRef || '-') + '\nSolusi: ' + (p.solusiRef || '-') },
-                { text: p.what || '-' },
-                { text: p.who || '-' },
-                { text: p.when || '-' },
-                { text: p.where || '-' },
-                { text: p.how || '-' },
-                { text: (p.howMuch || '-') + '\n[' + (p.kategori || 'Beranggaran') + ']' }
-            ]
-        };
-    });
-    blocks.push({
-        isTable: true, orientation: o4w, tableClass: 'dense-table',
-        tableTitle: 'Tabel 4.2 Matriks Perencanaan Perbaikan 4W + 2H (What, Who, When, Where, How, How Much) Tahun ' + idData.tahunAnggaran,
-        cols: ['No', 'Acuan Akar Dominan & Solusi (Why)', 'What (Kegiatan)', 'Who (PJ/Pelaksana)', 'When (Waktu)', 'Where (Lokasi)', 'How (Metode)', 'How Much (Biaya & Kategori)'],
-        rows: p4Rows
-    });
-
-    // BAB V. MATRIKS RUK & PENUTUP
-    blocks.push({
-        anchorId: 'ruk-bab5', orientation: oMat, pageBreakBefore: !!ruk.babNewPage, keepWithNext: true,
-        html: '<div class="ka-sec-header is-bab-style">BAB V<br>MATRIKS RENCANA USULAN KEGIATAN (RUK) TAHUN ' + escapeHtml(idData.tahunAnggaran) + '</div>'
-    });
-    blocks.push({
-        anchorId: 'ruk-b5a', orientation: oMat, keepWithNext: true,
-        html: '<div class="ka-sub-header">A. Matriks RUK (Beranggaran, Non-Anggaran, dan Terintegrasi)</div>'
-    });
+    blocks.push({ anchorId: 'ruk-matriks', orientation: orient, keepWithNext: true, html: '<div class="ka-sec-header">B. MATRIKS RENCANA USULAN KEGIATAN (RUK) TAHUN ' + escapeHtml(idData.tahunAnggaran) + '</div>' });
 
     var matRows = rukRows.map(function (r, idx) {
         var amt = computeRowAmount(r);
@@ -1208,7 +1946,7 @@ function renderRukPreview(container, idData) {
     matRows.push({
         rowClass: 'total-row',
         cells: [
-            { text: 'TOTAL USULAN ANGGARAN RUK (SELURUH USULAN)', colSpan: 8, style: 'text-align:right;' },
+            { text: 'TOTAL USULAN ANGGARAN RUK', colSpan: 8, style: 'text-align:right;' },
             { text: formatRupiah(totalUsulan), className: 'num-cell' },
             { text: 'Final ke RPK:\n' + formatRupiah(totalFinal), colSpan: 2, className: 'center-cell' }
         ]
@@ -1218,13 +1956,13 @@ function renderRukPreview(container, idData) {
     });
 
     blocks.push({
-        isTable: true, orientation: oMat, tableClass: 'dense-table',
-        tableTitle: 'Tabel 5.1 Matriks Rencana Usulan Kegiatan (RUK) ' + idData.puskesmas + ' Tahun Anggaran ' + idData.tahunAnggaran,
+        isTable: true, orientation: orient, tableClass: 'dense-table',
+        tableTitle: 'Tabel 1. Matriks Rencana Usulan Kegiatan (RUK) ' + idData.puskesmas + ' Tahun Anggaran ' + idData.tahunAnggaran,
         cols: ['No', 'Upaya / Klaster & Asal', 'Kegiatan', 'Tujuan', 'Sasaran & Target', 'PJ', 'Kebutuhan SD & Mitra', 'Waktu & Lokasi', 'Kebutuhan Anggaran', 'Sumber & Kategori', 'Indikator & Status Final'],
         rows: matRows
     });
 
-    blocks.push({ anchorId: 'ruk-b5b', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sub-header">B. Penutup</div>' });
+    blocks.push({ anchorId: 'ruk-penutup', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sec-header">C. PENUTUP</div>' });
     var penBlks = parseRichTextToBlocks(ruk.penutup, true, 'portrait');
     for (var pi = 0; pi < penBlks.length; pi++) blocks.push(penBlks[pi]);
 
@@ -1232,11 +1970,7 @@ function renderRukPreview(container, idData) {
         blocks.push({
             anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
             html: '<div class="ka-end-sig-wrap">' +
-                buildSignatureGridHtml(
-                    'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
-                    idData.pjJabatan, idData.pjNama, idData.pjNip,
-                    idData.kota, ruk.tanggal
-                ) +
+                buildSignatureGridHtml('Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, ruk.tanggal) +
                 (ruk.showTtdDinkes ? buildOptionalDinkesSigHtml(idData) : '') +
             '</div>'
         });
@@ -1245,43 +1979,23 @@ function renderRukPreview(container, idData) {
     appendLampiransToBlocks(blocks, ruk.lampirans, 'ruk-lamp');
 
     var judulFooter = escapeHtml('RUK ' + idData.tahunAnggaran + ' — ' + (ruk.judul || '').trim().toUpperCase());
-    var bodyRes = paginateFlowBlocks(container, blocks, function (idx, orient) {
+    var bodyRes = paginateFlowBlocks(container, blocks, function (idx, o) {
         if (ruk.showFooter) {
             return createDocPageShell({
-                orientation: orient, isBookFooter: true,
-                footerHtml: '<span class="footer-doc-title">' + judulFooter + '</span>' +
-                    '<span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
+                orientation: o, isBookFooter: true,
+                footerHtml: '<span class="footer-doc-title">' + judulFooter + '</span><span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
             });
         }
-        return createDocPageShell({ orientation: orient });
+        return createDocPageShell({ orientation: o });
     });
     pageCount += bodyRes.pages.length;
 
     if (ruk.showDaftarIsi) {
         var toc = frontEntries.slice();
         var am = bodyRes.anchorPageMap;
-        if (ruk.showRingkasan) toc.push({ rowClass: 'toc-row-bab', titleHtml: 'RINGKASAN EKSEKUTIF PERENCANAAN RUK BERBASIS TQM', pageText: String(am['ruk-ringkasan'] || 1) });
-        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB I &nbsp; PENDAHULUAN', pageText: String(am['ruk-bab1'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Latar Belakang', pageText: String(am['ruk-b1a'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Tujuan Umum dan Tujuan Khusus', pageText: String(am['ruk-b1b'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Visi, Misi, Tata Nilai dan Dasar Hukum', pageText: String(am['ruk-b1c'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'D. Gambaran Umum Wilayah Kerja', pageText: String(am['ruk-b1d'] || 1) });
-        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB II &nbsp; ANALISIS MASALAH DAN PENETAPAN PRIORITAS', pageText: String(am['ruk-bab2'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Daftar Masalah Potensial Multi-Sumber', pageText: String(am['ruk-b2a'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Identifikasi Masalah', pageText: String(am['ruk-b2b'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Penetapan Prioritas Masalah (' + (isUsgf ? 'USGF' : 'USG') + ')', pageText: String(am['ruk-b2c'] || 1) });
-        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB III &nbsp; PERUMUSAN MASALAH, SMART &amp; AKAR PENYEBAB', pageText: String(am['ruk-bab3'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Rumusan Masalah Prioritas, Tema &amp; Judul Perbaikan', pageText: String(am['ruk-b3a'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Penetapan Target Initial Goal (SMART)', pageText: String(am['ruk-b3b'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'C. Analisis Akar Penyebab (' + akarMethodLabel + ')', pageText: String(am['ruk-b3c'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'D. ' + vfMethodTitle, pageText: String(am['ruk-b3d'] || 1) });
-        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB IV &nbsp; PEMILIHAN SOLUSI DAN RENCANA PERBAIKAN (4W + 2H)', pageText: String(am['ruk-bab4'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Seleksi Alternatif Solusi (CARL)', pageText: String(am['ruk-b4a'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Perencanaan Perbaikan 4W + 2H', pageText: String(am['ruk-b4b'] || 1) });
-        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'BAB V &nbsp; MATRIKS RUK &amp; PENUTUP', pageText: String(am['ruk-bab5'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'A. Matriks RUK (Beranggaran, Non-Anggaran &amp; Terintegrasi)', pageText: String(am['ruk-b5a'] || 1) });
-        toc.push({ rowClass: 'toc-row-sub', titleHtml: 'B. Penutup', pageText: String(am['ruk-b5b'] || 1) });
-
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'A. PENGANTAR DAN DASAR PENYUSUNAN RUK', pageText: String(am['ruk-intro'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'B. MATRIKS RENCANA USULAN KEGIATAN (RUK)', pageText: String(am['ruk-matriks'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'C. PENUTUP', pageText: String(am['ruk-penutup'] || 1) });
         var lamps = ruk.lampirans || [];
         for (var li = 0; li < lamps.length; li++) {
             var lbl = lamps.length === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(li));
@@ -1294,7 +2008,7 @@ function renderRukPreview(container, idData) {
 }
 
 // ==========================================================================
-// RENDERER 2: DOKUMEN RPK TAHUNAN (TANPA NOMOR SURAT)
+// RENDERER DOKUMEN 3: RPK TAHUNAN (LENGKAP COVER, PENGESAHAN, TOC & PENUTUP)
 // ==========================================================================
 
 function renderRpkTahunanPreview(container, idData) {
@@ -1330,19 +2044,16 @@ function renderRpkTahunanPreview(container, idData) {
         var pLbl = toSmallRoman(romanCounter++);
         container.appendChild(buildPengesahanPage({
             docKind: 'Rencana Pelaksanaan Kegiatan (RPK) Tahunan',
-            judul: rpkt.judul, tanggal: rpkt.tanggal,
-            showDinkes: !!rpkt.showTtdDinkes,
+            judul: rpkt.judul, tanggal: rpkt.tanggal, showDinkes: !!rpkt.showTtdDinkes,
             totalInfo: formatRupiah(totalPagu) + ' (' + rows.length + ' Kegiatan Final Terjadwal 12 Bulan)',
-            statement: 'Rencana Pelaksanaan Kegiatan (RPK) Tahunan Tahun Anggaran ' + idData.tahunAnggaran + ' ini disusun berdasarkan RUK Final yang telah disetujui dan menjadi acuan resmi penjabaran RPK Bulanan di lingkungan ' + idData.puskesmas + '.'
+            statement: 'Rencana Pelaksanaan Kegiatan (RPK) Tahunan Tahun Anggaran ' + idData.tahunAnggaran + ' ini disusun berdasarkan RUK Final dan disahkan sebagai acuan penjabaran RPK Bulanan di lingkungan ' + idData.puskesmas + '.'
         }, idData, pLbl));
         frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'LEMBAR PENGESAHAN', pageText: pLbl });
         pageCount++;
     }
 
     var tocStartRoman = romanCounter;
-    if (rpkt.showDaftarIsi) {
-        frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'DAFTAR ISI', pageText: toSmallRoman(tocStartRoman) });
-    }
+    if (rpkt.showDaftarIsi) frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'DAFTAR ISI', pageText: toSmallRoman(tocStartRoman) });
 
     var blocks = [];
     if (rpkt.showKop) blocks.push({ anchorId: 'anchor-kop', orientation: 'portrait', keepWithNext: true, html: buildKopHtml(idData) });
@@ -1371,8 +2082,7 @@ function renderRpkTahunanPreview(container, idData) {
             var diff = bySumber[k].rpk - bySumber[k].ruk;
             rekRows.push({
                 cells: [
-                    { text: String(sk + 1), className: 'center-cell' },
-                    { text: k },
+                    { text: String(sk + 1), className: 'center-cell' }, { text: k },
                     { text: String(bySumber[k].cnt) + ' Keg.', className: 'center-cell' },
                     { text: formatRupiah(bySumber[k].ruk), className: 'num-cell' },
                     { text: formatRupiah(bySumber[k].rpk), className: 'num-cell' },
@@ -1398,10 +2108,9 @@ function renderRpkTahunanPreview(container, idData) {
         });
     }
 
-    blocks.push({
-        anchorId: 'rpkt-matriks', orientation: orient, keepWithNext: true,
-        html: '<div class="ka-sec-header">' + (rpkt.showRekap ? 'C.' : 'B.') + ' MATRIKS RENCANA PELAKSANAAN KEGIATAN (RPK) TAHUNAN ' + escapeHtml(idData.tahunAnggaran) + '</div>'
-    });
+    var matLetter = rpkt.showRekap ? 'C.' : 'B.';
+    var penLetter = rpkt.showRekap ? 'D.' : 'C.';
+    blocks.push({ anchorId: 'rpkt-matriks', orientation: orient, keepWithNext: true, html: '<div class="ka-sec-header">' + matLetter + ' MATRIKS RENCANA PELAKSANAAN KEGIATAN (RPK) TAHUNAN ' + escapeHtml(idData.tahunAnggaran) + '</div>' });
 
     var gCols = ['No', 'Upaya / Klaster', 'Kegiatan', 'Target & Vol.', 'PJ & Lokasi'].concat(MONTH_SHORT).concat(['Biaya (Rp)', 'Sumber']);
     var gColCls = ['', '', '', '', ''];
@@ -1425,18 +2134,11 @@ function renderRpkTahunanPreview(container, idData) {
         cells.push({ text: r.kategoriAnggaran === 'Beranggaran' ? (r.sumberDana || '-') : r.kategoriAnggaran, className: 'center-cell' });
         return { anchorId: 'rpkt-row-' + idx, cells: cells };
     });
-
     gRows.push({
         rowClass: 'total-row',
-        cells: [
-            { text: 'TOTAL PAGU DEFINITIF RPK TAHUNAN ' + idData.tahunAnggaran, colSpan: 17, style: 'text-align:right;' },
-            { text: formatRupiah(totalPagu), className: 'num-cell' },
-            { text: '', className: 'center-cell' }
-        ]
+        cells: [{ text: 'TOTAL PAGU DEFINITIF RPK TAHUNAN ' + idData.tahunAnggaran, colSpan: 17, style: 'text-align:right;' }, { text: formatRupiah(totalPagu), className: 'num-cell' }, { text: '', className: 'center-cell' }]
     });
-    gRows.push({
-        cells: [{ text: 'Terbilang: ' + terbilangAngka(totalPagu) + ' Rupiah', colSpan: 19, style: 'font-style:italic; font-weight:bold;' }]
-    });
+    gRows.push({ cells: [{ text: 'Terbilang: ' + terbilangAngka(totalPagu) + ' Rupiah', colSpan: 19, style: 'font-style:italic; font-weight:bold;' }] });
 
     blocks.push({
         isTable: true, orientation: orient, tableClass: 'gantt-table', colClasses: gColCls,
@@ -1444,15 +2146,15 @@ function renderRpkTahunanPreview(container, idData) {
         cols: gCols, rows: gRows
     });
 
+    blocks.push({ anchorId: 'rpkt-penutup', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sec-header">' + penLetter + ' PENUTUP</div>' });
+    var penBlks = parseRichTextToBlocks(rpkt.penutup, true, 'portrait');
+    for (var pi = 0; pi < penBlks.length; pi++) blocks.push(penBlks[pi]);
+
     if (rpkt.showTtdAkhir) {
         blocks.push({
-            anchorId: 'anchor-ttd', orientation: orient, keepWithNext: false,
+            anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
             html: '<div class="ka-end-sig-wrap">' +
-                buildSignatureGridHtml(
-                    'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
-                    idData.pjJabatan, idData.pjNama, idData.pjNip,
-                    idData.kota, rpkt.tanggal
-                ) +
+                buildSignatureGridHtml('Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, rpkt.tanggal) +
                 (rpkt.showTtdDinkes ? buildOptionalDinkesSigHtml(idData) : '') +
             '</div>'
         });
@@ -1465,8 +2167,7 @@ function renderRpkTahunanPreview(container, idData) {
         if (rpkt.showFooter) {
             return createDocPageShell({
                 orientation: o, isBookFooter: true,
-                footerHtml: '<span class="footer-doc-title">' + judulFooter + '</span>' +
-                    '<span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
+                footerHtml: '<span class="footer-doc-title">' + judulFooter + '</span><span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
             });
         }
         return createDocPageShell({ orientation: o });
@@ -1478,7 +2179,8 @@ function renderRpkTahunanPreview(container, idData) {
         var am = bodyRes.anchorPageMap;
         toc.push({ rowClass: 'toc-row-bab', titleHtml: 'A. PENGANTAR DAN DASAR PENETAPAN RPK TAHUNAN', pageText: String(am['rpkt-intro'] || 1) });
         if (rpkt.showRekap) toc.push({ rowClass: 'toc-row-bab', titleHtml: 'B. REKAPITULASI PENYESUAIAN PAGU RUK FINAL KE RPK TAHUNAN', pageText: String(am['rpkt-rekap'] || 1) });
-        toc.push({ rowClass: 'toc-row-bab', titleHtml: (rpkt.showRekap ? 'C.' : 'B.') + ' MATRIKS RPK TAHUNAN (JADWAL 12 BULAN)', pageText: String(am['rpkt-matriks'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: matLetter + ' MATRIKS RPK TAHUNAN (JADWAL 12 BULAN)', pageText: String(am['rpkt-matriks'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: penLetter + ' PENUTUP', pageText: String(am['rpkt-penutup'] || 1) });
         var lamps = rpkt.lampirans || [];
         for (var li = 0; li < lamps.length; li++) {
             var lbl = lamps.length === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(li));
@@ -1491,7 +2193,7 @@ function renderRpkTahunanPreview(container, idData) {
 }
 
 // ==========================================================================
-// RENDERER 3: DOKUMEN RPK BULANAN (DEFAULT: SEMUA BULAN TERISI, TANPA NOMOR)
+// RENDERER DOKUMEN 4: RPK BULANAN (COVER, PENGESAHAN, TOC, ALL_FILLED, PENUTUP)
 // ==========================================================================
 
 function renderRpkBulananPreview(container, idData) {
@@ -1499,6 +2201,8 @@ function renderRpkBulananPreview(container, idData) {
     var orient = normalizeOrientation(rpkb.orientasi);
     var scope = rpkb.printScope || 'all_filled';
     var pageCount = 0;
+    var frontEntries = [];
+    var romanCounter = 1;
 
     var monthIndices = [];
     if (scope === 'active_month') {
@@ -1510,16 +2214,38 @@ function renderRpkBulananPreview(container, idData) {
         if (monthIndices.length === 0) monthIndices.push(rpkb.selectedMonth || 0);
     }
 
+    var grandTotalAll = 0;
+    for (var mi0 = 0; mi0 < monthIndices.length; mi0++) {
+        var rList = (rpkb.monthsData && rpkb.monthsData[monthIndices[mi0]]) || [];
+        for (var rr = 0; rr < rList.length; rr++) grandTotalAll += (parseFloat(rList[rr].biayaBulan) || 0);
+    }
+
+    var subPeriod = scope === 'active_month'
+        ? ('Bulan ' + MONTH_FULL[monthIndices[0]] + ' Tahun Anggaran ' + idData.tahunAnggaran)
+        : ('Kompilasi RPK Bulanan (' + monthIndices.length + ' Bulan Terjadwal) Tahun Anggaran ' + idData.tahunAnggaran);
+
     if (rpkb.showCover) {
-        var coverSub = scope === 'active_month'
-            ? ('Bulan ' + MONTH_FULL[monthIndices[0]] + ' Tahun Anggaran ' + idData.tahunAnggaran)
-            : ('Kompilasi RPK Bulanan (' + monthIndices.length + ' Bulan Terjadwal) Tahun Anggaran ' + idData.tahunAnggaran);
         container.appendChild(buildCoverPage({
             docKind: 'RENCANA PELAKSANAAN KEGIATAN (RPK) BULANAN',
-            judul: rpkb.judul, subjudul: coverSub, penyusun: state.ruk.penyusun
+            judul: rpkb.judul, subjudul: subPeriod, penyusun: state.ruk.penyusun
         }, idData));
         pageCount++;
     }
+
+    if (rpkb.showPengesahan) {
+        var pLbl = toSmallRoman(romanCounter++);
+        container.appendChild(buildPengesahanPage({
+            docKind: 'Rencana Pelaksanaan Kegiatan (RPK) Bulanan',
+            judul: rpkb.judul + ' (' + subPeriod + ')', tanggal: rpkb.tanggal, showDinkes: false,
+            totalInfo: formatRupiah(grandTotalAll) + ' (' + monthIndices.length + ' Bulan Terjadwal)',
+            statement: 'Rencana Pelaksanaan Kegiatan (RPK) Bulanan ini disusun sebagai penjabaran operasional RPK Tahunan dan disahkan sebagai pedoman pelaksanaan kegiatan bulanan di lingkungan ' + idData.puskesmas + '.'
+        }, idData, pLbl));
+        frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'LEMBAR PENGESAHAN', pageText: pLbl });
+        pageCount++;
+    }
+
+    var tocStartRoman = romanCounter;
+    if (rpkb.showDaftarIsi) frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'DAFTAR ISI', pageText: toSmallRoman(tocStartRoman) });
 
     var blocks = [];
     for (var mi = 0; mi < monthIndices.length; mi++) {
@@ -1556,33 +2282,18 @@ function renderRpkBulananPreview(container, idData) {
             return {
                 anchorId: 'rpkb-row-' + mIdx + '-' + idx,
                 cells: [
-                    { text: String(idx + 1), className: 'center-cell' },
-                    { text: row.upaya || '-' },
-                    { text: row.kegiatan || '-' },
-                    { text: (row.sasaran || '-') + '\nVol: ' + (row.volumeBulan || '-') },
-                    { text: row.pj || '-' },
-                    { text: row.tanggalPelaksanaan || '-' },
-                    { text: row.lokasi || '-' },
-                    { text: row.output || '-' },
-                    { text: formatRupiah(row.biayaBulan || 0), className: 'num-cell' },
-                    { text: row.sumberDana || '-', className: 'center-cell' }
+                    { text: String(idx + 1), className: 'center-cell' }, { text: row.upaya || '-' }, { text: row.kegiatan || '-' },
+                    { text: (row.sasaran || '-') + '\nVol: ' + (row.volumeBulan || '-') }, { text: row.pj || '-' },
+                    { text: row.tanggalPelaksanaan || '-' }, { text: row.lokasi || '-' }, { text: row.output || '-' },
+                    { text: formatRupiah(row.biayaBulan || 0), className: 'num-cell' }, { text: row.sumberDana || '-', className: 'center-cell' }
                 ]
             };
         });
         if (tRows.length === 0) {
             tRows.push({ cells: [{ text: 'Tidak ada kegiatan terjadwal pada Bulan ' + mName + ' ' + idData.tahunAnggaran + '.', colSpan: 10, className: 'center-cell' }] });
         } else {
-            tRows.push({
-                rowClass: 'total-row',
-                cells: [
-                    { text: 'TOTAL ESTIMASI BIAYA RPK BULAN ' + mName.toUpperCase() + ' ' + idData.tahunAnggaran, colSpan: 8, style: 'text-align:right;' },
-                    { text: formatRupiah(mTotal), className: 'num-cell' },
-                    { text: '', className: 'center-cell' }
-                ]
-            });
-            tRows.push({
-                cells: [{ text: 'Terbilang: ' + terbilangAngka(mTotal) + ' Rupiah', colSpan: 10, style: 'font-style:italic; font-weight:bold;' }]
-            });
+            tRows.push({ rowClass: 'total-row', cells: [{ text: 'TOTAL ESTIMASI BIAYA RPK BULAN ' + mName.toUpperCase() + ' ' + idData.tahunAnggaran, colSpan: 8, style: 'text-align:right;' }, { text: formatRupiah(mTotal), className: 'num-cell' }, { text: '', className: 'center-cell' }] });
+            tRows.push({ cells: [{ text: 'Terbilang: ' + terbilangAngka(mTotal) + ' Rupiah', colSpan: 10, style: 'font-style:italic; font-weight:bold;' }] });
         }
 
         blocks.push({
@@ -1592,17 +2303,17 @@ function renderRpkBulananPreview(container, idData) {
             cols: ['No', 'Upaya / Klaster', 'Kegiatan Operasional', 'Sasaran & Volume', 'Pelaksana / PJ', 'Jadwal / Tanggal', 'Lokasi', 'Target Output', 'Biaya (Rp)', 'Sumber'],
             rows: tRows
         });
+    }
 
-        if (rpkb.showTtdAkhir) {
-            blocks.push({
-                anchorId: mi === 0 ? 'anchor-ttd' : '', orientation: orient, keepWithNext: false,
-                html: '<div class="ka-end-sig-wrap">' + buildSignatureGridHtml(
-                    'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
-                    idData.pjJabatan, idData.pjNama, idData.pjNip,
-                    idData.kota, rpkb.tanggal
-                ) + '</div>'
-            });
-        }
+    blocks.push({ anchorId: 'rpkb-penutup', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sec-header">PENUTUP</div>' });
+    var penBlks = parseRichTextToBlocks(rpkb.penutup, true, 'portrait');
+    for (var pi = 0; pi < penBlks.length; pi++) blocks.push(penBlks[pi]);
+
+    if (rpkb.showTtdAkhir) {
+        blocks.push({
+            anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
+            html: '<div class="ka-end-sig-wrap">' + buildSignatureGridHtml('Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa, idData.pjJabatan, idData.pjNama, idData.pjNip, idData.kota, rpkb.tanggal) + '</div>'
+        });
     }
 
     appendLampiransToBlocks(blocks, rpkb.lampirans, 'rpkb-lamp');
@@ -1615,18 +2326,34 @@ function renderRpkBulananPreview(container, idData) {
         if (rpkb.showFooter) {
             return createDocPageShell({
                 orientation: o, isBookFooter: true,
-                footerHtml: '<span class="footer-doc-title">' + escapeHtml(footLabel + ' — ' + idData.puskesmas) + '</span>' +
-                    '<span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
+                footerHtml: '<span class="footer-doc-title">' + escapeHtml(footLabel + ' — ' + idData.puskesmas) + '</span><span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
             });
         }
         return createDocPageShell({ orientation: o });
     });
     pageCount += bodyRes.pages.length;
+
+    if (rpkb.showDaftarIsi) {
+        var toc = frontEntries.slice();
+        var am = bodyRes.anchorPageMap;
+        for (var ti = 0; ti < monthIndices.length; ti++) {
+            var mI = monthIndices[ti];
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: 'RPK BULAN ' + MONTH_FULL[mI].toUpperCase() + ' ' + idData.tahunAnggaran, pageText: String(am['rpkb-month-' + mI] || 1) });
+        }
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'PENUTUP', pageText: String(am['rpkb-penutup'] || 1) });
+        var lamps = rpkb.lampirans || [];
+        for (var li = 0; li < lamps.length; li++) {
+            var lbl = lamps.length === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(li));
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: lbl + (lamps[li].judul ? ' &nbsp; ' + escapeHtml(lamps[li].judul.toUpperCase()) : ''), pageText: String(am['rpkb-lamp-' + li] || 1) });
+        }
+        pageCount += insertPaginatedTOCPages(container, bodyRes.pages[0] || null, toc, tocStartRoman);
+    }
+
     return pageCount;
 }
 
 // ==========================================================================
-// RENDERER 4: DOKUMEN PERUBAHAN RPK BULANAN (TANPA NOMOR SURAT)
+// RENDERER DOKUMEN 5: PERUBAHAN RPK BULANAN (COVER, PENGESAHAN, TOC, PENUTUP)
 // ==========================================================================
 
 function renderPerubahanRpkPreview(container, idData) {
@@ -1636,6 +2363,8 @@ function renderPerubahanRpkPreview(container, idData) {
     var orient = normalizeOrientation(prb.orientasi);
     var rows = (prb.monthsData && prb.monthsData[mIdx]) ? prb.monthsData[mIdx] : [];
     var pageCount = 0;
+    var frontEntries = [];
+    var romanCounter = 1;
 
     var totSemula = 0, totMenjadi = 0;
     for (var i = 0; i < rows.length; i++) {
@@ -1654,6 +2383,22 @@ function renderPerubahanRpkPreview(container, idData) {
         pageCount++;
     }
 
+    if (prb.showPengesahan) {
+        var pLbl = toSmallRoman(romanCounter++);
+        container.appendChild(buildPengesahanPage({
+            docKind: 'Perubahan RPK Bulanan (' + (prb.revisiKe || 'Revisi ke-1') + ')',
+            judul: prb.judul + ' — Bulan ' + mName + ' ' + idData.tahunAnggaran,
+            tanggal: prb.tanggal, showDinkes: !!prb.showTtdDinkes,
+            totalInfo: rows.length + ' Kegiatan Berubah | Semula: ' + formatRupiah(totSemula) + ' → Menjadi: ' + formatRupiah(totMenjadi),
+            statement: 'Dokumen Perubahan RPK Bulanan ini disusun sebagai rekam jejak akuntabel atas penyesuaian jadwal, lokasi, volume, maupun biaya kegiatan di lingkungan ' + idData.puskesmas + '.'
+        }, idData, pLbl));
+        frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'LEMBAR PENGESAHAN', pageText: pLbl });
+        pageCount++;
+    }
+
+    var tocStartRoman = romanCounter;
+    if (prb.showDaftarIsi) frontEntries.push({ rowClass: 'toc-row-bab', titleHtml: 'DAFTAR ISI', pageText: toSmallRoman(tocStartRoman) });
+
     var blocks = [];
     if (prb.showKop) blocks.push({ anchorId: 'anchor-kop', orientation: orient, keepWithNext: true, html: buildKopHtml(idData) });
 
@@ -1670,7 +2415,7 @@ function renderPerubahanRpkPreview(container, idData) {
         blocks.push({
             anchorId: 'perub-dasar', orientation: orient, keepWithNext: true,
             html: '<div class="tqm-highlight-box" style="margin-bottom:2.2mm;">' +
-                '<div class="tqm-highlight-title">Dasar / Latar Belakang Kejadian Perubahan RPK Bulan ' + mName + ' ' + escapeHtml(idData.tahunAnggaran) + '</div>' +
+                '<div class="tqm-highlight-title">A. Dasar / Latar Belakang Kejadian Perubahan RPK Bulan ' + mName + ' ' + escapeHtml(idData.tahunAnggaran) + '</div>' +
                 '<div class="tqm-highlight-body">' + escapeHtml(prb.dasar) + '</div>' +
             '</div>'
         });
@@ -1679,7 +2424,7 @@ function renderPerubahanRpkPreview(container, idData) {
     if (prb.showRekapBiaya) {
         blocks.push({
             anchorId: 'perub-rekap', isTable: true, orientation: orient, tableClass: 'dense-table',
-            tableTitle: '1. Ringkasan Dampak Perubahan Anggaran (Semula vs Menjadi)',
+            tableTitle: 'B. Ringkasan Dampak Perubahan Anggaran (Semula vs Menjadi)',
             cols: ['Jumlah Item Berubah', 'Total Biaya Semula (RPK Awal)', 'Total Biaya Menjadi (Revisi)', 'Selisih (+/-)', 'Status Pengendalian'],
             rows: [{
                 rowClass: 'total-row',
@@ -1695,16 +2440,8 @@ function renderPerubahanRpkPreview(container, idData) {
     }
 
     var pRows = rows.map(function (r, idx) {
-        var semTxt = 'Jadwal: ' + (r.semulaJadwal || '-') +
-            '\nLokasi: ' + (r.semulaLokasi || '-') +
-            '\nVolume: ' + (r.semulaVolume || '-') +
-            '\nBiaya: ' + formatRupiah(r.semulaBiaya || 0);
-        var menTxt = 'Jadwal: ' + (r.menjadiJadwal || '-') +
-            '\nLokasi: ' + (r.menjadiLokasi || '-') +
-            '\nVolume: ' + (r.menjadiVolume || '-') +
-            '\nBiaya: ' + formatRupiah(r.menjadiBiaya || 0);
-        var dampTl = 'Dampak: ' + (r.dampakTarget || '-') + '\nTindak Lanjut: ' + (r.tindakLanjut || '-');
-
+        var semTxt = 'Jadwal: ' + (r.semulaJadwal || '-') + '\nLokasi: ' + (r.semulaLokasi || '-') + '\nVolume: ' + (r.semulaVolume || '-') + '\nBiaya: ' + formatRupiah(r.semulaBiaya || 0);
+        var menTxt = 'Jadwal: ' + (r.menjadiJadwal || '-') + '\nLokasi: ' + (r.menjadiLokasi || '-') + '\nVolume: ' + (r.menjadiVolume || '-') + '\nBiaya: ' + formatRupiah(r.menjadiBiaya || 0);
         return {
             anchorId: 'perub-row-' + idx,
             cells: [
@@ -1713,31 +2450,30 @@ function renderPerubahanRpkPreview(container, idData) {
                 { text: semTxt },
                 { text: menTxt, style: 'font-weight:bold;' },
                 { text: r.alasanPerubahan || '-' },
-                { text: dampTl }
+                { text: 'Dampak: ' + (r.dampakTarget || '-') + '\nTindak Lanjut: ' + (r.tindakLanjut || '-') }
             ]
         };
     });
-
     if (pRows.length === 0) {
         pRows.push({ cells: [{ text: 'Belum ada catatan perubahan RPK pada Bulan ' + mName + ' ' + idData.tahunAnggaran + '.', colSpan: 6, className: 'center-cell' }] });
     }
 
     blocks.push({
         anchorId: 'perub-matriks', isTable: true, orientation: orient, tableClass: 'dense-table',
-        tableTitle: (prb.showRekapBiaya ? '2. ' : '1. ') + 'Matriks Perubahan RPK Bulanan (Semula vs Menjadi) — Bulan ' + mName + ' ' + idData.tahunAnggaran,
+        tableTitle: (prb.showRekapBiaya ? 'C. ' : 'B. ') + 'Matriks Perubahan RPK Bulanan (Semula vs Menjadi) — Bulan ' + mName + ' ' + idData.tahunAnggaran,
         cols: ['No', 'Kegiatan & Jenis Perubahan', 'Rencana SEMULA (RPK Awal)', 'Rencana MENJADI (Revisi)', 'Alasan / Kejadian Faktual', 'Dampak & Tindak Lanjut Pengendalian'],
         rows: pRows
     });
 
+    blocks.push({ anchorId: 'perub-penutup', orientation: 'portrait', keepWithNext: true, html: '<div class="ka-sec-header">' + (prb.showRekapBiaya ? 'D.' : 'C.') + ' PENUTUP</div>' });
+    var penBlks = parseRichTextToBlocks(prb.penutup, true, 'portrait');
+    for (var pi = 0; pi < penBlks.length; pi++) blocks.push(penBlks[pi]);
+
     if (prb.showTtdAkhir) {
         blocks.push({
-            anchorId: 'anchor-ttd', orientation: orient, keepWithNext: false,
+            anchorId: 'anchor-ttd', orientation: 'portrait', keepWithNext: false,
             html: '<div class="ka-end-sig-wrap">' +
-                buildSignatureGridHtml(
-                    'Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa,
-                    idData.keuJabatan + ' / ' + idData.pjJabatan, idData.keuNama || idData.pjNama, idData.keuNip || idData.pjNip,
-                    idData.kota, prb.tanggal
-                ) +
+                buildSignatureGridHtml('Kepala ' + idData.puskesmas, idData.kaPuskesmas, idData.nipKa, idData.keuJabatan + ' / ' + idData.pjJabatan, idData.keuNama || idData.pjNama, idData.keuNip || idData.pjNip, idData.kota, prb.tanggal) +
                 (prb.showTtdDinkes ? buildOptionalDinkesSigHtml(idData) : '') +
             '</div>'
         });
@@ -1749,13 +2485,28 @@ function renderPerubahanRpkPreview(container, idData) {
         if (prb.showFooter) {
             return createDocPageShell({
                 orientation: o, isBookFooter: true,
-                footerHtml: '<span class="footer-doc-title">' + escapeHtml('PERUBAHAN RPK BULANAN (' + mName.toUpperCase() + ' ' + idData.tahunAnggaran + ') — ' + idData.puskesmas) + '</span>' +
-                    '<span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
+                footerHtml: '<span class="footer-doc-title">' + escapeHtml('PERUBAHAN RPK BULANAN (' + mName.toUpperCase() + ' ' + idData.tahunAnggaran + ') — ' + idData.puskesmas) + '</span><span class="footer-doc-right"><span class="footer-page-num">' + (idx + 1) + '</span></span>'
             });
         }
         return createDocPageShell({ orientation: o });
     });
     pageCount += bodyRes.pages.length;
+
+    if (prb.showDaftarIsi) {
+        var toc = frontEntries.slice();
+        var am = bodyRes.anchorPageMap;
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: 'A. DASAR / LATAR BELAKANG PERUBAHAN RPK', pageText: String(am['perub-dasar'] || 1) });
+        if (prb.showRekapBiaya) toc.push({ rowClass: 'toc-row-bab', titleHtml: 'B. RINGKASAN DAMPAK PERUBAHAN ANGGARAN', pageText: String(am['perub-rekap'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: (prb.showRekapBiaya ? 'C.' : 'B.') + ' MATRIKS PERUBAHAN RPK (SEMULA VS MENJADI)', pageText: String(am['perub-matriks'] || 1) });
+        toc.push({ rowClass: 'toc-row-bab', titleHtml: (prb.showRekapBiaya ? 'D.' : 'C.') + ' PENUTUP', pageText: String(am['perub-penutup'] || 1) });
+        var lamps = prb.lampirans || [];
+        for (var li = 0; li < lamps.length; li++) {
+            var lbl = lamps.length === 1 ? 'LAMPIRAN' : ('LAMPIRAN ' + getRoman(li));
+            toc.push({ rowClass: 'toc-row-bab', titleHtml: lbl + (lamps[li].judul ? ' &nbsp; ' + escapeHtml(lamps[li].judul.toUpperCase()) : ''), pageText: String(am['perub-lamp-' + li] || 1) });
+        }
+        pageCount += insertPaginatedTOCPages(container, bodyRes.pages[0] || null, toc, tocStartRoman);
+    }
+
     return pageCount;
 }
 
@@ -1786,12 +2537,7 @@ function applyPreviewZoom() {
         if (!pg) continue;
         var natW = pg.offsetWidth || 794;
         var natH = pg.offsetHeight || 1123;
-        var scale = 1;
-        if (currentPreviewZoom === 'fit') {
-            scale = Math.min(1, availW / natW);
-        } else {
-            scale = parseFloat(currentPreviewZoom) || 1;
-        }
+        var scale = (currentPreviewZoom === 'fit') ? Math.min(1, availW / natW) : (parseFloat(currentPreviewZoom) || 1);
         pg.style.transform = (Math.abs(scale - 1) < 0.002) ? '' : ('scale(' + scale.toFixed(4) + ')');
         wrap.style.width = Math.ceil(natW * scale) + 'px';
         wrap.style.height = Math.ceil(natH * scale) + 'px';
@@ -1828,7 +2574,7 @@ function focusPreviewAnchor(anchorId, smooth) {
 }
 
 // ==========================================================================
-// DISPATCHER PRATINJAU UTAMA (ANTI LOMPAT KE HALAMAN ATAS)
+// DISPATCHER PRATINJAU UTAMA (5 OUTPUT DOKUMEN DARI 6 TAB EDITOR)
 // ==========================================================================
 
 function updatePreview(focusAnchorId) {
@@ -1841,7 +2587,9 @@ function updatePreview(focusAnchorId) {
     container.innerHTML = '';
     var idData = getIdentityData();
 
-    if (currentDocMode === 'ruk') {
+    if (currentDocMode === 'tqm_analisis' || currentDocMode === 'tqm_impl') {
+        totalRenderedPages = renderTqmCombinedPreview(container, idData);
+    } else if (currentDocMode === 'ruk') {
         totalRenderedPages = renderRukPreview(container, idData);
     } else if (currentDocMode === 'rpk_tahunan') {
         totalRenderedPages = renderRpkTahunanPreview(container, idData);
@@ -1868,11 +2616,18 @@ function updatePreview(focusAnchorId) {
     var landCount = container.querySelectorAll('.doc-page.is-landscape').length;
     var badgeEl = document.getElementById('pageSummaryBadge');
     if (badgeEl) {
-        var modeLabels = { ruk: 'RUK', rpk_tahunan: 'RPK Thn', rpk_bulanan: 'RPK Bln', perubahan_rpk: 'Perubahan RPK' };
+        var modeLabels = {
+            tqm_analisis: 'Dok. 1: Analisis & Impl. TQM',
+            tqm_impl: 'Dok. 1: Analisis & Impl. TQM',
+            ruk: 'Dok. 2: RUK',
+            rpk_tahunan: 'Dok. 3: RPK Tahunan',
+            rpk_bulanan: 'Dok. 4: RPK Bulanan',
+            perubahan_rpk: 'Dok. 5: Perubahan RPK'
+        };
         var fontInfo = (FONT_FAMILIES[currentFontFamily] || FONT_FAMILIES.arial).label + ' ' + currentFontSize + 'pt';
         var landInfo = landCount > 0 ? (' &bull; ' + landCount + ' Land.') : '';
         var spInfo = 'Spasi ' + (LINE_SPACINGS[currentLineSpacing] ? LINE_SPACINGS[currentLineSpacing].label : '1,15');
         badgeEl.innerHTML = '<i class="fa-solid fa-layer-group"></i> ' + totalRenderedPages +
-            ' Hal. (' + (modeLabels[currentDocMode] || 'RUK') + ' &bull; ' + PAPER_SIZES[currentPaperSize].label + landInfo + ' &bull; ' + fontInfo + ' &bull; ' + spInfo + ')';
+            ' Hal. (' + (modeLabels[currentDocMode] || 'TQM') + ' &bull; ' + PAPER_SIZES[currentPaperSize].label + landInfo + ' &bull; ' + fontInfo + ' &bull; ' + spInfo + ')';
     }
 }
