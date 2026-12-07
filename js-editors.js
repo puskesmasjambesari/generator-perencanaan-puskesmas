@@ -1,9 +1,10 @@
 // ==========================================================================
-// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.0 by Anwar Hidayat
-// FILE 5/8: js-editors.js
+// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.1 by Anwar Hidayat
+// FILE 6/9: js-editors.js
 // Berisi: Editor Analisis TQM (5W+2H, Pie Chart 100%, Initial Goal), RUK,
 //         RPK Tahunan, RPK Bulanan, Perubahan RPK, Multi-Lampiran 5 Dokumen,
-//         Pembaca Excel .xlsx Native, Ikon SVG Tombol, & Mesin AI Gemini 3.5
+//         Integrasi Modul Extras v3.1, Pembaca Excel .xlsx Native,
+//         Ikon SVG Tombol, & Mesin AI Gemini 3.5 Cloudflare Workers
 // ==========================================================================
 
 var _previewDebounceTimer = null;
@@ -72,7 +73,7 @@ function onGlobalYearChange() {
 }
 
 // ==========================================================================
-// UTILITAS FORM & SINKRONISASI STATE -> SIDEBAR (6 TAB)
+// UTILITAS FORM & SINKRONISASI STATE -> SIDEBAR (6 TAB + EXTRAS v3.1)
 // ==========================================================================
 
 function setVal(id, val) {
@@ -106,7 +107,7 @@ function loadAllFormsFromState() {
     setChk('tqmShowImplSection', tqm.showImplSection !== false);
     setChk('tqmShowTtdAkhir', tqm.showTtdAkhir);
     setChk('tqmShowTtdDinkes', tqm.showTtdDinkes);
-    setChk('tqmBabNewPage', tqm.babNewPage);
+    setChk('tqmBabNewPage', tqm.babNewPage !== false);
     setChk('tqmShowFooter', tqm.showFooter);
 
     var app = tqm.approvals || {};
@@ -158,6 +159,11 @@ function loadAllFormsFromState() {
     setVal('tqmSmartT', (ig.smart && ig.smart.t) || '');
     setVal('tqmSmartNarasi', ig.smartNarasi || '');
     setVal('tqmPenutup', tqm.penutup || '');
+
+    // 1B. MODUL EXTRAS v3.1 (Pimpinan Dinamis, Tim, PQCDSME, Time Line, NGT, Prototype, Rapat Tim)
+    if (typeof loadExtrasFormsFromState === 'function') {
+        loadExtrasFormsFromState();
+    }
 
     // 2. IMPLEMENTASI TQM (dikelola oleh js-tqm-impl.js)
     if (typeof loadImplFormsFromState === 'function') {
@@ -1052,7 +1058,7 @@ function sync5W2HFromSolusi() {
             why: duriBesar || ('Mengatasi pangkal masalah terkait [' + (s.kodeAkar || '-') + ']'),
             who: 'Ketua Tim Mutu / PJ Terkait',
             when: 'Januari–Juni ' + yr,
-            where: 'UPTD Puskesmas Jambesari',
+            where: (document.getElementById('cfgPuskesmas') && document.getElementById('cfgPuskesmas').value) || 'UPTD Puskesmas Jambesari',
             how: 'Pelaksanaan terstruktur sesuai langkah SOP dan pemantauan rutin PDCA',
             howMuch: kat === 'Beranggaran' ? 'Rp 0 (Lengkapi estimasi biaya)' : ('Rp 0 (' + kat + ')'),
             intermediateTarget: 'Kondisi terkait "' + (s.akarRef || s.alternatif).slice(0, 65) + '" teratasi 100%',
@@ -1124,7 +1130,6 @@ function render5W2HBuilder() {
             '<div class="form-group" style="margin-bottom:0;"><label>Estimasi Angka Biaya (Rp)</label><input type="number" min="0" step="500" value="' + (r.estimasiBiaya || 0) + '" oninput="state.tqm.plan5w2h[' + i + '].estimasiBiaya=parseFloat(this.value)||0; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
         '</div>';
 
-        // Intermediate Target (Bagian dari How Much — Seberapa Besar Perbaikan Akar Penyebab)
         html += '<div class="inter-target-box">' +
             '<div class="form-group" style="margin-bottom:4px;"><label style="color:#065f46;">7b. HOW MUCH — Intermediate Target (Seberapa Besar Perbaikan Akar Penyebab)</label>' +
             '<input type="text" value="' + escapeHtml(r.intermediateTarget || '') + '" placeholder="Mis. Media visual 5 Momen di 14 ruang layanan terpasang 100%" oninput="state.tqm.plan5w2h[' + i + '].intermediateTarget=this.value; schedulePreviewUpdate(\'' + anc + '\')"></div>' +
@@ -2563,6 +2568,9 @@ async function aiGenerateAkarPenyebab() {
     setVal('tqmAkarHead', state.tqm.akar.head);
     setVal('tqmTreeDampak', state.tqm.akar.treeDampak);
     renderAkarBranchesBuilder();
+    if (isTeamExecutionMode() && state.tqm.ngt && state.tqm.ngt.enabled && typeof syncNgtFromAkar === 'function') {
+        syncNgtFromAkar(true);
+    }
     triggerPreviewRefresh('tqm-b3b');
 }
 
