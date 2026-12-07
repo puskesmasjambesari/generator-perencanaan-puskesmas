@@ -1,8 +1,9 @@
 // ==========================================================================
-// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.0 by Anwar Hidayat
-// FILE 4/8: js-core.js
+// TQM – RUK – RPK – Perubahan RPK Puskesmas Builder Pro v3.1 by Anwar Hidayat
+// FILE 4/9: js-core.js
 // Berisi: Konstanta, Utilitas TQM & Keuangan, Proporsi Pie Chart 100%,
-//         Derivasi Relasional PDCA–SDCA & RUK–RPK, serta Preset Mutu (PMKP)
+//         Kalkulasi NGT Tim (1/2 N & Kustom), PQCDSME, Time Line Bab I-VIII,
+//         Prototype Improvement, Derivasi PDCA–SDCA & RUK–RPK, Preset Mutu
 // ==========================================================================
 
 var PAPER_SIZES = {
@@ -33,6 +34,15 @@ var MONTH_FULL = [
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ];
 
+var PIMPINAN_JABATAN_PRESETS = [
+    'Kepala Puskesmas',
+    'Direktur Rumah Sakit',
+    'Pimpinan',
+    'Atasan',
+    'Kepala Klinik',
+    'Kepala Bidang'
+];
+
 var SUMBER_MASALAH_OPTS = [
     'SPM (Standar Pelayanan Minimal)',
     'PKP (Penilaian Kinerja Puskesmas)',
@@ -55,6 +65,29 @@ var FISHBONE_CODE_PREFIX = {
     Money: 'MY',
     Environment: 'EN'
 };
+
+var PQCDSME_DEFS = [
+    { kode: 'P', nama: 'Productivity (Produktivitas)' },
+    { kode: 'Q', nama: 'Quality (Kualitas / Mutu)' },
+    { kode: 'C', nama: 'Cost (Biaya / Efisiensi)' },
+    { kode: 'D', nama: 'Delivery (Ketepatan Layanan)' },
+    { kode: 'S', nama: 'Safety (Keselamatan)' },
+    { kode: 'M', nama: 'Morale (Moral / Semangat Kerja)' },
+    { kode: 'E', nama: 'Environment (Lingkungan)' }
+];
+
+var PQCDSME_RELEVANSI_OPTS = [
+    'Fokus Utama',
+    'Terkait Langsung',
+    'Dampak Tidak Langsung'
+];
+
+var TIMELINE_STATUS_OPTS = [
+    'Tepat Waktu',
+    'Lebih Cepat',
+    'Bergeser / Mundur',
+    'Dalam Proses'
+];
 
 var KATEGORI_RUK_OPTS = ['Beranggaran', 'Non-Anggaran', 'Terintegrasi'];
 var STATUS_RUK_OPTS = ['Disetujui Final', 'Draft Usulan', 'Ditunda'];
@@ -93,8 +126,8 @@ var VERIF_KESIMPULAN_OPTS = {
 };
 
 // Variabel Global Tampilan, Fokus Preview & Cache File Referensi AI (RAB/TOR)
-var currentDocMode = 'tqm_analisis'; // 'tqm_analisis' | 'tqm_impl' | 'ruk' | 'rpk_tahunan' | 'rpk_bulanan' | 'perubahan_rpk'
-var currentTqmSubtab = 'tqm_umum';   // 'tqm_umum' | 'tqm_masalah' | 'tqm_akar' | 'tqm_plan'
+var currentDocMode = 'tqm_analisis';    // 'tqm_analisis' | 'tqm_impl' | 'ruk' | 'rpk_tahunan' | 'rpk_bulanan' | 'perubahan_rpk'
+var currentTqmSubtab = 'tqm_umum';      // 'tqm_umum' | 'tqm_masalah' | 'tqm_akar' | 'tqm_plan'
 var currentImplSubtab = 'impl_laksana'; // 'impl_laksana' | 'impl_monev' | 'impl_eval' | 'impl_sdca'
 var currentPaperSize = 'a4';
 var currentFontFamily = 'arial';
@@ -203,8 +236,18 @@ function getBaseDataYear() {
     return (el && el.value.trim()) ? el.value.trim() : '2026';
 }
 
+function getPimpinanJabatan() {
+    var el = document.getElementById('cfgPimpinanJabatan');
+    var v = (el && el.value) ? el.value.trim() : '';
+    return v || 'Kepala Puskesmas';
+}
+
+function isTeamExecutionMode() {
+    return !!(state && state.tqm && state.tqm.executionMode === 'tim');
+}
+
 // ==========================================================================
-// KALKULASI TQM: USG/USGF, 5 WHYS (DURI BESAR & KECIL), PIE CHART & CARL
+// KALKULASI TQM: USG/USGF, 5 WHYS, NGT TIM, PIE CHART 100%, CARL & TIME LINE
 // ==========================================================================
 
 function clampScore(v) {
@@ -271,7 +314,6 @@ function getBranchWhyChain(branch) {
     return chain;
 }
 
-// Duri paling besar (Kategori 5M+1E + gejala pangkal Why 1) untuk kolom WHY di 5W+2H
 function getBranchBigBoneSummary(branch, method) {
     if (!branch) return '';
     var cat = (method === 'fishbone') ? (branch.kategori || 'Method') : (branch.faktor || branch.kategori || 'Faktor Utama');
@@ -304,6 +346,78 @@ function assignAutoBranchCode(branches, method, kategori) {
         }
     }
     return prefix + (maxNum + 1);
+}
+
+// KALKULASI NOMINAL GROUP TECHNIQUE (NGT — KHUSUS TIM)
+// pickMode: 'half_n' (standar NGT = ceil(N/2)) atau 'custom' (jumlah kesepakatan tim)
+function computeNgtRanking(ngtObj, teamObj) {
+    var rows = (ngtObj && Array.isArray(ngtObj.rows)) ? ngtObj.rows : [];
+    var members = (teamObj && Array.isArray(teamObj.members)) ? teamObj.members : [];
+    var voters = members.filter(function (m) { return m.ikutVoting !== false && (m.nama || '').trim(); });
+    var n = rows.length;
+    var pickCount = 0;
+    if (n > 0) {
+        if (ngtObj && ngtObj.pickMode === 'custom') {
+            pickCount = Math.max(1, Math.min(n, parseInt(ngtObj.customCount, 10) || 1));
+        } else {
+            pickCount = Math.max(1, Math.ceil(n / 2));
+        }
+    }
+
+    var scored = rows.map(function (r, idx) {
+        var total = 0;
+        var map = r.scores || {};
+        for (var v = 0; v < voters.length; v++) {
+            total += (parseFloat(map[voters[v].id]) || 0);
+        }
+        return { idx: idx, total: total };
+    });
+
+    scored.sort(function (a, b) {
+        if (b.total !== a.total) return b.total - a.total;
+        return a.idx - b.idx;
+    });
+
+    var totalByIdx = {};
+    var rankByIdx = {};
+    var selectedByIdx = {};
+    for (var i = 0; i < scored.length; i++) {
+        totalByIdx[scored[i].idx] = scored[i].total;
+        rankByIdx[scored[i].idx] = i + 1;
+        selectedByIdx[scored[i].idx] = (i < pickCount);
+    }
+
+    return {
+        voters: voters,
+        pickCount: pickCount,
+        totalByIdx: totalByIdx,
+        rankByIdx: rankByIdx,
+        selectedByIdx: selectedByIdx
+    };
+}
+
+// NORMALISASI SLOT BOOLEAN TIME LINE SESUAI JUMLAH PERIODE
+function normalizeBoolSlots(arr, len) {
+    var out = [];
+    for (var i = 0; i < len; i++) {
+        out.push(Array.isArray(arr) ? !!arr[i] : false);
+    }
+    return out;
+}
+
+function encodeBoolMask(arr) {
+    if (!Array.isArray(arr)) return '';
+    var out = '';
+    for (var i = 0; i < arr.length; i++) out += arr[i] ? '1' : '0';
+    return out;
+}
+
+function decodeBoolMask(mask, targetLen) {
+    var s = String(mask || '');
+    var n = targetLen || s.length || 6;
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(s.charAt(i) === '1');
+    return out;
 }
 
 // Proporsi Akar Penyebab Terbukti Dominan terhadap 100% (untuk Pie Chart)
@@ -539,7 +653,7 @@ function buildSyncedLampiranTqm(tqm, yr, yrData) {
         orientation: 'landscape',
         tables: [
             {
-                judul: 'Tabel Lampiran 1. Ringkasan Kontrol Intermediate Target Perbaikan TQM Tahun ' + yr,
+                judul: 'Tabel Lampiran. Ringkasan Kontrol Intermediate Target Perbaikan TQM Tahun ' + yr,
                 cols: ['No', 'Kode & Rencana Perbaikan (What)', 'Intermediate Target', 'Baseline → Target', 'Jalur Eksekusi', 'Penanggung Jawab'],
                 rows: rows
             }
@@ -670,9 +784,10 @@ function createEmptyPerubahanMonths() {
 }
 
 // ==========================================================================
-// PRESET TUNGGAL LENGKAP v3.0: MASALAH MUTU (PMKP / INM)
-// Utuh: Analisis TQM -> Implementasi, Monitoring, Evaluasi, Standar Baru SDCA
-//       -> RUK -> RPK Tahunan -> RPK Bulanan -> Perubahan RPK Bulanan
+// PRESET TUNGGAL LENGKAP v3.1: MASALAH MUTU (PMKP / INM)
+// - Default babNewPage: true, executionMode: 'individu' (data Tim siap aktif)
+// - PQCDSME, Time Line Rencana & Realisasi (Bab I-VIII), NGT Tim, Prototype
+//   Improvement, Pertemuan Tim, PDCA-SDCA, RUK, RPK Tahunan, RPK Bulanan, Perubahan
 // ==========================================================================
 
 function buildMutuPresetPackage() {
@@ -689,15 +804,51 @@ function buildMutuPresetPackage() {
     var s3a = nextUid('sol'), s3b = nextUid('sol'), s4a = nextUid('sol'), s4b = nextUid('sol');
     var p1 = nextUid('p5'), p2 = nextUid('p5'), p3 = nextUid('p5'), p4 = nextUid('p5');
     var imp1 = nextUid('imp'), imp2 = nextUid('imp'), imp3 = nextUid('imp'), imp4 = nextUid('imp');
+    var tm1 = nextUid('tm'), tm2 = nextUid('tm'), tm3 = nextUid('tm'), tm4 = nextUid('tm'), tm5 = nextUid('tm');
+
+    var teamMembersPreset = [
+        { id: tm1, nama: 'Anwar Hidayat, Amd.Kep', jabatan: 'Ketua Tim', ikutVoting: true },
+        { id: tm2, nama: 'Koordinator PPI Puskesmas', jabatan: 'Sekretaris / Observer Utama', ikutVoting: true },
+        { id: tm3, nama: 'PJ Klaster 2 & 3', jabatan: 'Anggota (Unit Layanan)', ikutVoting: true },
+        { id: tm4, nama: 'PJ IGD & Rawat Inap', jabatan: 'Anggota (Lintas Klaster)', ikutVoting: true },
+        { id: tm5, nama: 'Petugas Sarpras & Farmasi', jabatan: 'Anggota (Logistik & BMHP)', ikutVoting: true }
+    ];
+
+    var ngtRowsPreset = [
+        { id: nextUid('ngt'), branchId: br1, kode: 'MT1', kategori: 'Method', penyebab: 'Belum adanya sistem umpan balik terbuka papan skor kepatuhan PPI bulanan per ruang layanan', scores: {} },
+        { id: nextUid('ngt'), branchId: br2, kode: 'MR1', kategori: 'Material', penyebab: 'Ketiadaan media pengingat visual 5 Momen yang mencolok dan terstandar di seluruh 14 ruang layanan', scores: {} },
+        { id: nextUid('ngt'), branchId: br3, kode: 'MC1', kategori: 'Machine', penyebab: 'Penempatan dispenser handrub di sebagian ruang layanan belum berada pada jangkauan point of care', scores: {} },
+        { id: nextUid('ngt'), branchId: br4, kode: 'MN1', kategori: 'Man', penyebab: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI secara berkala di forum Lokmin', scores: {} },
+        { id: nextUid('ngt'), branchId: br5, kode: 'EN1', kategori: 'Environment', penyebab: 'Kunjungan harian poli umum dan KIA menumpuk pada hari Senin dan Kamis', scores: {} }
+    ];
+    // Nilai voting default yang rapi (skala 1-5) untuk simulasi NGT saat mode Tim diaktifkan
+    var defNgtMatrix = [
+        [5, 5, 5, 4, 5],
+        [4, 4, 4, 5, 4],
+        [3, 4, 3, 3, 4],
+        [3, 3, 4, 3, 2],
+        [1, 1, 2, 2, 1]
+    ];
+    for (var ni = 0; ni < ngtRowsPreset.length; ni++) {
+        for (var vi = 0; vi < teamMembersPreset.length; vi++) {
+            ngtRowsPreset[ni].scores[teamMembersPreset[vi].id] = defNgtMatrix[ni][vi];
+        }
+    }
 
     var tqmObj = {
         judul: 'ANALISIS MASALAH DAN IMPLEMENTASI PERBAIKAN MUTU BERBASIS TOTAL QUALITY MANAGEMENT (TQM) TAHUN ' + yr,
         subjudul: 'Program Peningkatan Mutu & Keselamatan Pasien (PMKP) — Akselerasi Kepatuhan 5 Momen Kebersihan Tangan (INM) Menuju Standar Baru SDCA',
         tanggal: today,
-        penyusun: 'Tim Mutu & Tim Perencanaan Tingkat Puskesmas (PTP)',
+        penyusun: 'Anwar Hidayat, Amd.Kep (Ketua Tim Mutu / Koordinator Program)',
+        executionMode: 'individu', // DEFAULT: bukan Tim ('individu' | 'tim')
+        team: {
+            namaTim: 'Tim Perbaikan Mutu GERTAK-5M UPTD Puskesmas Jambesari',
+            members: teamMembersPreset
+        },
         showCover: true, showKop: true, showPengesahan: true, showDaftarIsi: true,
         showRingkasan: true, showImplSection: true, showTtdAkhir: true, showTtdDinkes: false,
-        babNewPage: false, showFooter: true,
+        babNewPage: true, // FITUR 1: DEFAULT TERCENTANG
+        showFooter: true,
         approvals: {
             tema: true,
             akar: true,
@@ -706,13 +857,14 @@ function buildMutuPresetPackage() {
             sdca: true
         },
         orientasi: {
-            masalah: 'landscape', usg: 'landscape', akar: 'landscape', verifikasi: 'landscape',
-            solusi: 'landscape', plan5w2h: 'landscape', impl: 'landscape', monev: 'landscape',
-            eval: 'landscape', sdca: 'landscape'
+            masalah: 'landscape', usg: 'landscape', timeline: 'landscape', akar: 'landscape',
+            ngt: 'landscape', verifikasi: 'landscape', solusi: 'landscape', plan5w2h: 'landscape',
+            impl: 'landscape', monev: 'landscape', eval: 'landscape', sdca: 'landscape',
+            prototype: 'landscape', meetings: 'landscape'
         },
         pendahuluan: {
             latarBelakang: 'Program Peningkatan Mutu dan Keselamatan Pasien (PMKP) merupakan fondasi penyelenggaraan layanan kesehatan primer yang aman, bermutu, dan terstandar sebagaimana diamanatkan Permenkes Nomor 30 Tahun 2022 tentang Indikator Nasional Mutu (INM), Permenkes Nomor 34 Tahun 2022 tentang Akreditasi Puskesmas, serta Permenkes Nomor 19 Tahun 2024 tentang Integrasi Layanan Primer (ILP).\n\nBerdasarkan evaluasi capaian INM, PKP, Audit Internal, dan Survei Kepuasan Masyarakat (SKM) Tahun ' + yrData + ', masih ditemukan kesenjangan signifikan pada kepatuhan kebersihan tangan petugas (76,4% dari target >= 85%). Melalui siklus Total Quality Management (TQM) PDCA–SDCA ini, sebagian intervensi perbaikan segera diimplementasikan tanpa menunggu anggaran tahun depan, sementara kebutuhan penganggaran terprogram diusulkan melalui dokumen RUK.',
-            tujuan: '1. Tujuan Umum: Mengidentifikasi, menganalisis akar masalah, mengimplementasikan perbaikan mutu secara terukur, serta menetapkan standar baru (SDCA) untuk menjaga keberlanjutan kepatuhan kebersihan tangan di UPTD Puskesmas Jambesari.\n2. Tujuan Khusus:\n   a. Menetapkan masalah prioritas mutu melalui metode USGF dan menggali akar penyebab hingga kedalaman 5 Whys.\n   b. Menentukan akar penyebab terbukti dominan (Pie Chart 100%), memilih solusi terbaik (CARL), dan menyusun rencana perbaikan 5W+2H beserta Intermediate Target serta Initial Goal.\n   c. Melaksanakan implementasi, monitoring (checklist & control chart), evaluasi Pareto, serta membakukan seluruh rencana berhasil menjadi SK dan SOP standar baru (SDCA).',
+            tujuan: '1. Tujuan Umum: Mengidentifikasi, menganalisis akar masalah, mengimplementasikan perbaikan mutu secara terukur, serta menetapkan standar baru (SDCA) untuk menjaga keberlanjutan kepatuhan kebersihan tangan di UPTD Puskesmas Jambesari.\n2. Tujuan Khusus:\n   a. Menetapkan masalah prioritas mutu melalui metode USGF, menganalisis keterkaitan PQCDSME, dan menyusun Time Line penyelesaian Bab I s.d. Bab VIII.\n   b. Menggali akar penyebab hingga kedalaman 5 Whys, menetapkan akar terbukti dominan (Pie Chart 100%), memilih solusi terbaik (CARL), dan menyusun rencana 5W+2H beserta Intermediate Target serta Initial Goal.\n   c. Melaksanakan implementasi, monitoring (checklist & control chart), evaluasi Pareto, menyusun Diagram Prototype Improvement, serta membakukan seluruh rencana berhasil menjadi SK dan SOP standar baru (SDCA).',
             visiRegulasi: 'Visi: Terwujudnya Masyarakat Kecamatan Jambesari Darussholah yang Sehat, Mandiri, dan Bermutu.\nMisi: (1) Menyelenggarakan layanan primer berbasis ILP yang bermutu dan mengutamakan keselamatan pasien; (2) Memperkuat tata kelola manajemen mutu berkelanjutan PDCA–SDCA.\nDasar Hukum: UU No. 17/2023; Permenkes No. 44/2016; Permenkes No. 30/2022 tentang INM; Permenkes No. 34/2022 tentang Akreditasi Puskesmas; Permenkes No. 19/2024.',
             profilSingkat: 'UPTD Puskesmas Jambesari melayani 9 desa di Kecamatan Jambesari Darussholah, Kabupaten Bondowoso, didukung 55 pegawai pada 5 struktur layanan ILP (Klaster 1–4 dan Lintas Klaster termasuk IGD, Rawat Inap, Farmasi, dan Laboratorium) di 14 ruang layanan dalam gedung.'
         },
@@ -744,6 +896,37 @@ function buildMutuPresetPackage() {
             rumusanMasalah: 'Masih rendahnya kepatuhan kebersihan tangan petugas (5 Momen WHO) di 14 ruang layanan UPTD Puskesmas Jambesari Tahun ' + yrData + ', yaitu baru mencapai 76,4% dari target Indikator Nasional Mutu (INM) >= 85% (kesenjangan 8,6%), terutama pada Momen 1 (sebelum kontak pasien) dan Momen 5 (setelah kontak lingkungan sekitar pasien).',
             temaPerbaikan: 'Penguatan Budaya Pencegahan & Pengendalian Infeksi (PPI) Berbasis Umpan Balik Transparan',
             judulPerbaikan: 'GERAKAN TANGAN BERSIH TERPANTAU (GERTAK-5M) MELALUI PAPAN SKOR MUTU BULANAN, MEDIA VISUAL ERGONOMIS, PENATAAN HANDRUB POINT OF CARE, DAN REFRESING LOKMIN'
+        },
+        // FITUR 7: ANALISIS UNSUR PQCDSME PADA PEMILIHAN TEMA
+        pqcdsme: {
+            show: true,
+            ringkasan: 'Pemilihan tema penguatan budaya PPI berfokus utama pada unsur Quality (pencapaian INM >= 85%) dan Safety (pencegahan infeksi HAIs bagi pasien dan petugas), serta memberi dampak positif langsung pada produktivitas alur kerja, efisiensi biaya penanganan infeksi, kedisiplinan waktu layanan, moral kerja, dan kebersihan lingkungan klinis.',
+            items: [
+                { kode: 'P', relevansi: 'Terkait Langsung', kondisiSaatIni: 'Petugas harus berdiri/berpindah menjangkau handrub di luar meja periksa sehingga memperlambat jeda antar pasien', targetKontribusi: 'Penataan handrub point of care (<= 1 m) menghemat waktu jeda cuci tangan tanpa mengurangi jumlah kunjungan layanan' },
+                { kode: 'Q', relevansi: 'Fokus Utama', kondisiSaatIni: 'Capaian INM Kepatuhan Kebersihan Tangan baru 76,4% (di bawah standar Kemenkes >= 85%)', targetKontribusi: 'Meningkatkan kepatuhan kebersihan tangan menjadi >= 88,0% secara konsisten dan memenuhi standar Akreditasi Paripurna' },
+                { kode: 'C', relevansi: 'Terkait Langsung', kondisiSaatIni: 'Risiko biaya tambahan penanganan infeksi silang (HAIs) dan pemborosan pengadaan media tidak terstandar', targetKontribusi: 'Solusi berbiaya ringan (Papan Skor Non-Anggaran, Refresing Terintegrasi Lokmin, poster & bracket BLUD efisien)' },
+                { kode: 'D', relevansi: 'Dampak Tidak Langsung', kondisiSaatIni: 'Laporan hasil audit PPI bulanan tidak tersampaikan tepat waktu ke tiap ruang layanan sebagai umpan balik', targetKontribusi: 'Publikasi Papan Skor Mutu rutin tepat tanggal 5 setiap bulan untuk 100% (14/14) ruang layanan' },
+                { kode: 'S', relevansi: 'Fokus Utama', kondisiSaatIni: 'Kepatuhan Momen 1 & 5 rendah meningkatkan risiko transmisi kuman/infeksi silang pada pasien dan 55 pegawai', targetKontribusi: 'Menurunkan risiko HAIs dan mewujudkan budaya Keselamatan Pasien (SKP 5) secara menyeluruh' },
+                { kode: 'M', relevansi: 'Terkait Langsung', kondisiSaatIni: 'Kurangnya keterbukaan skor membuat kepedulian antar ruang terhadap capaian PPI belum merata', targetKontribusi: 'Papan skor mutu transparan menumbuhkan rasa memiliki, semangat kolaborasi, dan kompetisi sehat antar ruangan' },
+                { kode: 'E', relevansi: 'Dampak Tidak Langsung', kondisiSaatIni: 'Tata letak media poster lama pudar dan penempatan botol handrub belum rapi di sebagian ruang periksa', targetKontribusi: 'Lingkungan ruang layanan tertata rapi, ergonomis, higienis, dan informatif bagi pasien maupun petugas' }
+            ]
+        },
+        // FITUR 2 & 3: TIME LINE RENCANA (BAB III) & REALISASI (LAMPIRAN SETELAH BAB VIII)
+        timeline: {
+            showPlan: true,
+            showRealisasi: true,
+            periodLabels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+            ringkasanRealisasi: 'Dari 8 tahapan penyelesaian perbaikan (Bab I s.d. Bab VIII) selama periode Januari–Juni ' + yr + ', sebanyak 7 tahapan selesai tepat waktu dan 1 tahapan (Bab VI Monitoring) mengalami penyesuaian penguatan pada Bulan Maret akibat observer cuti namun tetap tuntas sesuai batas akhir siklus.',
+            rows: [
+                { bab: 'Bab I', tahapan: 'Pendahuluan & Pengumpulan Data Dasar', pj: 'Ketua Tim Mutu', planSlots: [true,false,false,false,false,false], actualSlots: [true,false,false,false,false,false], status: 'Tepat Waktu', catatan: 'Rekap INM, PKP & SKM', catatanRealisasi: 'Selesai minggu ke-2 Januari' },
+                { bab: 'Bab II', tahapan: 'Identifikasi & Penetapan Prioritas (USGF)', pj: 'Ketua Tim Mutu', planSlots: [true,false,false,false,false,false], actualSlots: [true,false,false,false,false,false], status: 'Tepat Waktu', catatan: 'Skoring USGF & Rank #1', catatanRealisasi: 'Disepakati pada Lokmin Januari' },
+                { bab: 'Bab III', tahapan: 'Tema, PQCDSME, Akar 5 Whys & Verifikasi', pj: 'Koordinator PPI', planSlots: [true,true,false,false,false,false], actualSlots: [true,true,false,false,false,false], status: 'Tepat Waktu', catatan: 'Fishbone, Uji Fakta & Pie Chart', catatanRealisasi: 'Persetujuan Manajemen tgl 6 Feb' },
+                { bab: 'Bab IV', tahapan: 'Seleksi Solusi (CARL), 5W+2H & Initial Goal', pj: 'Ketua Tim Mutu', planSlots: [false,true,false,false,false,false], actualSlots: [false,true,false,false,false,false], status: 'Tepat Waktu', catatan: 'Penetapan 5W+2H & Goal 88%', catatanRealisasi: 'Disetujui minggu ke-2 Februari' },
+                { bab: 'Bab V', tahapan: 'Implementasi Perbaikan (Do)', pj: 'Koord. PPI & PJ Ruang', planSlots: [false,true,true,true,true,false], actualSlots: [false,true,true,true,true,false], status: 'Tepat Waktu', catatan: 'Poster, Bracket, Papan Skor, Lokmin', catatanRealisasi: '4 rencana berjalan 100% di 14 ruang' },
+                { bab: 'Bab VI', tahapan: 'Monitoring Terhadap Implementasi (Check)', pj: 'Tim Mutu & Observer', planSlots: [false,false,true,true,true,false], actualSlots: [false,false,true,true,true,true], status: 'Bergeser / Mundur', catatan: 'Checklist & Control Chart bulanan', catatanRealisasi: 'Diperpanjang hingga awal Jun untuk pantau shift' },
+                { bab: 'Bab VII', tahapan: 'Evaluasi Kegiatan (Pareto & Analisis Dampak)', pj: 'Ketua Tim Mutu', planSlots: [false,false,false,false,false,true], actualSlots: [false,false,false,false,false,true], status: 'Tepat Waktu', catatan: 'Pareto Intermediate & Initial Goal', catatanRealisasi: 'Capaian 90,4% (> Target 88%), dinyatakan Berhasil' },
+                { bab: 'Bab VIII', tahapan: 'Penetapan Standar Baru (SDCA) & Prototype', pj: 'Pimpinan & Tim Mutu', planSlots: [false,false,false,false,false,true], actualSlots: [false,false,false,false,false,true], status: 'Tepat Waktu', catatan: 'SK/SOP Baru & Diagram Prototype', catatanRealisasi: '4 SK/SOP Standar Baru ditetapkan akhir Juni' }
+            ]
         },
         akar: {
             method: 'fishbone',
@@ -791,6 +974,14 @@ function buildMutuPresetPackage() {
                 }
             ]
         },
+        // FITUR 9: NGT (AKTIF SAAT MODE TIM + CENTANG GUNAKAN NGT)
+        ngt: {
+            enabled: false,
+            pickMode: 'half_n', // 'half_n' | 'custom'
+            customCount: 4,
+            rows: ngtRowsPreset,
+            catatan: 'Voting NGT diikuti oleh anggota tim perbaikan untuk menyaring penyebab diduga dominan dengan skor tertinggi sebelum dilanjutkan ke tahap verifikasi lapangan.'
+        },
         verifikasi: {
             needTest: true,
             method: 'lapangan',
@@ -800,40 +991,35 @@ function buildMutuPresetPackage() {
                     penyebabDiduga: 'Belum adanya sistem umpan balik terbuka papan skor kepatuhan PPI bulanan per ruang layanan',
                     kesimpulan: 'Terbukti di Lapangan',
                     faktaGap: 'Hasil wawancara 20 petugas menunjukkan 16 orang (80%) tidak mengetahui skor kepatuhan ruangannya pada 3 bulan terakhir (gap keterbukaan umpan balik 80%).',
-                    terbuktiDominan: true,
-                    proporsi: 35
+                    terbuktiDominan: true, proporsi: 35
                 },
                 {
                     id: vf2, branchId: br2, kode: 'MR1', kategori: 'Material',
                     penyebabDiduga: 'Ketiadaan media pengingat visual 5 Momen yang mencolok dan terstandar di seluruh 14 ruang layanan',
                     kesimpulan: 'Terbukti di Lapangan',
                     faktaGap: 'Inspeksi langsung 14 ruang layanan menemukan 6 ruang (42,9%) tidak memiliki poster 5 Momen yang jelas di dekat area periksa.',
-                    terbuktiDominan: true,
-                    proporsi: 25
+                    terbuktiDominan: true, proporsi: 25
                 },
                 {
                     id: vf3, branchId: br3, kode: 'MC1', kategori: 'Machine',
                     penyebabDiduga: 'Penempatan dispenser handrub di sebagian ruang layanan belum berada pada jangkauan point of care',
                     kesimpulan: 'Terbukti di Lapangan',
                     faktaGap: 'Pada 5 dari 14 ruang layanan (35,7%), dispenser handrub berjarak > 1,5 meter dari meja periksa sehingga petugas melewatkan Momen 1.',
-                    terbuktiDominan: true,
-                    proporsi: 20
+                    terbuktiDominan: true, proporsi: 20
                 },
                 {
                     id: vf4, branchId: br4, kode: 'MN1', kategori: 'Man',
                     penyebabDiduga: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI secara berkala di forum Lokmin',
                     kesimpulan: 'Terbukti di Lapangan',
                     faktaGap: 'Catatan Lokmin Tahun ' + yrData + ' menunjukkan 0 sesi refresing praktik PPI pada semester II; 7 dari 12 pegawai baru belum pernah simulasi ulang.',
-                    terbuktiDominan: true,
-                    proporsi: 20
+                    terbuktiDominan: true, proporsi: 20
                 },
                 {
                     id: vf5, branchId: br5, kode: 'EN1', kategori: 'Environment',
                     penyebabDiduga: 'Kunjungan harian poli umum dan KIA menumpuk pada hari Senin dan Kamis',
                     kesimpulan: 'Tidak Terbukti',
                     faktaGap: 'Selisih kepatuhan hari ramai (Senin 75,5%) vs hari sedang (Rabu 77,3%) hanya 1,8%, sehingga kepadatan antrean bukan penyebab dominan.',
-                    terbuktiDominan: false,
-                    proporsi: 0
+                    terbuktiDominan: false, proporsi: 0
                 }
             ],
             kesimpulan: 'Berdasarkan uji fakta lapangan pada 14 ruang layanan, ditetapkan 4 Akar Penyebab Terbukti Dominan dengan total proporsi 100%: MT1 (35%), MR1 (25%), MC1 (20%), dan MN1 (20%).'
@@ -851,7 +1037,6 @@ function buildMutuPresetPackage() {
             { id: s4a, verifId: vf4, kodeAkar: 'MN1', akarRef: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI di forum Lokmin', alternatif: 'Melaksanakan Refresing Praktik 6 Langkah & 5 Momen Cuci Tangan Triwulanan Terintegrasi Forum Lokmin Bulanan', c: 5, a: 5, r: 5, l: 4, terpilih: true, alasan: 'Skor CARL 500, tanpa biaya baru dan menjangkau 100% pegawai' },
             { id: s4b, verifId: vf4, kodeAkar: 'MN1', akarRef: 'Belum terjadwalnya refresing praktik 5 Momen & 6 Langkah PPI di forum Lokmin', alternatif: 'Mengirim seluruh 55 pegawai mengikuti workshop PPI eksternal di luar kabupaten', c: 2, a: 2, r: 3, l: 5, terpilih: false, alasan: 'Biaya perjalanan dinas besar & mengganggu layanan harian' }
         ],
-        // PLANNING 5W + 2H (WHAT = Duri Terkecil, WHY = Duri Terbesar, HOW MUCH + INTERMEDIATE TARGET)
         plan5w2h: [
             {
                 id: p1, solusiId: s1a, kodeAkar: 'MT1',
@@ -922,7 +1107,6 @@ function buildMutuPresetPackage() {
                 jalurEksekusi: 'Keduanya (Implementasi & RUK)'
             }
         ],
-        // PENETAPAN INITIAL GOAL (DI BAWAH TABEL 5W+2H) + BAR CHART KOMPARASI
         initialGoal: {
             labelIndikator: 'Kepatuhan Kebersihan Tangan (5 Momen WHO — INM)',
             baselineNum: 76.4,
@@ -937,7 +1121,6 @@ function buildMutuPresetPackage() {
             },
             smartNarasi: 'Meningkatkan kepatuhan kebersihan tangan (5 Momen WHO) 55 pegawai di 14 ruang layanan UPTD Puskesmas Jambesari dari 76,4% menjadi minimal >= 88,0% dalam 6 bulan pelaksanaan.'
         },
-        // BAB V: TAHAP 1 IMPLEMENTASI PERBAIKAN (DO)
         implementasi: {
             ringkasan: 'Seluruh 4 rencana perbaikan 5W+2H telah langsung diimplementasikan secara bertahap selama periode 6 bulan (Januari–Juni) memanfaatkan sumber daya internal dan dukungan operasional BLUD berjalan tanpa menunggu tahun anggaran berikutnya.',
             rows: [
@@ -993,13 +1176,12 @@ function buildMutuPresetPackage() {
                     how: 'Demonstrasi langsung 6 langkah, simulasi acak 10 pegawai per sesi, dan pembahasan ruang dengan kepatuhan terendah',
                     frekuensi: '2 Kali Sesi Triwulanan (Semester I)',
                     realisasiBiaya: 0, sumberDana: 'Terintegrasi Lokmin Bulanan',
-                    hasilPelaksanaan: '52 dari 55 pegawai (94,5%) hadir langsung dan 3 pegawai izin mengikuti pendampingan susulan di ruang kerja (total 100% lulus praktik).',
+                    hasilPelaksanaan: '52 dari 55 pegawai (94,5%) hadir langsung dan 3 pegawai izin mengikuti pendampingan susulan di ruang kerja (total 96,4% lulus praktik).',
                     capaianAngka: 96.4, capaianSatuan: '%',
                     capaianUraian: '96,4% pegawai lulus simulasi praktik 6 langkah & 5 Momen tepat'
                 }
             ]
         },
-        // BAB VI: TAHAP 2 MONITORING IMPLEMENTASI (CHECKLIST + RUN/CONTROL CHART + RTL)
         monitoring: {
             checklist: [
                 {
@@ -1040,7 +1222,7 @@ function buildMutuPresetPackage() {
                 }
             ],
             showChart: true,
-            chartType: 'control', // 'control' | 'run'
+            chartType: 'control',
             chartTitle: 'Control Chart Tren Kepatuhan Kebersihan Tangan (Jan–Jun ' + yr + ')',
             chartUnit: '%',
             chartPoints: [
@@ -1055,7 +1237,6 @@ function buildMutuPresetPackage() {
             kesimpulan: 'Monitoring terhadap 4 kegiatan implementasi menunjukkan ketepatan waktu (100%), ketepatan tempat (100%), dan ketepatan metode (100%), dengan ketepatan sasaran awal 75% pada sesi aula akibat dinas shift IGD/Ranap. Grafik Control Chart memperlihatkan tren peningkatan stabil tanpa titik di luar batas kendali, melampaui target INM 85% sejak Bulan Maret dan mencapai 90,4% pada Bulan Juni.',
             rtl: '1. Menunjuk 2 observer cadangan PPI di tiap klaster agar jadwal observasi tidak bergeser bila ada petugas cuti.\n2. Mengganti perekat poster IGD menggunakan baut akrilik permanen.\n3. Menambahkan pengecekan volume handrub pada checklist operan shift pagi–siang oleh PJ Ruangan.\n4. Melaksanakan sesi refresing jemput bola 10 menit di ruang IGD/Rawat Inap khusus bagi petugas dinas shift.'
         },
-        // BAB VII: TAHAP 3 EVALUASI KEGIATAN (PARETO INTERMEDIATE + INITIAL GOAL + DAMPAK)
         evaluasi: {
             intermediate: [
                 { id: nextUid('evi'), planId: p1, kodeAkar: 'MT1', namaAkar: 'Keterbukaan Umpan Balik Papan Skor PPI Ruang', sebelum: 20.0, target: 100.0, sesudah: 100.0, satuan: '%', tercapai: true, keterangan: 'Tercapai 100% (14/14 ruang mendapat papan skor bulanan)' },
@@ -1075,13 +1256,12 @@ function buildMutuPresetPackage() {
             hambatanKategori: [],
             hambatanDetail: 'Tidak terdapat kegagalan pencapaian target utama; hambatan minor berupa kehadiran shift dan pengisian ulang handrub telah terselesaikan melalui RTL Monitoring.',
             rencanaPerbaikanUlang: '',
-            kesimpulan: 'Seluruh 4 Intermediate Target pada akar penyebab dominan tercapai secara signifikan dan Initial Goal kepatuhan kebersihan tangan meningkat dari 76,4% menjadi 90,4% (melampaui target 88,0% dan standar INM 85%). Dengan demikian, perbaikan terhadap masalah rendahnya kepatuhan kebersihan tangan dinyatakan BERHASIL dan dilanjutkan ke Tahap 4 Penetapan Standar Baru (SDCA).',
+            kesimpulan: 'Seluruh 4 Intermediate Target pada akar penyebab dominan tercapai secara signifikan dan Initial Goal kepatuhan kebersihan tangan meningkat dari 76,4% menjadi 90,4% (melampaui target 88,0% dan standar INM 85%). Dengan demikian, perbaikan terhadap masalah rendahnya kepatuhan kebersihan tangan dinyatakan BERHASIL dan dilanjutkan ke Penetapan Standar Baru (SDCA).',
             dampakPositif: 'Meningkatnya kesadaran kebersihan tangan turut mendorong peningkatan kepatuhan penggunaan APD dari 94% menjadi 100%, memicu kompetisi sehat antar ruang layanan melalui papan skor mutu, serta meningkatkan kepercayaan pasien yang melihat petugas selalu membersihkan tangan sebelum pemeriksaan.',
             peluangPengembangan: 'Model Papan Skor Mutu Terbuka dan penataan ergonomis point of care ini berpeluang direplikasi untuk meningkatkan indikator INM lainnya, khususnya Kepatuhan Identifikasi Pasien (SKP 1) di IGD/Rawat Inap dan kelengkapan pengisian RME di seluruh klaster.',
             dampakNegatif: 'Peningkatan frekuensi penggunaan handrub berbasis alkohol sebesar ±28% menaikkan konsumsi stok bulanan serta menimbulkan keluhan kulit tangan kering ringan pada 4 orang petugas dengan kulit sensitif.',
             upayaMitigasi: '1. Menyesuaikan proyeksi kebutuhan stok handrub pada perencanaan pengadaan BMHP BLUD (+30% buffer stock).\n2. Menyediakan handrub berformula emolien/pelembap (gliserol/aloe vera) serta losion pelindung kulit di ruang layanan bagi petugas berkulit sensitif.'
         },
-        // BAB VIII: TAHAP 4 PENETAPAN STANDAR BARU (SDCA)
         standarBaru: {
             pernyataan: 'Berdasarkan hasil evaluasi siklus perbaikan TQM yang membuktikan keberhasilan peningkatan kepatuhan kebersihan tangan dari 76,4% menjadi 90,4% (melampaui target Initial Goal 88,0% dan INM 85%), maka seluruh 4 rencana perbaikan yang telah terbukti efektif dengan ini DIBAKUKAN DAN DITETAPKAN SEBAGAI STANDAR BARU (SIKLUS SDCA) di lingkungan UPTD Puskesmas Jambesari melalui penerbitan Surat Keputusan (SK) dan Standar Operasional Prosedur (SOP) yang mengikat seluruh pegawai.',
             rows: [
@@ -1127,12 +1307,52 @@ function buildMutuPresetPackage() {
                 }
             ]
         },
-        penutup: 'Demikian dokumen Laporan Analisis Masalah dan Implementasi Perbaikan Berbasis Total Quality Management (TQM) ini disusun secara menyeluruh dari tahap Identifikasi Masalah, Perencanaan 5W+2H, Implementasi, Monitoring, Evaluasi, hingga Penetapan Standar Baru (SDCA). Seluruh standar baru menjadi acuan operasional tetap di lingkungan UPTD Puskesmas Jambesari, sedangkan usulan kegiatan beranggaran berkelanjutan diteruskan ke Dokumen RUK Tahun ' + yr + '.',
+        // FITUR 6: DIAGRAM PROTOTYPE IMPROVEMENT (SETELAH BAB VIII)
+        prototype: {
+            show: true,
+            judul: 'DIAGRAM PROTOTYPE IMPROVEMENT: MODEL GERTAK-5M BERBASIS UMPAN BALIK TRANSPARAN & POINT OF CARE',
+            inputKondisi: [
+                'Kepatuhan 5 Momen cuci tangan masih 76,4% (< INM 85%)',
+                '80% petugas tidak tahu skor ruangnya & 42,9% ruang tanpa poster jelas',
+                '35,7% handrub > 1,5 m dari meja periksa & 0 refresing praktik'
+            ],
+            langkahInovasi: [
+                { judul: '1. Penataan Point of Care', uraian: 'Pemasangan 28 poster kontras tinggi & 14 bracket handrub <= 1 m di titik kontak pasien.' },
+                { judul: '2. Audit & Papan Skor Terbuka', uraian: 'Observasi 200 peluang/bln dengan publikasi grafik warna hijau/kuning/merah tiap tanggal 5.' },
+                { judul: '3. Refresing & Jemput Bola', uraian: 'Simulasi 15 menit triwulanan di Lokmin plus sesi khusus shift IGD/Rawat Inap.' },
+                { judul: '4. Penguncian Standar SDCA', uraian: 'Pembakuan 4 SK/SOP baru, checklist operan shift handrub, dan buffer stock emolien +30%.' }
+            ],
+            outputMutu: [
+                'Kepatuhan cuci tangan melonjak 76,4% → 90,4% (> Target 88%)',
+                '100% (14/14) ruang lengkap poster, handrub ergonomis & papan skor',
+                '96,4% pegawai lulus simulasi praktik 6 langkah & 5 Momen'
+            ],
+            outcomeDampak: [
+                'Penurunan risiko infeksi silang (HAIs) & kepatuhan APD naik ke 100%',
+                'Terbentuk kompetisi mutu sehat antar ruang & kepercayaan pasien naik',
+                'Siap direplikasi ke indikator INM lain (Identifikasi Pasien & RME)'
+            ],
+            narasi: 'Diagram Prototype Improvement di atas menggambarkan mekanisme perubahan sistemik GERTAK-5M: pembenahan pemicu visual dan ergonomis di titik perawatan (Point of Care) dipadukan dengan umpan balik terbuka Papan Skor Mutu serta penyegaran kompetensi berkala berhasil mengubah kebiasaan petugas secara berkelanjutan, menaikkan capaian INM dari 76,4% menjadi 90,4%, dan dikunci secara permanen melalui 4 SK/SOP Standar Baru (SDCA).'
+        },
+        // FITUR 10: LAMPIRAN JADWAL, REALISASI & KESIMPULAN PERTEMUAN TIM (AKTIF SAAT MODE TIM)
+        teamMeetings: {
+            show: true,
+            catatan: 'Seluruh pertemuan tim perbaikan dilaksanakan terjadwal dan terdokumentasi (Undangan, Daftar Hadir, Notulensi, dan Foto/UDNF) untuk memastikan konsistensi pelaksanaan siklus PDCA hingga SDCA.',
+            rows: [
+                { id: nextUid('mtg'), pertemuanKe: 'Pertemuan 1', tahapan: 'Bab I–II: Identifikasi & USGF', jadwalRencana: '08 Januari ' + yr, realisasiTanggal: '08 Januari ' + yr, tempat: 'Aula Puskesmas', pesertaHadir: '5 / 5 Anggota', agenda: 'Inventarisasi masalah INM/PKP/SKM dan skoring prioritas USGF', kesimpulanHasil: 'Ditetapkan Kepatuhan Kebersihan Tangan (76,4%) sebagai Masalah Prioritas #1 (Skor USGF 20).' },
+                { id: nextUid('mtg'), pertemuanKe: 'Pertemuan 2', tahapan: 'Bab III: Tema, PQCDSME & Time Line', jadwalRencana: '15 Januari ' + yr, realisasiTanggal: '16 Januari ' + yr, tempat: 'Ruang Rapat Mutu', pesertaHadir: '5 / 5 Anggota', agenda: 'Penyusunan Tema, analisis 7 unsur PQCDSME, dan Time Line Bab I–VIII', kesimpulanHasil: 'Tema GERTAK-5M & Time Line Jan–Jun disetujui dan diajukan ke Pimpinan.' },
+                { id: nextUid('mtg'), pertemuanKe: 'Pertemuan 3', tahapan: 'Bab III: Fishbone 5 Whys & NGT', jadwalRencana: '29 Januari ' + yr, realisasiTanggal: '29 Januari ' + yr, tempat: 'Ruang Rapat Mutu', pesertaHadir: '5 / 5 Anggota', agenda: 'Brainstorming 5M+1E hingga Why ke-5, voting NGT, dan pembagian cek fakta', kesimpulanHasil: 'Tersaring 4 akar dominan (MT1, MR1, MC1, MN1) dengan proporsi 100% pasca uji lapangan.' },
+                { id: nextUid('mtg'), pertemuanKe: 'Pertemuan 4', tahapan: 'Bab IV: Solusi CARL, 5W+2H & Goal', jadwalRencana: '12 Februari ' + yr, realisasiTanggal: '12 Februari ' + yr, tempat: 'Aula Puskesmas', pesertaHadir: '5 / 5 Anggota', agenda: 'Komparasi >= 2 solusi/akar (CARL), penyusunan 5W+2H & Initial Goal 88%', kesimpulanHasil: '4 solusi terbaik disepakati menjadi matriks 5W+2H beserta Intermediate Target masing-masing.' },
+                { id: nextUid('mtg'), pertemuanKe: 'Pertemuan 5', tahapan: 'Bab V–VI: Monev Implementasi', jadwalRencana: '10 April ' + yr, realisasiTanggal: '11 April ' + yr, tempat: 'Ruang Rapat Mutu', pesertaHadir: '5 / 5 Anggota', agenda: 'Evaluasi checklist ketepatan pelaksanaan, Control Chart, dan hambatan shift', kesimpulanHasil: 'Disepakati 2 observer cadangan, baut akrilik poster IGD, dan sesi refresing jemput bola shift.' },
+                { id: nextUid('mtg'), pertemuanKe: 'Pertemuan 6', tahapan: 'Bab VII–VIII: Evaluasi & SDCA', jadwalRencana: '22 Juni ' + yr, realisasiTanggal: '22 Juni ' + yr, tempat: 'Aula Puskesmas', pesertaHadir: '5 / 5 Anggota', agenda: 'Evaluasi Pareto Intermediate & Initial Goal (90,4%), Prototype & draf 4 SK/SOP', kesimpulanHasil: 'Perbaikan dinyatakan berhasil dan 4 SK/SOP Standar Baru diajukan untuk disahkan Pimpinan.' }
+            ]
+        },
+        penutup: 'Demikian dokumen Laporan Analisis Masalah dan Implementasi Perbaikan Berbasis Total Quality Management (TQM) ini disusun secara menyeluruh dari Pendahuluan, Identifikasi Masalah, Perencanaan 5W+2H, Implementasi, Monitoring, Evaluasi, hingga Penetapan Standar Baru (SDCA) dan Diagram Prototype Improvement. Seluruh standar baru menjadi acuan operasional tetap di lingkungan UPTD Puskesmas Jambesari, sedangkan usulan kegiatan beranggaran berkelanjutan diteruskan ke Dokumen RUK Tahun ' + yr + '.',
         lampirans: []
     };
     tqmObj.lampirans = [buildSyncedLampiranTqm(tqmObj, yr, yrData)];
 
-    // DOKUMEN 2: RUK (TERPISAH & MANDIRI — MENARIK DARI 5W+2H + KEGIATAN TAMBAHAN)
+    // DOKUMEN 2: RUK (MANDIRI)
     var rukMatriks = [
         {
             id: nextUid('ruk'), planId: p1, asalKegiatan: 'Hasil TQM (5W+2H)',
